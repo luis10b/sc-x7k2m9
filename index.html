@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Schach</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121311">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Schach">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#121311;--card:#1c1e1b;--card2:#272a25;--line:#2f322d;--text:#f1f1ee;--mute:#9a9d95;--accent:#81b64c;--accent-d:#10200a;--warn:#e8a33d;--bad:#e0615a;--blue:#6aa6e8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{padding:calc(14px + env(safe-area-inset-top)) 0 calc(92px + env(safe-area-inset-bottom))}
+main{padding:0 16px;max-width:560px;margin:0 auto}
+h1{font-size:30px;margin:6px 0 2px;letter-spacing:-.5px}
+h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--mute);margin:26px 4px 10px}
+.sub{color:var(--mute);margin:0 0 16px}
+.card{background:var(--card);border-radius:22px;padding:18px;margin:0 0 12px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.big{font-size:56px;font-weight:800;letter-spacing:-2px;line-height:1}
+.ring{position:relative;width:96px;height:96px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.stat{background:var(--card2);border-radius:14px;padding:10px 8px;text-align:center}
+.stat b{display:block;font-size:19px}.stat span{font-size:12px;color:var(--mute)}
+.warn{background:#3a2d17;color:#ffe3b0}
+.tip{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,#223019,#1c1e1b);border:1px solid #2f4423}
+.tip svg{flex:none;margin-top:2px}
+.prog{height:8px;border-radius:6px;background:var(--card2);overflow:hidden;margin:2px 0 12px}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .3s}
+.task{display:flex;gap:14px;align-items:center;padding:14px 4px;border-top:1px solid var(--line);cursor:pointer}
+.task:first-of-type{border-top:0}
+.task input{appearance:none;-webkit-appearance:none;width:30px;height:30px;border-radius:50%;border:2px solid #5a5d55;flex:none;margin:0;background:transparent;position:relative}
+.task input:checked{background:var(--accent);border-color:var(--accent)}
+.task input:checked::after{content:"";position:absolute;left:9px;top:4px;width:7px;height:13px;border:solid var(--accent-d);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.task .t{flex:1;min-width:0}
+.task.done .t b{color:var(--mute);text-decoration:line-through;font-weight:500}
+.task .t b{display:block;font-weight:600}
+.go{flex:none;background:var(--accent);color:var(--accent-d);font-weight:800;border-radius:99px;padding:8px 16px;text-decoration:none;font-size:14px}
+.go.ghost{background:var(--card2);color:var(--text);font-weight:600}
+.chip{display:inline-block;background:var(--card2);color:var(--text);border-radius:99px;padding:8px 14px;margin:0 6px 8px 0;text-decoration:none;font-size:14px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.bar{height:10px;border-radius:6px;background:var(--card2);overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--accent)}
+.bar.red>i{background:var(--bad)}.bar.amber>i{background:var(--warn)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--card2)}
+.pill.Blunder{background:#4d2422;color:#ffaaa4}.pill.Mistake{background:#4a3517;color:#ffd48a}
+.game{display:flex;align-items:center;gap:12px;padding:13px 14px;margin:0 0 8px;background:var(--card);border-radius:16px;text-decoration:none;color:var(--text)}
+.game .res{width:6px;align-self:stretch;border-radius:4px;background:#555}
+.game.Sieg .res{background:var(--accent)}.game.Niederlage .res{background:var(--bad)}.game.Remis .res{background:#8a8d85}
+.game .m{flex:1;min-width:0}.game .m b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game .r{text-align:right;font-size:13px;color:var(--mute)}.game .r b{display:block;color:var(--text);font-size:17px}
+.err{padding:12px 0;border-top:1px solid var(--line)}
+.err:first-of-type{border-top:0}
+details{border-top:1px solid var(--line)}details:first-of-type{border-top:0}
+summary{cursor:pointer;padding:14px 4px;font-weight:600;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"›";color:var(--mute);transform:rotate(90deg);font-size:20px;line-height:1}
+details[open] summary::after{transform:rotate(-90deg)}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:536px;margin:0 auto;background:rgba(34,36,32,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:26px;display:flex;padding:6px}
+nav a{flex:1;text-align:center;padding:8px 0 6px;color:var(--mute);text-decoration:none;font-size:11px;border-radius:20px}
+nav a svg{display:block;margin:0 auto 2px}
+nav a.on{color:var(--accent);background:rgba(129,182,76,.12)}
+a{color:var(--blue)}
+button.go{border:0;font:inherit;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<nav id="nav">
+  <a href="#heute" data-t="heute"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Heute</a>
+  <a href="#partien" data-t="partien"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Partien</a>
+  <a href="#fehler" data-t="fehler"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>Fehler</a>
+  <a href="#puzzles" data-t="puzzles"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.7 6.7 19.6l1.1-6L3.4 9.4l6-.8z"/></svg>Puzzles</a>
+</nav>
+<script>
+const D = {};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+};
+const fmtDate = d => { if(!d) return ''; const p = String(d).slice(0,10).split('-'); return p.length===3 ? `${p[2]}.${p[1]}.` : d; };
+const WIDGET_SCRIPT = () => document.getElementById('widget-src') ? document.getElementById('widget-src').textContent.trim() : '';
+
+async function load(name){
+  for (const url of [`data/${name}.json?t=${Date.now()}`, `data/${name}.json`]) {
+    try { const r = await fetch(url); if (r.ok) return await r.json(); } catch(e){}
+  }
+  return null;
+}
+
+/* ---------- Heute ---------- */
+function ring(pct){
+  const r = 40, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, pct));
+  return `<div class="ring"><svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="${r}" fill="none" stroke="#272a25" stroke-width="10"/>
+    <circle cx="48" cy="48" r="${r}" fill="none" stroke="#81b64c" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c*v).toFixed(1)} ${c.toFixed(1)}"/></svg><b>${Math.round(v*100)}%</b></div>`;
+}
+function taskHtml(t){
+  const key = 'done:' + t.id;
+  const done = store.get(key) === '1';
+  let link = '';
+  if (t.url) link = `<a class="go" href="${esc(t.url)}" target="_blank" rel="noopener">Los</a>`;
+  else if (t.kind === 'review') link = `<a class="go ghost" href="#fehler">Ansehen</a>`;
+  return `<div class="task ${done ? 'done' : ''}"><input type="checkbox" data-k="${esc(key)}" ${done ? 'checked' : ''} aria-label="erledigt">
+    <div class="t"><b>${esc(t.title)}</b><span class="mute small">${t.minutes} Min.</span></div>${link}</div>`;
+}
+
+function viewHeute(){
+  const p = D.plan;
+  if (!p) return '<div class="card">Noch kein Plan vorhanden. Der erste Lauf der Analyse fehlt noch.</div>';
+  const now = new Date(), idx = (now.getDay() + 6) % 7, today = p.days[idx], tasks = today.tasks;
+  const doneN = tasks.filter(t => store.get('done:' + t.id) === '1').length;
+  const hour = now.getHours();
+  const hello = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend';
+  const r = p.rating || {}, st = p.stats || {};
+  const cur = r.average ?? r.current;
+  const goals = r.goals || [];
+  const next = goals.find(g => g > (cur || 0)) || goals[goals.length - 1] || 1100;
+  const pct = cur ? (cur - 800) / (next - 800) : 0;
+  const accs = (r.accounts || []).map(a => `${esc(a.label || a.name)} ${a.current}`).join(' · ');
+  let h = `<h1>${hello}</h1><p class="sub">${esc(today.name)}, ${fmtDate(now.toISOString())}</p>`;
+  if (p.warning) h += `<div class="card warn"><b>Heute Pause</b><br>${esc(p.warning)}</div>`;
+  h += `<div class="card"><div class="hero"><div><div class="mute small">Rating (Ø beider Accounts)</div><div class="big">${cur ?? '–'}</div>
+      <div class="mute small" style="margin-top:6px">${cur && cur < next ? `Noch ${next - cur} bis ${next}` : `Ziel ${next}`}</div></div>${ring(pct)}</div>
+    <div class="stats"><div class="stat"><b>${st.wins ?? 0}/${st.games ?? 0}</b><span>Siege</span></div>
+      <div class="stat"><b>${st.avg_accuracy != null ? Math.round(st.avg_accuracy) + ' %' : '–'}</b><span>Genauigkeit</span></div>
+      <div class="stat"><b>${st.blunders_per_game ?? '–'}</b><span>Blunder</span></div></div>
+    <div class="mute small" style="margin-top:12px">${accs}</div></div>`;
+  h += `<h2>Heute · ${doneN} von ${tasks.length}</h2><div class="card"><div class="prog"><i style="width:${tasks.length ? 100 * doneN / tasks.length : 0}%"></i></div>${tasks.map(taskHtml).join('')}${doneN === tasks.length && tasks.length ? '<p style="text-align:center;margin:12px 0 2px"><b>Alles erledigt. Stark!</b></p>' : ''}</div>`;
+  if (D.coach && D.coach.message) h += `<div class="card tip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#81b64c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.4 1 2.5h6c0-1.1.3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><div>${esc(D.coach.message).replace(/\n/g,'<br>')}</div></div>`;
+  const m = p.focus.main, s = p.focus.second;
+  h += `<h2>Diese Woche</h2><div class="card"><div class="row"><b style="font-size:18px">${esc(m.tag)}</b><a class="go" href="${esc(m.url)}" target="_blank" rel="noopener">Puzzles</a></div>
+    <p class="mute" style="margin:8px 0 0">${esc(m.advice)}</p>
+    <div class="row" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><span>Zweites Thema: <b>${esc(s.tag)}</b></span><a class="go ghost" href="${esc(s.url)}" target="_blank" rel="noopener">Puzzles</a></div></div>`;
+  h += `<h2>Vor jedem Zug</h2><div class="card">${(p.rules||[]).map((x,i) => `<div style="display:flex;gap:12px;padding:7px 0"><b style="color:var(--accent)">${i+1}</b><span>${esc(String(x).replace(/^\s*\d+[.)]\s*/, ''))}</span></div>`).join('')}</div>`;
+  h += `<h2>Mehr</h2><div class="card" style="padding:4px 14px">
+    <details><summary>Ganze Woche</summary>${p.days.map((d,i) => `<details ${i===idx?'open':''} style="margin-left:6px"><summary>${esc(d.name)}</summary>${d.tasks.map(taskHtml).join('')}</details>`).join('')}</details>
+    <details><summary>Widget fürs Home-Bildschirm</summary><div style="padding:0 4px 14px" class="small">
+      <p class="mute" style="margin-top:0">1. Gratis-App «Scriptable» aus dem App Store laden.<br>2. In Scriptable «+» tippen, unten auf «Kopieren» tippen und den Code dort einfügen.<br>3. Home-Bildschirm lange drücken → «+» → Scriptable → Widget hinzufügen → Widget antippen → Script wählen.</p>
+      <button class="go" data-copy="1">Code kopieren</button> <span id="copied" class="mute"></span></div></details>
+    <details><summary>Als App installieren</summary><div style="padding:0 4px 14px" class="small mute">iPhone: Teilen → «Zum Home-Bildschirm». Android: Menü ⋮ → «App installieren».</div></details></div>`;
+  return h;
+}
+
+/* ---------- Partien ---------- */
+let filter = 'alle';
+function viewPartien(){
+  const all = (D.analysis || []).slice().sort((a,b) => String(b.date).localeCompare(String(a.date)));
+  if(!all.length) return '<div class="card">Noch keine analysierten Partien.</div>';
+  const devs = [...new Set(all.map(g => g.device).filter(Boolean))];
+  const games = filter === 'alle' ? all : all.filter(g => g.device === filter);
+  let h = `<h1>Partien</h1><p class="sub">Alle Accounts zusammen</p>`;
+  if (devs.length > 1) h += `<div>${['alle', ...devs].map(d => `<a class="chip" href="#partien" data-filter="${esc(d)}" style="${d===filter?'background:var(--accent);color:var(--accent-d);font-weight:700':''}">${d === 'alle' ? 'Alle' : esc(d)}</a>`).join('')}</div>`;
+  h += games.map(g => {
+    const bad = (g.counts.Blunder || 0) + (g.counts.Mistake || 0);
+    const body = `<span class="res"></span><div class="m"><b>${esc(g.opening)}</b><span class="mute small">${esc(fmtDate(g.date))} · ${esc(g.color)} · ${esc(g.device || '')} · ${g.moves} Züge</span></div>
+      <div class="r"><b>${g.accuracy != null ? Math.round(g.accuracy) + ' %' : '–'}</b>${bad} Fehler</div>`;
+    return g.url ? `<a class="game ${esc(g.result)}" href="${esc(g.url)}" target="_blank" rel="noopener">${body}</a>` : `<div class="game ${esc(g.result)}">${body}</div>`;
+  }).join('');
+  return h;
+}
+
+/* ---------- Fehler ---------- */
+function bars(entries, cls){
+  if(!entries.length) return '<p class="mute small">Noch nichts gefunden.</p>';
+  const max = Math.max(...entries.map(e => e[1]));
+  return entries.map(([k,v]) => `<div style="margin:10px 0"><div class="row"><span>${esc(k)}</span><b>${v}</b></div><div class="bar ${cls||''}"><i style="width:${(100*v/max).toFixed(0)}%"></i></div></div>`).join('');
+}
+function viewFehler(){
+  const games = (D.analysis || []).slice().sort((a,b) => String(b.date).localeCompare(String(a.date))).slice(0,20);
+  if(!games.length) return '<div class="card">Noch keine analysierten Partien.</div>';
+  const tag = {}, ph = {};
+  for (const g of games) for (const e of g.errors) if (e.class !== 'Inaccuracy') {
+    tag[e.tag || 'Sonstiger Fehler'] = (tag[e.tag || 'Sonstiger Fehler'] || 0) + 1;
+    ph[e.phase] = (ph[e.phase] || 0) + 1;
+  }
+  const sorted = o => Object.entries(o).sort((a,b) => b[1]-a[1]);
+  let h = `<h1>Fehler</h1><p class="sub">Aus deinen letzten ${games.length} Partien</p>`;
+  h += `<div class="card"><b>Was passiert am häufigsten?</b>${bars(sorted(tag),'red')}</div>`;
+  h += `<div class="card"><b>Wann?</b>${bars(sorted(ph),'amber')}</div>`;
+  h += `<h2>Zum Nachspielen</h2><p class="mute small" style="margin:0 4px 10px">Stellung öffnen und erst selbst den besten Zug suchen.</p>`;
+  for (const g of games.slice(0,6)) {
+    const errs = g.errors.filter(e => e.class !== 'Inaccuracy');
+    if(!errs.length) continue;
+    h += `<div class="card"><div class="row"><b>${esc(fmtDate(g.date))} · ${esc(g.opening)}</b><span class="mute small">${esc(g.result)}</span></div>`;
+    for (const e of errs) {
+      const fen = String(e.fen_before).replace(/ /g,'_');
+      const col = g.color === 'Weiss' ? 'white' : 'black';
+      h += `<div class="err"><span class="pill ${esc(e.class)}">${esc(e.class)}</span> Zug ${e.move_number}: <b>${esc(e.san)}</b>${e.best ? `, besser <b>${esc(e.best)}</b>` : ''}
+        <div class="mute small" style="margin:4px 0 8px">${esc(e.tag || '')}</div>
+        <a class="go ghost" href="https://lichess.org/analysis/${esc(fen)}?color=${col}" target="_blank" rel="noopener">Stellung ansehen</a></div>`;
+    }
+    h += '</div>';
+  }
+  return h;
+}
+
+/* ---------- Puzzles ---------- */
+const QUICK = [['hangingPiece','Hanging piece'],['fork','Fork'],['pin','Pin'],['skewer','Skewer'],['mateIn1','Matt in 1'],['mateIn2','Matt in 2'],['backRankMate','Grundreihe'],['discoveredAttack','Abzugsangriff']];
+function viewPuzzles(){
+  let h = `<h1>Puzzles</h1><p class="sub">Auf Lichess, gratis</p>
+    <div class="card"><a class="go" style="display:block;text-align:center;padding:14px;margin-bottom:12px" href="https://lichess.org/training" target="_blank" rel="noopener">Puzzles starten</a>
+    ${QUICK.map(([k,l]) => `<a class="chip" href="https://lichess.org/training/${k}" target="_blank" rel="noopener">${l}</a>`).join('')}
+    <div style="margin-top:4px"><a class="chip" href="https://lichess.org/practice" target="_blank" rel="noopener">Practice</a><a class="chip" href="https://lichess.org/storm" target="_blank" rel="noopener">Storm</a><a class="chip" href="https://lichess.org/streak" target="_blank" rel="noopener">Streak</a></div></div>`;
+  const L = D.lichess_puzzles;
+  if(!L) return h + '<div class="card mute">Noch keine Lichess-Daten.</div>';
+  for (const days of ['7','30']) {
+    const p = L.periods && L.periods[days];
+    if(!p) continue;
+    h += `<h2>Letzte ${days} Tage</h2><div class="card"><div class="row"><span><b style="font-size:22px">${p.nb}</b> Puzzles</span><b>${p.win_rate ?? '–'} % richtig</b></div>`;
+    if (days === '30') {
+      const th = (p.themes || []).filter(t => t.nb >= 3 && t.win_rate != null).slice(0, 6);
+      h += `<p class="mute small">Deine schwächsten Themen:</p>` + th.map(t =>
+        `<div style="margin:10px 0"><div class="row"><a href="https://lichess.org/training/${esc(t.key || t.theme)}" target="_blank" rel="noopener">${esc(t.theme)}</a><span class="mute small">${t.win_rate} % · ${t.nb}×</span></div><div class="bar ${t.win_rate < 60 ? 'red' : t.win_rate < 75 ? 'amber' : ''}"><i style="width:${t.win_rate}%"></i></div></div>`).join('');
+    }
+    h += '</div>';
+  }
+  return h;
+}
+
+/* ---------- App ---------- */
+const VIEWS = { heute: viewHeute, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles };
+function render(keepScroll){
+  const y = window.scrollY;
+  const t = (location.hash || '#heute').slice(1);
+  const tab = VIEWS[t] ? t : 'heute';
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
+  try { $('#view').innerHTML = VIEWS[tab](); }
+  catch(e){ $('#view').innerHTML = `<div class="card warn">Anzeige-Fehler: ${esc(e.message)}</div>`; }
+  window.scrollTo(0, keepScroll ? y : 0);
+}
+document.addEventListener('click', e => {
+  const f = e.target.closest && e.target.closest('[data-filter]');
+  if (f) { e.preventDefault(); filter = f.dataset.filter; render(true); return; }
+  const c = e.target.closest && e.target.closest('[data-copy]');
+  if (c) {
+    const txt = WIDGET_SCRIPT();
+    const done = ok => { const s = document.getElementById('copied'); if (s) s.textContent = ok ? 'Kopiert ✓' : 'Kopieren nicht möglich'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); else done(false);
+  }
+});
+document.addEventListener('change', e => {
+  const k = e.target && e.target.dataset && e.target.dataset.k;
+  if (!k) return;
+  store.set(k, e.target.checked ? '1' : '0');
+  render(true);
+});
+window.addEventListener('hashchange', () => render(false));
+
+(async () => {
+  for (const n of ['plan','analysis','lichess_puzzles','coach']) D[n] = await load(n);
+  render(false);
+})();
+</script>
+<script type="text/plain" id="widget-src">
+// Schach-Widget (Scriptable). Zeigt Rating und den Plan von heute.
+const URL_DATA = "https://luis10b.github.io/sc-x7k2m9/data/widget.json";
+const URL_APP = "https://luis10b.github.io/sc-x7k2m9/";
+let d;
+try { d = await new Request(URL_DATA + "?t=" + Date.now()).loadJSON(); Keychain.set("schach", JSON.stringify(d)); }
+catch (e) { d = Keychain.contains("schach") ? JSON.parse(Keychain.get("schach")) : null; }
+const w = new ListWidget();
+w.backgroundColor = new Color("#121311");
+w.url = URL_APP;
+if (!d) { w.addText("Keine Daten"); }
+else {
+  const day = d.days[(new Date().getDay() + 6) % 7];
+  const t1 = w.addText("♞ " + d.rating + "  →  " + d.goal);
+  t1.textColor = new Color("#81b64c"); t1.font = Font.boldSystemFont(17);
+  w.addSpacer(2);
+  const t2 = w.addText(day.name + " · " + day.tasks.reduce((s, t) => s + t.minutes, 0) + " Min.");
+  t2.textColor = new Color("#9a9d95"); t2.font = Font.systemFont(12);
+  w.addSpacer(6);
+  for (const t of day.tasks) {
+    const x = w.addText("• " + t.title.replace(/\s*\(.*\)/, "").slice(0, 42));
+    x.textColor = Color.white(); x.font = Font.systemFont(13); x.lineLimit = 1;
+  }
+}
+if (config.runsInWidget) Script.setWidget(w); else await w.presentMedium();
+Script.complete();
+</script>
+</body>
+</html>
