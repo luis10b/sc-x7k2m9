@@ -1,0 +1,61 @@
+// Stockfish (WASM, Lite, ein Thread) als Web Worker. Läuft komplett im Browser, ohne Server.
+import { MATE } from './analyze.js';
+
+const ENGINE_URL = new URL('../vendor/stockfish-17.1-lite-single-03e3232.js', import.meta.url);
+
+export class Engine {
+  constructor() {
+    this.worker = new Worker(ENGINE_URL);
+    this.listener = null;
+    this.chain = Promise.resolve();
+    this.worker.onmessage = e => {
+      const line = typeof e.data === 'string' ? e.data : (e.data && e.data.data) || '';
+      if (this.listener) this.listener(String(line));
+    };
+    this.ready = this._init();
+  }
+
+  _send(cmd) { this.worker.postMessage(cmd); }
+
+  _waitFor(prefix, cmd) {
+    return new Promise(resolve => {
+      this.listener = line => { if (line.startsWith(prefix)) { this.listener = null; resolve(line); } };
+      this._send(cmd);
+    });
+  }
+
+  async _init() {
+    await this._waitFor('uciok', 'uci');
+    this._send('setoption name Threads value 1');
+    this._send('setoption name Hash value 32');
+    await this._waitFor('readyok', 'isready');
+  }
+
+  /** Bewertet eine Stellung. cp aus Weiss-Sicht, best = bester Zug (UCI). */
+  evaluate(fen, depth = 12) {
+    const run = async () => {
+      await this.ready;
+      return new Promise(resolve => {
+        const white = fen.split(' ')[1] !== 'b';
+        let score = 0;
+        this.listener = line => {
+          if (line.startsWith('info') && line.includes(' score ') && !line.includes('lowerbound') && !line.includes('upperbound')) {
+            const m = line.match(/score (cp|mate) (-?\d+)/);
+            if (m) score = m[1] === 'cp' ? Number(m[2]) : Math.sign(Number(m[2])) * (MATE - Math.abs(Number(m[2])));
+          } else if (line.startsWith('bestmove')) {
+            this.listener = null;
+            const best = line.split(' ')[1];
+            resolve({ cp: white ? score : -score, best: !best || best === '(none)' ? null : best });
+          }
+        };
+        this._send('position fen ' + fen);
+        this._send('go depth ' + depth);
+      });
+    };
+    this.chain = this.chain.then(run, run);
+    return this.chain;
+  }
+
+  stop() { this._send('stop'); }
+  terminate() { this.worker.terminate(); }
+}

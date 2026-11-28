@@ -1,0 +1,16 @@
+{
+  "name": "Schach-Coach",
+  "short_name": "Schach",
+  "description": "Dein persönlicher Schach-Trainingsplan, angepasst an deine Partien",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121311",
+  "theme_color": "#121311",
+  "lang": "de",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

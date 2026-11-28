@@ -1,0 +1,75 @@
+# Schach-Coach
+
+Eine Handy-App (Web-App), die Schach-Partien analysiert und jedem Spieler einen **eigenen Trainingsplan** baut.
+Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
+
+## Aufbau dieses Repos
+
+| Ordner | Inhalt |
+| --- | --- |
+| `app/` | **Die allgemeine Basis-App für alle Spieler** (hier arbeiten wir weiter) |
+| Hauptordner (`index.html`, `data/`) | Die persönliche Version von Luis, nur als Beispiel. Kann später gelöscht werden. |
+
+## Was die Basis-App macht
+
+1. **Anmeldung:** Man gibt den Chess.com-Benutzernamen ein (öffentliche API, kein Passwort). Optional Lichess-Name und
+   Lichess-Anmeldung (nur Lesezugriff auf Puzzle-Statistik, `puzzle:read`) oder ein eigener Token.
+2. **Partien laden:** neueste Partien von Chess.com (und Lichess), mehrere Accounts möglich.
+3. **Analyse im Browser:** Stockfish 17.1 (WASM, Lite) bewertet jede Stellung. Fehler werden nach Verlust an Gewinnchance
+   eingeteilt (Inaccuracy ab 10, Mistake ab 20, Blunder ab 30 Prozentpunkte) und in Muster eingeordnet
+   (Figur eingestellt, Gabel zugelassen, Matt zugelassen, Schach übersehen, Gewinnzug verpasst).
+4. **Plan nach Mass:** Wochenplan mit Tagesaufgaben, angepasst an
+   - die **Stufe** (Rating: Einsteiger, Aufbau, Fortgeschritten, Stark),
+   - die **eigenen häufigsten Fehler** (Wochenthema + passende Lichess-Puzzle-Themen),
+   - die **schwächsten Puzzle-Themen** (wenn Lichess verbunden),
+   - das **Zeitbudget pro Tag** (30 bis 120 Minuten),
+   - die Regel «nach 2 Niederlagen in Folge Pause».
+5. Anzeige: Heute (Aufgaben abhaken), Partien, Fehler (mit Link zur Stellung auf Lichess), Puzzles, Profil.
+
+Alle Daten (Profil, Partien, Analyse, Token) liegen nur im `localStorage` des Geräts.
+
+## Lokal starten
+
+```bash
+cd app
+python3 -m http.server 8000      # dann http://localhost:8000 öffnen
+node --test tests/core.test.mjs   # Tests der Analyse- und Plan-Logik (Node 20+)
+```
+
+Es braucht keinen Build-Schritt. Die Seite besteht aus ES-Modulen. Auf GitHub Pages läuft sie unter `/app/`.
+
+## Dateien in `app/`
+
+| Datei | Aufgabe |
+| --- | --- |
+| `index.html`, `css/style.css` | Gerüst und Design |
+| `js/main.js` | Oberfläche, Ablauf (Laden → Analysieren → Anzeigen) |
+| `js/sources.js` | Chess.com- und Lichess-Anbindung, Lichess-Anmeldung (OAuth mit PKCE) |
+| `js/engine.js` | Stockfish als Web Worker |
+| `js/analyze.js` | Fehlererkennung und Muster (reine Logik) |
+| `js/plan.js` | Stufen, Wochenplan, Puzzle-Themen (reine Logik) |
+| `js/store.js` | Speicherung im Browser |
+| `vendor/` | chess.js (BSD) und Stockfish.js 17.1 (GPLv3), lokal eingebunden |
+| `tests/core.test.mjs` | Tests ohne Browser |
+
+## Bekannte Grenzen (ehrlich)
+
+- Getestet mit gemockten Antworten von Chess.com/Lichess und echter Stockfish-Analyse im Browser. **Noch nicht live
+  getestet:** die direkten Aufrufe von `api.chess.com` und `lichess.org` aus dem Browser (CORS) und die Lichess-Anmeldung
+  (OAuth). Das ist der erste Test auf dem echten Handy.
+- Die Analyse läuft mit einem Thread (GitHub Pages erlaubt keine Spezial-Header). 10 Partien dauern etwa eine Minute.
+- Nur Standard-Schach. Partien ohne Zug-Daten werden übersprungen.
+- Der Plan ist regelbasiert. Die Texte zu den Stufen sind ein Anfang und sollten mit echten Spielern verbessert werden.
+
+## Ideen für die nächsten Schritte
+
+- Eröffnungs-Training aus den eigenen Partien (welche Eröffnung läuft schlecht?).
+- Fortschritt über Wochen (Rating-Verlauf, Fehler pro Partie als Kurve).
+- Widget / Push-Erinnerungen (braucht einen kleinen Server oder eine Native-App).
+- Mehrsprachig (Deutsch/Englisch), mehr Stufen, Zeitmodus-Auswahl (Blitz/Rapid).
+- Daten-Export und Import als Datei, damit man das Gerät wechseln kann.
+
+## Lizenz
+
+Stockfish.js steht unter **GPLv3**. Darum muss dieses Projekt, wenn es veröffentlicht wird, ebenfalls GPLv3-kompatibel
+sein. Siehe `app/vendor/stockfish.COPYING.txt`. chess.js steht unter BSD-2.
