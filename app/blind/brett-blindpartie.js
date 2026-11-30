@@ -451,7 +451,7 @@ const BrettBlindpartie = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const art = () => {                 // aktive Eingabe-Art
     const e = st.einst.eingabe;
-    if (P && P.d.blind && e === 'knoepfe') return 'brett';
+    if (P && P.d.blind && e === 'knoepfe') return 'tasten';
     return e;
   };
 
@@ -515,6 +515,10 @@ const BrettBlindpartie = (() => {
           <span class="bp-sprech" data-bp-sprech></span>
         </div>
         <div class="bp-liste" data-bp-liste aria-label="Zugliste"></div>
+        <div class="bp-karte" data-bp-karte hidden role="button" tabindex="0" aria-label="Brett antippen: Stellung zeigen oder wieder verbergen">
+          <div class="bp-karte-in"><div class="bp-karte-v"><div class="bp-brett" data-bp-kartev aria-hidden="true"></div></div><div class="bp-karte-h"><div class="bp-brett offen" data-bp-karteh aria-hidden="true"></div></div></div>
+          <small class="bp-karte-hinw" data-bp-hinw></small>
+        </div>
         <div class="bp-mitte" data-bp-mitte>
           <div class="bp-knoepfe" data-bp-knoepfe></div>
           <div class="bp-brettfeld" data-bp-brettfeld><div class="bp-brett" data-bp-brett role="grid" aria-label="Leeres Brett: Von-Feld und Nach-Feld tippen"></div></div>
@@ -550,6 +554,7 @@ const BrettBlindpartie = (() => {
     const z = (s) => e.target.closest(s);
     let b;
     if (z('[data-bp-zu]')) { zu(); return; }
+    if (ansicht === 'spiel' && z('[data-bp-karte]')) { karteDrehen(); return; }
     if (z('[data-bp-ton]')) { st.einst.vorlesen = !st.einst.vorlesen; sichern(); tonMalen(); if (st.einst.vorlesen) { spracheWecken(); if (P && P.letzter) sprich(P.letzter.text); } else stumm(); return; }
     if (ansicht === 'start') {
       if ((b = z('[data-bp-elo]'))) { st.einst.elo = eloStufe(st.einst.elo + Number(b.dataset.bpElo) * ELO_SCHRITT); sichern(); startMalen(); return; }
@@ -1199,8 +1204,42 @@ const BrettBlindpartie = (() => {
       ${fertig ? `<span class="bp-frage-erg">${fr.ok ? 'Richtig' : esc(fr.loesung)}</span>` : ''}
       ${antwort}</div>`;
   }
+  /* Brett als Karte (Quizlet): leeres Brett, Antippen dreht die Stellung nach oben, nochmal Antippen dreht zurück. Nur in der Eingabe ohne Brett (Tasten, Liste). */
+  const karteDa = () => !!(P && ansicht === 'spiel' && art() !== 'brett');
+  function karteDrehen() {
+    if (!P || !karteDa() || P.frage) return;
+    if (!P.d.spicken) {
+      const k = $('[data-bp-karte]');
+      if (k) { k.classList.remove('nein'); void k.offsetWidth; k.classList.add('nein'); }
+      return;
+    }
+    if (spickt) blickAus(); else blickAn(null);
+  }
+  function karteMalen() {
+    const k = $('[data-bp-karte]');
+    if (!k) return;
+    const da = karteDa();
+    k.hidden = !da;
+    if (!da) return;
+    const v = $('[data-bp-kartev]');
+    if (!v.firstChild) v.innerHTML = quadrate(null, null, null);
+    $('[data-bp-hinw]').textContent = P.d.spicken ? (spickt ? 'Tippen: Stellung wieder verbergen' : 'Tippen: Stellung ansehen (zählt als Blick)') : 'In diesem Level ist kein Blick erlaubt';
+  }
   function spickMalen() {
     const s = $('[data-bp-spick]');
+    karteMalen();
+    if (karteDa()) {
+      s.hidden = true;
+      const k = $('[data-bp-karte]');
+      k.classList.toggle('auf', !!(spickt && P));
+      if (spickt && P) {
+        const l = P.letzter;
+        $('[data-bp-karteh]').innerHTML = quadrate(figurenVon(P.c), l ? [l.m.from, l.m.to] : null, null);
+        const kk = imSchach(P.c), qq = kk && $('[data-bp-karteh]').querySelector(`[data-q="${kk}"]`);
+        if (qq) qq.classList.add('schach');
+      }
+      return;
+    }
     if (!spickt || !P) { s.hidden = true; return; }
     const l = P.letzter;
     $('[data-bp-spickbrett]').innerHTML = quadrate(figurenVon(P.c), l ? [l.m.from, l.m.to] : null, null);

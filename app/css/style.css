@@ -230,3 +230,22 @@ nav a{font-size:10px}
 .acc-zeile input{flex:1}
 .acc-weg{flex:none;width:50px;height:52px;margin-top:6px;border:0;border-radius:14px;background:var(--card2);color:var(--mute);font-size:22px;cursor:pointer}
 .acc-mehr{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;padding:2px 0 14px;cursor:pointer}
+
+/* Eröffnungen blind */
+.be-karte{width:min(100%,250px);margin:0 auto 12px;perspective:1000px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.be-karte-in{position:relative;transition:transform .5s cubic-bezier(.3,.8,.3,1);transform-style:preserve-3d}
+.be-karte.auf .be-karte-in{transform:rotateY(180deg)}
+.be-karte .v,.be-karte .h{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.be-karte .h{position:absolute;inset:0;transform:rotateY(180deg)}
+.be-karte .bl-brett{border-radius:14px}
+.be-karte small{display:block;margin-top:8px;text-align:center;font-size:12px;color:var(--mute)}
+.be-liste{line-height:2}
+.be-zug{display:inline-block;padding:1px 8px;border-radius:8px;background:var(--card2);font-size:14px}
+.be-zug.on{background:var(--accent);color:var(--accent-d);font-weight:700}
+.be-puffer{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;letter-spacing:1px;margin:6px 0}
+.be-tasten{display:flex;flex-direction:column;gap:6px}
+.be-reihe{display:flex;gap:6px}
+.be-reihe button{flex:1;min-width:0;border:0;border-radius:12px;background:var(--card2);color:var(--text);font:inherit;font-size:17px;font-weight:600;padding:12px 0;cursor:pointer}
+.be-reihe button.ok{flex:2;background:var(--accent);color:var(--accent-d);font-weight:800}
+.be-fuss{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 0}
+@media (prefers-reduced-motion:reduce){.be-karte-in{transition:none}}
