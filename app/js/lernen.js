@@ -1,6 +1,6 @@
 // Lernen-Reiter: Eröffnungen, Verteidigungen, Mittelspiel-Strategien, Endspiel und Puzzles. Alles lokal, ohne Server.
 // Inhalte: js/lernen-daten.js und lernen/*.json. Logik: js/lernen-core.js. Speicher: localStorage «sc.lernen».
-import { brett, fenKarte } from './blind-brett.js';
+import { brett, fenKarte, figurSvg } from './blind-brett.js';
 import { GRUPPEN, OEFFNUNGEN, STRATEGIEN, ENDSPIEL } from './lernen-daten.js';
 import { linie, stellungNach, zugNr, neuerTrainer, gegnerZug, spielerZug, spielerDran, tipp, loesungSan, ziele, START_FEN } from './lernen-core.js';
 
@@ -31,6 +31,10 @@ function ladeDaten() {
 const chip = (ziel, text) => `<a class="chip" href="#lernen" data-ln="nav" data-ziel="${esc(ziel)}">${esc(text)}</a>`;
 const kachel = (ziel, titel, unter, rechts) => `<button type="button" class="ln-kachel" data-ln="nav" data-ziel="${esc(ziel)}"><span class="m"><b>${esc(titel)}</b><span class="mute small">${esc(unter || '')}</span></span><span class="mute small">${esc(rechts || '')}</span><span class="mute">›</span></button>`;
 const kopf = (titel, unter, zurueck) => `<h1>${esc(titel)}</h1><p class="sub">${zurueck ? chip(zurueck[0], '‹ ' + zurueck[1]) + ' ' : ''}${esc(unter || '')}</p>`;
+const ICON = {
+  tipp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
+  loesung: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+};
 const warte = () => '<div class="card mute">Lädt …</div>';
 
 const oeffnung = id => OEFFNUNGEN.find(o => o.id === id);
@@ -78,7 +82,7 @@ function oeffnungLernen(o) {
   const fen = stellungNach(z, n);
   const letzt = n > 0 ? { [z[n - 1].von]: 'letzt', [z[n - 1].nach]: 'letzt' } : {};
   let h = `<p class="sub" style="margin-top:-6px">${esc(o.idee)}</p>`;
-  h += brett({ figuren: fenKarte(fen), umdrehen: o.fuer === 'b', klick: false, markiert: letzt, attr: 'ln' });
+  h += brett({ figuren: fenKarte(fen), umdrehen: o.fuer === 'b', klick: false, markiert: letzt, attr: 'ln', koord: true });
   h += `<div class="seg"><button data-ln="schritt" data-d="-99" aria-label="Anfang">«</button><button data-ln="schritt" data-d="-1" aria-label="Zurück">‹</button><button data-ln="schritt" data-d="1" aria-label="Vor">›</button><button data-ln="schritt" data-d="99" aria-label="Ende">»</button></div>`;
   const komText = A.falle ? (n === z.length ? o.falle.text : '') : (o.kommentare[n - 1] || '');
   const aktuell = n > 0 ? `${zugNr(n - 1)} ${z[n - 1].san}` : 'Grundstellung';
@@ -132,11 +136,11 @@ function trainerAnsicht({ hinweis, fertigHtml, umdrehen, extra }) {
   if (t.tipp) markiert[t.tipp] = 'mk';
   const dran = spielerDran(t);
   let h = hinweis ? `<p class="sub" style="margin-top:-6px">${hinweis}</p>` : '';
-  h += brett({ figuren: fenKarte(t.chess.fen()), wahl: t.wahl || null, umdrehen, klick: dran, markiert, attr: 'ln' });
-  const status = t.fertig ? '' : dran ? `${t.spieler === 'w' ? 'Weiss' : 'Schwarz'} am Zug` : 'Gegner zieht …';
-  h += `<p class="mute small" style="text-align:center;min-height:20px">${t.nachricht ? esc(t.nachricht) : esc(status)}${t.fehler && !t.fertig ? ` · ${t.fehler} Fehler` : ''}</p>`;
+  const status = t.fertig ? 'Geschafft.' : dran ? `${t.spieler === 'w' ? 'Weiss' : 'Schwarz'} am Zug` : 'Der Gegner zieht …';
+  h += `<div class="ln-blase"><span class="av">${figurSvg('n', 'w')}</span><span class="tx">${esc(t.nachricht || status)}${t.fehler && !t.fertig ? ` (${t.fehler} Fehler)` : ''}</span></div>`;
+  h += brett({ figuren: fenKarte(t.chess.fen()), wahl: t.wahl || null, umdrehen, klick: dran, markiert, attr: 'ln', koord: true });
   if (t.fertig) h += fertigHtml();
-  else h += `<div class="seg"><button data-ln="tipp">Tipp</button><button data-ln="loesung"${t.fehler >= 1 ? '' : ' disabled'}>Lösung zeigen</button></div>`;
+  else h += `<div class="ln-leiste"><button data-ln="tipp">${ICON.tipp}Tipp</button><button data-ln="loesung"${t.fehler >= 1 ? '' : ' disabled'}>${ICON.loesung}Lösung</button></div>`;
   return h + (extra || '');
 }
 
