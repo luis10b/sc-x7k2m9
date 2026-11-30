@@ -3,6 +3,7 @@
 // kommen aus main.js (Partien, Plan) und den Übersichten von Kurs und Lernen.
 import { kursUebersicht } from './blind-kurs.js';
 import { lernenUebersicht } from './lernen.js';
+import { figurSvg } from './blind-brett.js';
 import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,10 +94,10 @@ function kurven(r, n = BLOCK) {
     <line x1="0" x2="${W}" y1="${py}" y2="${py}" class="hz-raster"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="hz-raster"/><line x1="0" x2="${W}" y1="${H - py}" y2="${H - py}" class="hz-raster"/>${svg}</svg>`;
 }
 
-/** Schalter unter den Kurven: Farbe, Name und aktueller Wert. */
+/** Drei Spalten unter den Kurven: Farbe, Name, Wert. Antippen schaltet die Kurve ein oder aus. */
 function schalter(wert) {
-  const e = (k, name, v) => `<button type="button" class="hz-chip${serienAn[k] ? ' an' : ''}" data-hz="${k}" aria-pressed="${serienAn[k] ? 'true' : 'false'}"><i style="background:${FARBE[k]}"></i><span>${name}</span><b>${esc(v)}</b></button>`;
-  return `<div class="hz-chips">${e('acc', 'Genauigkeit', wert.acc)}${e('lern', 'Lernen', wert.lern)}${e('fehl', 'Fehler', wert.fehl)}</div>`;
+  const e = (k, name, w) => `<button type="button" class="hz-sp${serienAn[k] ? ' an' : ''}" data-hz="${k}" aria-pressed="${serienAn[k] ? 'true' : 'false'}"><span class="k"><i style="background:${FARBE[k]}"></i>${name}</span><b>${esc(w.v)}</b><small>${esc(w.u)}</small></button>`;
+  return `<div class="hz-spalten">${e('acc', 'Genauigkeit', wert.acc)}${e('lern', 'Lernen', wert.lern)}${e('fehl', 'Fehler', wert.fehl)}</div>`;
 }
 
 document.addEventListener('click', ev => {
@@ -111,7 +112,8 @@ document.addEventListener('click', ev => {
 function ergebnisse(games) {
   const l = games.slice(0, 12).reverse();
   if (!l.length) return '';
-  return `<div class="hz-punkte" aria-label="Letzte Ergebnisse">${l.map(g => `<i class="${g.result === 'Sieg' ? 'w' : g.result === 'Niederlage' ? 'l' : 'r'}" title="${esc(g.result)}"></i>`).join('')}</div>`;
+  const siege = l.filter(g => g.result === 'Sieg').length;
+  return `<div class="hz-ergebnis"><div class="hz-punkte" aria-label="Letzte Ergebnisse">${l.map(g => `<i class="${g.result === 'Sieg' ? 'w' : g.result === 'Niederlage' ? 'l' : 'r'}" title="${esc(g.result)}"></i>`).join('')}</div><span>${siege} von ${l.length} gewonnen</span></div>`;
 }
 
 // ------------------------------------------------------------ Bausteine
@@ -129,8 +131,6 @@ const balken = ({ titel, wert, anteil, vorl = 0, href, data }) => `<a class="hz-
 export function viewHeute(ctx) {
   const { p, games, store } = ctx;
   const now = new Date(), idx = (now.getDay() + 6) % 7, today = p.days[idx];
-  const hour = now.getHours();
-  const hallo = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend';
   const k = kursUebersicht(), l = lernenUebersicht(), le = leiterStand();
   const st = p.stats, r = p.rating;
 
@@ -148,18 +148,17 @@ export function viewHeute(ctx) {
   R.lern = R.lern.map((v, i) => (tage5[i] > heuteIso ? null : v));
   const letzte = a => { const v = a.filter(z => z != null); return v.length ? v[v.length - 1] : null; };
   const wert = {
-    acc: letzte(R.acc) != null ? Math.round(letzte(R.acc)) + ' %' : '–',
-    lern: '+' + Math.round(letzte(R.lern) || 0),
-    fehl: letzte(R.fehl) != null ? (Math.round(letzte(R.fehl) * 10) / 10) + ' je Partie' : '–',
+    acc: { v: letzte(R.acc) != null ? Math.round(letzte(R.acc)) + ' %' : '–', u: 'zuletzt' },
+    lern: { v: '+' + Math.round(letzte(R.lern) || 0), u: 'Punkte' },
+    fehl: { v: letzte(R.fehl) != null ? String(Math.round(letzte(R.fehl) * 10) / 10) : '–', u: 'je Partie' },
   };
   const gross = r.average != null ? { v: r.average, t: 'Rating' } : (st.avg_accuracy != null ? { v: Math.round(st.avg_accuracy) + ' %', t: 'Genauigkeit' } : { v: '–', t: 'Noch keine Partien' });
   const tage = [...(k ? k.tage : []), ...l.tage, ...le.tage, ...games.map(g => String(g.date || '').slice(0, 10))].filter(Boolean);
   const s = serie(tage);
-  let h = `<p class="hz-datum">${esc(today.name)}, ${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${s ? ` · Serie ${s} ${s === 1 ? 'Tag' : 'Tage'}` : ''}</p><h1 style="margin-top:0">${hallo}</h1>`;
+  let h = `<div class="hz-top"><span></span><span class="hz-ritter" aria-hidden="true">${figurSvg('n', 'w')}</span><span class="hz-flamme${s ? '' : ' aus'}" title="Serie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 2.5c.4 3-1.4 4.6-3 6.6-1.3 1.6-2.2 3.2-2.2 5.2a5.2 5.2 0 0 0 10.4 0c0-1.7-.7-3-1.6-4.2-.2 1.1-.8 1.9-1.6 2.2.5-3.6-.6-7.4-2-9.8z"/></svg><b>${s}</b></span></div>`;
   if (p.warning) h += `<div class="card warn"><b>Heute Pause</b><br>${esc(p.warning)}</div>`;
   h += `<section class="hz-kopf"><div class="hz-zahl"><b>${esc(gross.v)}</b><span>${esc(gross.t)}${r.average != null && r.goal > r.average ? ` · noch ${r.goal - r.average} bis ${r.goal}` : ''}</span></div>
-    ${kurven(R)}<div class="hz-achse"><span>${String(tage5[0]).slice(8, 10)}.${String(tage5[0]).slice(5, 7)}.</span><span>Tag ${tagNr || 1} von ${BLOCK}</span></div>${schalter(wert)}${ergebnisse(games)}
-    ${st.games ? `<div class="hz-zahlen"><div><b>${st.avg_accuracy != null ? Math.round(st.avg_accuracy) + ' %' : '–'}</b><span>Genauigkeit</span></div><div><b>${st.wins}/${st.games}</b><span>Siege</span></div><div><b>${st.blunders_per_game ?? '–'}</b><span>Blunder je Partie</span></div></div>` : ''}</section>`;
+    ${kurven(R)}<div class="hz-achse"><span>${String(tage5[0]).slice(8, 10)}.${String(tage5[0]).slice(5, 7)}.</span><span>Tag ${tagNr || 1} von ${BLOCK}</span></div>${schalter(wert)}${ergebnisse(games)}</section>`;
 
   // --- Aufgaben des Tages
   const auto = [];
