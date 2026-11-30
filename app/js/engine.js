@@ -56,13 +56,6 @@ export class Engine {
     return this.chain;
   }
 
-  /** Spielstärke begrenzen (UCI_Elo, Stockfish erlaubt ab 1320). */
-  async setElo(elo) {
-    await this.ready;
-    this._send('setoption name UCI_LimitStrength value true');
-    this._send('setoption name UCI_Elo value ' + Math.max(1320, Math.round(elo)));
-  }
-
   stop() { this._send('stop'); }
   terminate() { this.worker.terminate(); }
 }

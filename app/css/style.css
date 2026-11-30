@@ -75,15 +75,32 @@ label small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
 .seg button{white-space:nowrap;padding:12px 2px;font-size:15px}
 
 /* Blindschach */
-.bl-brett{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;margin:0;touch-action:manipulation}
+.bl-brett{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;margin:0;touch-action:manipulation}
 .bl-brett.stumm{opacity:.95}
-.bl-f{border:0;margin:0;padding:0;font:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:0}
+.bl-f{overflow:hidden;border:0;margin:0;padding:0;font:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:0}
 .bl-f.l{background:#eeeed2}.bl-f.d{background:#769656}
 .bl-f.sel{background:#e8d44d!important;box-shadow:inset 0 0 0 3px var(--warn)}
-.bl-f i{font-style:normal;font-size:min(9vw,46px);line-height:1}
+.bl-f i{font-style:normal;font-size:min(7.6vw,40px);line-height:1}
 .bl-f i.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 1px #000}
 .bl-f i.b{color:#111;text-shadow:0 0 1px #fff}
 .bl-frage{text-align:center;padding:14px}
 .bl-gross{font-size:56px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin-top:4px}
 nav a{font-size:10px}
 .seg button:disabled,.bigbtn:disabled{opacity:.5}
+
+.bl-f{position:relative}
+.bl-f s{position:absolute;text-decoration:none;font-size:10px;font-weight:700;opacity:.75;color:#3d4a2b;pointer-events:none}
+.bl-f.d s{color:#eeeed2}
+.bl-f s.r{left:3px;top:2px}.bl-f s.f{right:3px;bottom:1px}
+.bl-f.mk{box-shadow:inset 0 0 0 3px var(--warn)}
+.bl-f.gut{background:#8fd3a8!important}.bl-f.schlecht{background:#f2b8b2!important}
+
+.bl-schritte{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bl-schritt{border:2px solid transparent;border-radius:14px;background:var(--card2);color:var(--text);font:inherit;padding:10px 4px;text-align:center;cursor:pointer;min-width:0;position:relative}
+.bl-schritt b{display:block;font-size:17px}
+.bl-schritt small{display:block;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.bl-schritt.gem{background:var(--accent);color:var(--accent-d)}.bl-schritt.gem small{color:var(--accent-d);opacity:.8}
+.bl-schritt.vorl{border-color:var(--accent)}
+.bl-schritt.akt{border-color:var(--warn)}
+.bl-schritt.zu{opacity:.4;cursor:default}
+.bl-schritt.faellig::after{content:"";position:absolute;right:6px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--warn)}
