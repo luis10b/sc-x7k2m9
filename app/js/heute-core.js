@@ -51,3 +51,8 @@ export function rundeSumme(tage, games, lernProTag) {
   const set = new Set(tage);
   return { acc: rund(mw(r.acc), 10), fehl: rund(mw(r.fehl), 10), lern: Math.round(r.lern[r.lern.length - 1]), partien: games.filter(g => set.has(String(g.date || '').slice(0, 10))).length };
 }
+
+/** Gemeinsame Skala der Kurven: alle drei laufen von 0 bis 1 auf derselben Höhe, damit sie gleich wachsen.
+ *  Genauigkeit 50 bis 100 %, Lernen 0 bis 100 Punkte je Runde (Ziel), Fehler 0 bis 6 je Partie. */
+export const SKALA = { acc: [50, 100], lern: [0, 100], fehl: [0, 6] };
+export const normiert = (art, v) => { const [lo, hi] = SKALA[art]; return Math.max(0, Math.min(1, (v - lo) / (hi - lo))); };

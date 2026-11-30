@@ -3,7 +3,7 @@
 // kommen aus main.js (Partien, Plan) und den Übersichten von Kurs und Lernen.
 import { kursUebersicht } from './blind-kurs.js';
 import { lernenUebersicht } from './lernen.js';
-import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme } from './heute-core.js';
+import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LEITER_LEVELS = 29;
@@ -67,7 +67,7 @@ function kurven(r, n = BLOCK) {
   const W = 375, H = 130, px = 14, py = 16;
   const x = i => px + (W - 2 * px) * i / Math.max(1, n - 1);
   let svg = '', hatLinie = false;
-  const skala = werte => { const v = werte.filter(a => a != null); const lo = Math.min(...v), hi = Math.max(...v); const pad = Math.max(1e-9, (hi - lo) * 0.12 || hi * 0.1 || 1); return a => H - py - (H - 2 * py) * (a - (lo - pad)) / ((hi + pad) - (lo - pad)); };
+  const hoehe = (art, v) => H - py - (H - 2 * py) * normiert(art, v);   // gemeinsame Skala: gleiche Höhe heisst gleich viel Fortschritt
   const ZEIGEN = ['acc', 'lern', 'fehl'];
   ZEIGEN.forEach(k => {
     if (!serienAn[k]) return;
@@ -78,10 +78,10 @@ function kurven(r, n = BLOCK) {
     if (vorhanden === 1) {   // ein einzelner Punkt: nur der Punkt, die Linie folgt am nächsten Tag
       const i = werte.findIndex(a => a != null);
       hatLinie = true;
-      svg += `<circle cx="${x(i).toFixed(1)}" cy="${(H / 2).toFixed(1)}" r="4.2" fill="#000" stroke="${FARBE[k]}" stroke-width="2.4"/>`;
+      svg += `<circle cx="${x(i).toFixed(1)}" cy="${hoehe(k, werte[i]).toFixed(1)}" r="4.2" fill="#000" stroke="${FARBE[k]}" stroke-width="2.4"/>`;
       return;
     }
-    const f = pfad(werte, x, skala(werte));
+    const f = pfad(werte, x, v => hoehe(k, v));
     if (!f) return;
     hatLinie = true;
     if (k === 'acc') svg += `<path d="${f.d}L${f.letzter[0].toFixed(1)} ${H}L${f.erster[0].toFixed(1)} ${H}Z" fill="url(#hzf)"/>`;

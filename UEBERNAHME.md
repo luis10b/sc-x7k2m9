@@ -52,3 +52,4 @@ Auf Justins Wunsch (Screenshot der chess.com-App) für die ganze App: Hintergrun
 
 ## Kurven und Runden (30.11.2026)
 Heute zeigt drei Kurven (Genauigkeit sand, Lernen grün, Fehler rot, einzeln ein- und ausschaltbar) über eine **Runde von 5 Tagen**. Danach beginnt eine neue Runde; die fertige geht als Zeile (Genauigkeit, Fehler je Partie, Lernpunkte, Partien) in das Langzeit-Protokoll `sc.hz.log` und erscheint im Profil unter «Verlauf». Lernpunkte: Puzzle 1, Eröffnung und Endspiel je 5, Kurs-Karte 0,4, Leiter 1 je Minute. Rechnung in `app/js/heute-core.js` (Tests `tests/heute.test.mjs`), Runden werden erst abgeschlossen, wenn die Kursdaten geladen sind.
+Skala der Kurven (gemeinsam, 0 bis 1 auf gleicher Höhe): Genauigkeit 50 bis 100 %, Lernen 0 bis 100 Punkte je Runde (Ziel), Fehler 0 bis 6 je Partie; Werte darüber werden an der Oberkante gekappt. Anpassen in `SKALA` in `app/js/heute-core.js`.

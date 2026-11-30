@@ -1,7 +1,7 @@
 // Tests ohne Browser: node --test tests/heute.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TAGE, BLOCK, isoVon, serie, tageListe, reihen, plusTage, blockTage, runden, rundeSumme } from '../js/heute-core.js';
+import { TAGE, BLOCK, isoVon, serie, tageListe, reihen, plusTage, blockTage, runden, rundeSumme, normiert, SKALA } from '../js/heute-core.js';
 
 test('Tage: 28 aufeinanderfolgende Tage, der letzte ist heute', () => {
   const t = tageListe();
@@ -43,4 +43,10 @@ test('Rundensumme: Mittel aus Genauigkeit und Fehlern, Lernpunkte der Runde, Zah
   const sum = rundeSumme(t, spiele, { '2026-11-10': 4, '2026-11-13': 6, '2026-12-25': 99 });
   assert.deepEqual(sum, { acc: 75, fehl: 1, lern: 10, partien: 2 });
   assert.deepEqual(rundeSumme(t, [], {}), { acc: null, fehl: null, lern: 0, partien: 0 });
+});
+
+test('Gemeinsame Skala: gleiche Anteile am Ziel liegen auf gleicher Höhe, ausserhalb wird begrenzt', () => {
+  assert.equal(normiert('acc', 75), 0.5); assert.equal(normiert('lern', 50), 0.5); assert.equal(normiert('fehl', 3), 0.5);
+  assert.equal(normiert('acc', 30), 0); assert.equal(normiert('lern', 400), 1); assert.equal(normiert('fehl', -1), 0);
+  assert.ok(Object.values(SKALA).every(([lo, hi]) => hi > lo));
 });
