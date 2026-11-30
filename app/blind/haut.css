@@ -1,13 +1,13 @@
 /* Haut: die Cockpit-Blätter (.bt) sitzen über der Seite, aber unter der Leiste der App und im Seitenaufbau von Luis (max. 560 px). */
 .bt { z-index: 6 !important; bottom: 0; height: auto !important; max-width: none;
   padding-left: max(16px, calc((100vw - 528px) / 2)) !important; padding-right: max(16px, calc((100vw - 528px) / 2)) !important;
-  padding-top: calc(14px + env(safe-area-inset-top)) !important; padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; background: #121311 !important; color: #f1f1ee;
+  padding-top: calc(14px + env(safe-area-inset-top)) !important; padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; background: #000 !important; color: #f1f1ee;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
 .bt::before { display: none !important; }
 nav { z-index: 10; }
 
 /* Die Leiter steht in der Seite, nicht in einem Blatt: gleiche Werte wie .bt */
-#bl-leiter { --bt-tinte: #f1f1ee; --bt-tinte2: #9a9d95; --bt-tinte3: #6f726b; --bt-orange: #81b64c; --bt-omitte: #6fa23f; --bt-otief: #81b64c; --bt-ohell: #223019;
-  --bt-gut: #81b64c; --bt-schlecht: #e0615a; --bt-karte: #272a25; --bt-schatten: none; --bt-pille: none; --bt-dunkel: #3a3d37; --bt-qh: #eeeed2; --bt-qd: #769656; color-scheme: dark; }
+#bl-leiter { --bt-tinte: #f1f1ee; --bt-tinte2: #a8a6a0; --bt-tinte3: #6f726b; --bt-orange: #c9a45f; --bt-omitte: #b08d4a; --bt-otief: #c9a45f; --bt-ohell: #2b2318;
+  --bt-gut: #c9a45f; --bt-schlecht: #e0615a; --bt-karte: #262522; --bt-schatten: none; --bt-pille: none; --bt-dunkel: #33312d; --bt-qh: #f8f6e4; --bt-qd: #c9a45f; color-scheme: dark; }
 /* Kopf (Zurück, Titel, Ton) in jedem Blatt zeigen */
 .bt > .bt-kopf { display: grid !important; }

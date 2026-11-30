@@ -1,7 +1,7 @@
 // Blindschach-Kurs: 8 Etappen mit je 8 Schritten (a–g üben, h = Meilenstein), 64 Schritte. Die Aufgaben und Regeln kommen aus
 // blind/brett-kurs.js (Cockpit-Modul, reine Logik); hier sind Karte, Sitzung und Speicher im Stil der App.
 // Eine Sitzung dauert etwa 5 Minuten. Stufe, Tempo und Wiederholung rechnet BrettKurs aus den gespeicherten Antworten.
-import { brett, fenKarte } from './blind-brett.js';
+import { brett, fenKarte, figurSvg } from './blind-brett.js';
 import { ladeBlindModule } from './blind-legacy.js';
 import { FIG_NAME } from './blind-core.js';
 
@@ -9,7 +9,7 @@ const KEY = 'sc.kurs';
 const SITZUNG_MS = 300000, KARTEN_MAX = 30;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const heute = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const GL = { K: '♚', D: '♛', T: '♜', L: '♝', S: '♞', B: '♟' };
+const TYP = { K: 'k', D: 'q', T: 'r', L: 'b', S: 'n', B: 'p' };
 
 let K = null, neu = () => {}, ladeFehler = '';
 let st = lese();
@@ -183,7 +183,7 @@ function eingabeHtml(t) {
     return `<div class="seg">${ds.map(d => `<button data-bl="k-zahl" data-d="${d}">${d}</button>`).join('')}</div>`;
   }
   if (art === 'figur') {
-    const reihe = c => ['K', 'D', 'T', 'L', 'S', 'B'].map(f => { const code = c === 'w' ? f : f.toLowerCase(); return `<button data-bl="k-fig" data-c="${code}" aria-label="${c === 'w' ? 'Weiss' : 'Schwarz'} ${FIG_NAME[({ K: 'k', D: 'q', T: 'r', L: 'b', S: 'n', B: 'p' })[f]]}" style="font-size:24px;${c === 'w' ? 'color:#fff;text-shadow:0 0 2px #000' : 'color:#111;background:#cfd2c8'}">${GL[f]}</button>`; }).join('');
+    const reihe = c => ['K', 'D', 'T', 'L', 'S', 'B'].map(f => { const code = c === 'w' ? f : f.toLowerCase(); return `<button data-bl="k-fig" data-c="${code}" aria-label="${c === 'w' ? 'Weiss' : 'Schwarz'} ${FIG_NAME[TYP[f]]}" class="bl-figtaste">${figurSvg(TYP[f], c)}</button>`; }).join('');
     return `<div class="seg">${reihe('w')}</div><div class="seg">${reihe('b')}</div><div class="seg"><button data-bl="k-fig" data-c="">Leer</button></div>`;
   }
   if (art === 'feld') {

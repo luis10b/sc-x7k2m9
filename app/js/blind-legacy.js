@@ -2,6 +2,7 @@
 // Die Module sind klassische Skripte (window-Globals). Hier bekommen sie chess.js und einen Engine-Ersatz auf Basis von Luis' engine.js.
 import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
+import { figurSvg } from './blind-brett.js';
 
 const SKRIPTE = ['blind/learnchessdata.js', 'blind/brett-kurs.js', 'blind/brett-uebungen.js', 'blind/brett-blindpartie.js'];
 let bereit = null;
@@ -43,6 +44,7 @@ export function ladeBlindModule() {
   if (bereit) return bereit;
   window.Chess = Chess;
   window.LearnChessEngine = engineErsatz();
+  window.LearnChessBoard = { glyph: (t, c, extra) => figurSvg(t, c, extra) };   // gleicher Figurensatz wie im Brett der App
   if (!document.querySelector('link[data-blind-css]')) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.setAttribute('data-blind-css', '1');
     l.href = new URL('../blind/cockpit.css', import.meta.url).href;

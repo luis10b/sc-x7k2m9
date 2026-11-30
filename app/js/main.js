@@ -5,6 +5,7 @@ import * as src from './sources.js';
 import { buildPlan, nextGoal } from './plan.js';
 import { store, DEFAULT_PROFILE } from './store.js';
 import { viewBlind, startBlind } from './blind.js';
+import { viewLernen, startLernen } from './lernen.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -89,7 +90,7 @@ const plan = () => buildPlan({ profile: S.profile, ratings: primaryRatings(), ga
 function ring(pct) {
   const r = 40, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, pct));
   return `<div class="ring"><svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="${r}" fill="none" stroke="#272a25" stroke-width="10"/>
-    <circle cx="48" cy="48" r="${r}" fill="none" stroke="#81b64c" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}"/></svg><b>${Math.round(v * 100)}%</b></div>`;
+    <circle cx="48" cy="48" r="${r}" fill="none" stroke="#c9a45f" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}"/></svg><b>${Math.round(v * 100)}%</b></div>`;
 }
 function taskHtml(t) {
   const done = store.done(t.id);
@@ -185,7 +186,7 @@ function viewHeute() {
     <div style="margin-top:12px"><span class="lvl">Stufe: ${esc(p.level.label)}</span><span class="lvl">Zeitformat: ${esc(p.level.tc)}</span></div>
     <div class="mute small">${r.accounts.map(a => `${esc(a.label)} ${a.value} (${esc(a.cls)})`).join(' · ')}</div></div>`;
   h += `<h2>Heute · ${doneN} von ${tasks.length}</h2><div class="card"><div class="prog"><i style="width:${tasks.length ? 100 * doneN / tasks.length : 0}%"></i></div>${tasks.map(taskHtml).join('')}${doneN === tasks.length ? '<p style="text-align:center;margin:12px 0 2px"><b>Alles erledigt. Stark!</b></p>' : ''}</div>`;
-  h += `<div class="card tip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#81b64c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.4 1 2.5h6c0-1.1.3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><div>${esc(p.level.tip)}${st.games ? '' : '<br><span class="mute">Sobald deine Partien analysiert sind, wird der Plan auf deine echten Fehler zugeschnitten.</span>'}</div></div>`;
+  h += `<div class="card tip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c9a45f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.4 1 2.5h6c0-1.1.3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><div>${esc(p.level.tip)}${st.games ? '' : '<br><span class="mute">Sobald deine Partien analysiert sind, wird der Plan auf deine echten Fehler zugeschnitten.</span>'}</div></div>`;
   const m = p.focus.main, s = p.focus.second;
   h += `<h2>Diese Woche</h2><div class="card"><div class="row"><b style="font-size:18px">${esc(m.tag)}</b><a class="go" href="${esc(m.url)}" target="_blank" rel="noopener">Puzzles</a></div>
     <p class="mute" style="margin:8px 0 0">${esc(m.advice)}</p>
@@ -268,7 +269,7 @@ function viewPuzzles() {
   return h;
 }
 
-const VIEWS = { heute: viewHeute, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, blind: viewBlind, profil: () => viewForm(false) };
+const VIEWS = { heute: viewHeute, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, profil: () => viewForm(false) };
 
 function render(keepScroll) {
   const y = window.scrollY;
@@ -322,6 +323,7 @@ document.addEventListener('change', e => {
 window.addEventListener('hashchange', () => { S.form = null; render(false); });
 
 startBlind(() => render(true));
+startLernen(() => render(true));
 
 // ------------------------------------------------------------ Start
 (async () => {
