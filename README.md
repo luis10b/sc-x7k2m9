@@ -27,8 +27,8 @@ Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
    - die **schwächsten Puzzle-Themen** (wenn Lichess verbunden),
    - das **Zeitbudget pro Tag** (30 bis 120 Minuten),
    - die Regel «nach 2 Niederlagen in Folge Pause».
-5. Anzeige in sechs Reitern:
-   - **Heute:** Aufgaben des Tages (direkt anklickbar, die meisten haken sich selbst ab) mit Wochenübersicht, Rating
+5. Anzeige in sechs Reitern (auf dem Handy unten, auf dem Laptop links):
+   - **Home:** Aufgaben des Tages (direkt anklickbar, die meisten haken sich selbst ab) mit Wochenübersicht, Rating
      (Durchschnitt aller Accounts) und Kennzahlen der letzten 7 Tage, Trainingsstand
    - **Partien:** umschaltbar zwischen Spielen und Fehlern (mit Link zur Stellung auf Lichess)
    - **Lernen:** Eröffnungen, Verteidigungen, Strategien, Endspiel, Puzzles nach Thema
@@ -48,7 +48,10 @@ node --test tests/*.test.mjs     # alle Tests (Node 22+)
 ```
 
 Es braucht keinen Build-Schritt. Die Seite besteht aus ES-Modulen.
-Online (GitHub Pages, Stand von `main`): <https://luis10b.github.io/sc-x7k2m9/app/>
+Online (GitHub Pages, Stand von `main`):
+
+- Handy: <https://luis10b.github.io/sc-x7k2m9/app/>
+- Laptop: <https://luis10b.github.io/sc-x7k2m9/web/> (gleiche App, für breite Bildschirme angeordnet; Daten bleiben je Gerät)
 
 ## Dateien in `app/`
 
@@ -68,6 +71,8 @@ Online (GitHub Pages, Stand von `main`): <https://luis10b.github.io/sc-x7k2m9/ap
 | `js/brett-zug.js`, `js/brett-logik.js` | Bedienung wie bei Chess.com: Ziehen, Premoves, Umwandlung (Logik getestet) |
 | `js/freunde.js`, `js/freunde-daten.js` | Reiter «Freunde»: Anzeige; Laden und Rechnen (getestet) |
 | `js/lichess-puzzle.js` | Puzzles live von Lichess (ohne Netz die gespeicherten) und Endspieltafel |
+| `js/seite.js` | Seitenaufbau: gescrollt wird in `#seite`; Dauer des Startbildschirms |
+| `../web/` | Laptop-Fassung: eigene Seite und `web.css`, der ganze Code kommt aus `app/` |
 | `js/matt.js` | Mattsuche für die Endspiel-Übungen: auch andere richtige Wege zum Matt zählen |
 | `icon.svg`, `icon-*.png` | App-Icon (Vorlage als SVG, PNGs in 180, 192 und 512 px) |
 | `vendor/` | chess.js (BSD) und Stockfish.js 17.1 (GPLv3), lokal eingebunden |

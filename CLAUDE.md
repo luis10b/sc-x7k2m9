@@ -24,13 +24,16 @@ und Zeitbudget des Spielers passt. Es gibt keinen Server, alle Daten bleiben im 
   - `js/sources.js` Chess.com/Lichess, `js/engine.js` Stockfish-Worker, `js/main.js` Oberfläche, `js/store.js` Speicher
   - `vendor/` chess.js und Stockfish.js lokal, nicht verändern
 - `index.html` im Hauptordner leitet nur auf `app/` weiter.
+- `web/` ist die Laptop-Fassung (<https://luis10b.github.io/sc-x7k2m9/web/>): kein eigener Code, nur `index.html` und
+  `web.css`. Änderungen in `app/` gelten für beide. Leiste und Startbildschirm in beiden `index.html` gleich halten.
+- Gescrollt wird in `#seite`, nicht im Dokument: `nachOben()` aus `js/seite.js` statt `window.scrollTo`.
 - Puzzles (Lernen und Blind) stammen von Lichess und werden wie dort bewertet: Zug der Lösung oder sofortiges Matt.
 
 ## Regeln für die Arbeit
 1. Kleine, klare Schritte. Eine Änderung pro Commit mit verständlicher Nachricht.
 2. Vor jedem Push: `node --test app/tests/*.test.mjs` muss grün sein. Neue Logik bekommt einen Test.
 3. Teamarbeit: immer nach dem Abschnitt «Zusammenarbeit» unten. Nicht direkt auf `main` pushen.
-4. UI immer im Handy-Format testen (Breite ca. 390 px) und ohne Fehler in der Konsole.
+4. UI immer im Handy-Format (Breite ca. 390 px) und auf `web/` (ca. 1366 px) testen, ohne Fehler in der Konsole.
 5. Keine Tokens, Passwörter oder persönliche Daten ins Repo. Das Repo ist **öffentlich**. Lichess-Token nur im Browser des
    Nutzers.
 6. Nur gratis Dienste (Chess.com-API, Lichess-API, Stockfish im Browser). Nichts hinzufügen, das Geld kostet.

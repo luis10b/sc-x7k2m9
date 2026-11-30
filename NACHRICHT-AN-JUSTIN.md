@@ -35,6 +35,12 @@ Beide sind noch offen und wurden nicht angerührt (#10 baut auf #9 auf). Hol vor
 
 Danach Tests laufen lassen und bei 390 px prüfen.
 
+## Ganz neu: Laptop-Fassung und anderer Seitenaufbau
+- `web/` zeigt dieselbe App für den Laptop. Teste Neues auch dort (ca. 1366 px). Aussehen nur dort: `web/web.css`.
+- Das Dokument scrollt nicht mehr, nur noch `#seite` (damit die Leiste auf dem Handy fest bleibt). Statt
+  `window.scrollTo(0, 0)` also `nachOben()` aus `js/seite.js` nehmen. In deinen Blind-Dateien ist das schon angepasst.
+- Der erste Reiter heisst «Home», der Startbildschirm bleibt mindestens 3 Sekunden.
+
 ## Achtung: Änderungen an deinem Blind-Teil
 - «Puzzle blind» und «Matt in 2» nehmen jetzt echte Lichess-Puzzles aus `lernen/puzzles.json`. Man spielt die ganze
   Lösung. Der Fortschritt in den Levels bleibt.
