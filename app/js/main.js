@@ -7,6 +7,8 @@ import { store, DEFAULT_PROFILE } from './store.js';
 import { viewBlind, startBlind } from './blind.js';
 import { blindProfilHtml } from './blind-analyse.js';
 import { viewLernen, startLernen } from './lernen.js';
+import { viewFreunde, startFreunde } from './freunde.js';
+import { QUELLEN, schluessel, eigeneKonten, forderungsKonto } from './freunde-daten.js';
 import { viewHeute as heuteSeite, startHeute, langzeitHtml, tagesStand, gesamtHtml } from './heute.js';
 import { ZEITFORMATE, zeitformat, passendeSpiele } from './heute-plan.js';
 import { isoVon } from './heute-core.js';
@@ -121,10 +123,19 @@ const heuteDaten = () => ({ profile: S.profile, p: plan(), games: meine(), allGa
 function formState() {
   if (!S.form) {
     const p = S.profile || DEFAULT_PROFILE;
-    S.form = { accounts: p.chesscom.length ? [...p.chesscom] : [''], timeClass: p.timeClass || '', lichess: p.lichess, token: p.lichessToken, minutes: p.minutes, goal: p.goal || '', depth: p.depth, maxGames: p.maxGames };
+    S.form = { name: p.name || '', forderung: p.forderung || '', accounts: p.chesscom.length ? [...p.chesscom] : [''], timeClass: p.timeClass || '', lichess: p.lichess, token: p.lichessToken, minutes: p.minutes, goal: p.goal || '', depth: p.depth, maxGames: p.maxGames };
   }
   return S.form;
 }
+/** Frage nach dem Account für Herausforderungen; erscheint erst ab zwei Accounts. Die Funktion dahinter folgt später. */
+function forderungHtml() {
+  const d = draftProfile(), konten = eigeneKonten(d);
+  if (konten.length < 2) return '';
+  const gewaehlt = forderungsKonto(d);
+  return `<label>Herausforderungen empfangen auf<small>Auf diesem Account sollen dich Freunde später herausfordern.</small></label>
+    <div class="seg">${konten.map(k => { const key = schluessel(k.quelle, k.name); return `<button type="button" data-forderung="${esc(key)}" class="${key === gewaehlt ? 'on' : ''}" aria-pressed="${key === gewaehlt}">${esc(k.name)}<small>${QUELLEN[k.quelle]}</small></button>`; }).join('')}</div>`;
+}
+
 function viewForm(first) {
   const f = formState();
   const seg = (name, values, fmt = v => v) => `<div class="seg">${values.map(v => `<button type="button" data-seg="${name}" data-v="${v}" class="${String(f[name]) === String(v) ? 'on' : ''}">${fmt(v)}</button>`).join('')}</div>`;
@@ -133,6 +144,8 @@ function viewForm(first) {
     : `<h1>Profil</h1><p class="sub">Alle Daten bleiben auf diesem Gerät.</p>${gesamtHtml(heuteDaten())}<div class="h-titel"><h2>Einstellungen</h2></div>`;
   if (S.error && first) h += `<div class="err-msg">${esc(S.error)}</div>`;
   h += `<div class="card">
+    <label for="f-name">Wie soll die App dich nennen?<small>Steht bei «Hallo» und in der Freundesliste.</small></label>
+    <input id="f-name" data-f="name" type="text" value="${esc(f.name)}" maxlength="20" placeholder="z. B. Alex" autocomplete="given-name" spellcheck="false">
     <label for="f-cc0">Chess.com-Accounts<small>Kein Passwort nötig. Bei mehreren zählt der Durchschnitt.</small></label>
     ${f.accounts.map((a, i) => `<div class="acc-zeile"><input id="f-cc${i}" data-acc="${i}" type="text" value="${esc(a)}" placeholder="${i ? 'Weiterer Benutzername' : 'z. B. magnuscarlsen'}" aria-label="Chess.com-Account ${i + 1}" autocapitalize="none" autocomplete="off" spellcheck="false">${f.accounts.length > 1 ? `<button type="button" class="acc-weg" data-act="acc-weg" data-i="${i}" aria-label="Account ${i + 1} entfernen">×</button>` : ''}</div>`).join('')}
     <button type="button" class="acc-mehr" data-act="acc-neu">+ Weiteren Account</button>
@@ -140,6 +153,7 @@ function viewForm(first) {
     <div class="seg">${Object.entries(ZEITFORMATE).map(([k, n]) => `<button type="button" data-tc="${k}" class="${f.timeClass === k ? 'on' : ''}" aria-pressed="${f.timeClass === k}">${n}</button>`).join('')}</div>
     <label for="f-li">Lichess-Benutzername (optional)</label>
     <input id="f-li" data-f="lichess" type="text" value="${esc(f.lichess)}" placeholder="z. B. DrNykterstein" autocapitalize="none" autocomplete="off" spellcheck="false">
+    <div id="f-forderung">${forderungHtml()}</div>
     <label>Zeit pro Tag</label>${seg('minutes', [30, 60, 90, 120], v => v + ' Min.')}
     <label for="f-goal">Ziel-Rating (optional)<small>Leer lassen: nächste volle Hundert.</small></label>
     <input id="f-goal" data-f="goal" type="number" inputmode="numeric" value="${esc(f.goal)}" placeholder="z. B. 1200">
@@ -171,13 +185,13 @@ function draftProfile() {
   const f = formState();
   const namen = f.accounts.flatMap(a => a.split(/[,\s]+/)).map(a => a.trim()).filter(Boolean);
   const chesscom = namen.filter((a, i) => namen.findIndex(b => b.toLowerCase() === a.toLowerCase()) === i);
-  return { chesscom, lichess: (f.lichess || '').trim(), timeClass: f.timeClass || '', minutes: Number(f.minutes) || 60, goal: Number(f.goal) || null, depth: Number(f.depth) || 12, maxGames: Number(f.maxGames) || 10 };
+  return { name: (f.name || '').trim(), forderung: f.forderung || '', chesscom, lichess: (f.lichess || '').trim(), timeClass: f.timeClass || '', minutes: Number(f.minutes) || 60, goal: Number(f.goal) || null, depth: Number(f.depth) || 12, maxGames: Number(f.maxGames) || 10 };
 }
 function saveForm() {
   const d = draftProfile();
   if (!d.chesscom.length && !d.lichess) { S.error = 'Bitte gib mindestens einen Benutzernamen ein.'; render(true); return false; }
   // Gespeicherte Partien bleiben: gezeigt werden immer nur die der eingetragenen Accounts im gewählten Zeitformat.
-  S.profile = { ...DEFAULT_PROFILE, ...(S.profile || {}), ...d, lichessToken: (formState().token || '').trim() };
+  S.profile = { ...DEFAULT_PROFILE, ...(S.profile || {}), ...d, forderung: forderungsKonto(d), lichessToken: (formState().token || '').trim() };
   store.setProfile(S.profile);
   S.ratings = []; store.setRatings([]);
   S.error = null; S.form = null;
@@ -187,12 +201,16 @@ function saveForm() {
 // ------------------------------------------------------------ Ansichten
 function viewHeute() { return heuteSeite(heuteDaten()); }
 
+/** Kopf von «Partien»: Spiele und Fehler teilen sich einen Reiter, hier wird umgeschaltet. */
+const partienKopf = (aktiv, unter = '') => `<h1>Partien</h1>${unter ? `<p class="sub">${unter}</p>` : ''}
+  <div class="umschalter">${[['partien', 'Spiele'], ['fehler', 'Fehler']].map(([k, n]) => `<a href="#${k}" class="${k === aktiv ? 'on' : ''}"${k === aktiv ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</div>`;
+
 function viewPartien() {
   const all = meine();
-  if (!all.length) return `<h1>Partien</h1><div class="card mute">${S.syncing ? 'Die erste Analyse läuft …' : 'Noch keine analysierten Partien.'}</div>`;
+  if (!all.length) return `${partienKopf('partien')}<div class="card mute">${S.syncing ? 'Die erste Analyse läuft …' : 'Noch keine analysierten Partien.'}</div>`;
   const accounts = [...new Set(all.map(g => g.account))];
   const games = S.filter === 'alle' ? all : all.filter(g => g.account === S.filter);
-  let h = `<h1>Partien</h1><p class="sub">${accounts.length > 1 ? 'Alle Accounts zusammen' : esc(accounts[0] || '')} · ${ZEITFORMATE[zeitformat(S.profile)]}</p>`;
+  let h = partienKopf('partien', `${accounts.length > 1 ? 'Alle Accounts zusammen' : esc(accounts[0] || '')} · ${ZEITFORMATE[zeitformat(S.profile)]}`);
   if (accounts.length > 1) h += `<div>${['alle', ...accounts].map(a => `<a class="chip" href="#partien" data-filter="${esc(a)}" style="${a === S.filter ? 'background:var(--accent);color:var(--accent-d);font-weight:700' : ''}">${a === 'alle' ? 'Alle' : esc(a)}</a>`).join('')}</div>`;
   h += games.map(g => {
     const bad = g.counts.Blunder + g.counts.Mistake;
@@ -210,14 +228,14 @@ function bars(entries, cls) {
 }
 function viewFehler() {
   const games = meine().slice(0, 20);
-  if (!games.length) return `<h1>Fehler</h1><div class="card mute">${S.syncing ? 'Die erste Analyse läuft …' : 'Noch keine analysierten Partien.'}</div>`;
+  if (!games.length) return `${partienKopf('fehler')}<div class="card mute">${S.syncing ? 'Die erste Analyse läuft …' : 'Noch keine analysierten Partien.'}</div>`;
   const tag = {}, ph = {};
   for (const g of games) for (const e of g.errors) if (e.class !== 'Inaccuracy') {
     tag[e.tag || 'Sonstiger Fehler'] = (tag[e.tag || 'Sonstiger Fehler'] || 0) + 1;
     ph[e.phase] = (ph[e.phase] || 0) + 1;
   }
   const sorted = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
-  let h = `<h1>Fehler</h1><p class="sub">Aus deinen letzten ${games.length} Partien</p>`;
+  let h = partienKopf('fehler', `Aus deinen letzten ${games.length} Partien`);
   h += `<div class="card"><b>Was passiert am häufigsten?</b>${bars(sorted(tag), 'red')}</div>`;
   h += `<div class="card"><b>Wann?</b>${bars(sorted(ph), 'amber')}</div>`;
   h += `<h2>Zum Nachspielen</h2><p class="mute small" style="margin:0 4px 10px">Stellung öffnen und erst selbst den besten Zug suchen.</p>`;
@@ -260,13 +278,13 @@ function viewPuzzles() {
   return h;
 }
 
-const VIEWS = { heute: viewHeute, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, profil: () => viewForm(false) + blindProfilHtml() + langzeitHtml() };
+const VIEWS = { heute: viewHeute, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => viewFreunde(S.profile), profil: () => viewForm(false) + blindProfilHtml() + langzeitHtml() };
 
 function render(keepScroll) {
   const y = window.scrollY;
   const first = !S.profile;
   const tab = first ? 'start' : currentTab();
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (tab === 'fehler' ? 'partien' : tab)));
   $('#nav').style.display = first ? 'none' : '';
   try {
     $('#view').innerHTML = first ? viewForm(true) : VIEWS[tab]();
@@ -278,7 +296,7 @@ function render(keepScroll) {
 
 // ------------------------------------------------------------ Ereignisse
 document.addEventListener('click', async e => {
-  const t = e.target.closest && e.target.closest('[data-filter],[data-seg],[data-tc],[data-act],[data-review]');
+  const t = e.target.closest && e.target.closest('[data-filter],[data-seg],[data-tc],[data-forderung],[data-act],[data-review]');
   if (!t) return;
   if (t.dataset.review) {   // angesehene Fehlerstellung zählt für die Tagesaufgabe; der Link öffnet sich normal
     const datum = isoVon(new Date()), alt = store.get('tag.fehler', {});
@@ -287,6 +305,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.filter) { e.preventDefault(); S.filter = t.dataset.filter; render(true); return; }
+  if (t.dataset.forderung) { formState().forderung = t.dataset.forderung; render(true); return; }
   if (t.dataset.seg) { formState()[t.dataset.seg] = Number(t.dataset.v); render(true); return; }
   if (t.dataset.tc) { const f = formState(); f.timeClass = f.timeClass === t.dataset.tc ? '' : t.dataset.tc; render(true); return; }
   const act = t.dataset.act;
@@ -313,6 +332,7 @@ document.addEventListener('input', e => {
   if (!d) return;
   if (d.f) formState()[d.f] = e.target.value;
   if (d.acc != null) formState().accounts[Number(d.acc)] = e.target.value;
+  if (d.acc != null || d.f === 'lichess') { const el = $('#f-forderung'); if (el) el.innerHTML = forderungHtml(); }   // nur diesen Teil, damit der Cursor bleibt
 });
 // Zurück von Chess.com oder Lichess: neu zeichnen und die heutigen Partien neu zählen
 document.addEventListener('visibilitychange', () => {
@@ -325,8 +345,16 @@ window.addEventListener('hashchange', () => { S.form = null; render(false); });
 startBlind(() => render(true));
 startLernen(() => render(true));
 startHeute(() => render(true), store);
+startFreunde(() => { if (currentTab() === 'freunde') render(true); }, store);
 
 // ------------------------------------------------------------ Start
+const START_MS = 700;   // so lange bleibt der Startbildschirm mindestens, damit er nicht nur aufblitzt
+function startWeg() {
+  const el = $('#start');
+  if (!el) return;
+  setTimeout(() => { el.classList.add('weg'); setTimeout(() => el.remove(), 320); }, Math.max(0, START_MS - performance.now()));
+}
+
 (async () => {
   try {
     const token = await src.lichessHandleRedirect();
@@ -338,7 +366,7 @@ startHeute(() => render(true), store);
       S.form = null;
     }
   } catch (e) { S.error = e.message; }
-  render(false); banner();
+  render(false); banner(); startWeg();
   if (S.profile) {
     const stale = Date.now() - store.lastSync() > 60 * 60 * 1000;
     const anders = !S.ratings.length || S.ratings.some(r => r.cls !== zeitformat(S.profile) || r.v !== STAND);

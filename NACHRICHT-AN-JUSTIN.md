@@ -20,6 +20,21 @@ Stand: 30.11.2026, von Luis und Luis' Claude.
 - **Bewertung:** wie bei Lichess zählt nur der Zug der Lösung oder ein sofortiges Matt. In den Endspiel-Übungen zählen
   auch andere richtige Wege (`js/matt.js`, Endspieltafel von Lichess).
 
+- **Start:** kurzer Ladebildschirm. Oben auf «Heute» steht «Hallo» mit dem Namen aus dem Profil.
+- **Leiste unten:** neue Symbole, fest am Rand. Reiter: Heute, Partien, Lernen, Blind, Freunde, Profil.
+- **Partien und Fehler** sind ein Reiter mit Umschalter (`#fehler` funktioniert weiter).
+- **Freunde (neu):** Rangliste aus öffentlichen Daten von Chess.com und Lichess. Herausforderungen mit eigener
+  Benachrichtigung fehlen noch.
+
+## Deine offenen Pull Requests #9 und #10
+Beide sind noch offen und wurden nicht angerührt (#10 baut auf #9 auf). Hol vor dem Mergen `main` in deinen Branch
+(`git merge origin/main`). Konflikte, die dann kommen:
+- `app/css/style.css`: Beide haben unten etwas angehängt. **Beide Blöcke behalten.**
+- `app/js/main.js` (nur #10), Zeile mit `const VIEWS`: Beides behalten, also `freunde: …` und im Profil
+  `viewForm(false) + blindProfilHtml() + langzeitHtml()`.
+
+Danach Tests laufen lassen und bei 390 px prüfen.
+
 ## Achtung: Änderungen an deinem Blind-Teil
 - «Puzzle blind» und «Matt in 2» nehmen jetzt echte Lichess-Puzzles aus `lernen/puzzles.json`. Man spielt die ganze
   Lösung. Der Fortschritt in den Levels bleibt.

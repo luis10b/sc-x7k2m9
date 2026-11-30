@@ -18,6 +18,8 @@ und Zeitbudget des Spielers passt. Es gibt keinen Server, alle Daten bleiben im 
 - `app/` ist die Basis-App (hier wird gearbeitet). Details stehen in `README.md`.
   - `main` ist der gemeinsame Stand und online: <https://luis10b.github.io/sc-x7k2m9/app/>
   - `js/heute*.js` Seite «Heute», `js/lernen*.js` + `lernen/` Reiter «Lernen», `js/blind*.js` + `blind/` Reiter «Blind»
+  - `js/freunde*.js` Reiter «Freunde». Eine eigene Herausforderung mit Benachrichtigung fehlt noch (Profil speichert
+    schon den Account dafür in `forderung`).
   - `js/analyze.js` Fehlererkennung und Muster, `js/plan.js` Stufen und Wochenplan (beide reine Logik, mit Tests)
   - `js/sources.js` Chess.com/Lichess, `js/engine.js` Stockfish-Worker, `js/main.js` Oberfläche, `js/store.js` Speicher
   - `vendor/` chess.js und Stockfish.js lokal, nicht verändern
