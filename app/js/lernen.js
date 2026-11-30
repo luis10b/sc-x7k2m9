@@ -252,7 +252,7 @@ export function lernenUebersicht() {
   return {
     oeffN: OEFFNUNGEN.filter(x => geuebt(x.id) > 0).length, oeffGesamt: OEFFNUNGEN.length,
     puzN: Object.keys(sp.puz).reduce((n, k) => n + geloest(k), 0), endN: Object.keys(sp.end).length, endGesamt: daten.end ? daten.end.length : 10,
-    heute, tage: Object.keys(sp.tage),
+    heute, tage: Object.keys(sp.tage), proTag: sp.tage,
     vorschlag: { oeff: { id: o.id, name: o.name }, puz: { id: g, name: daten.puz && daten.puz[g] ? daten.puz[g].name : g }, end: stell ? { id: stell.id, name: stell.titel } : null },
   };
 }

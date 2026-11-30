@@ -3,9 +3,9 @@
 // kommen aus main.js (Partien, Plan) und den Übersichten von Kurs und Lernen.
 import { kursUebersicht } from './blind-kurs.js';
 import { lernenUebersicht } from './lernen.js';
+import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme } from './heute-core.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const isoVon = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const LEITER_LEVELS = 29;
 
 // ------------------------------------------------------------ Daten
@@ -21,45 +21,91 @@ function leiterStand() {
       vorl: ids.filter(i => l[i].vorlaeufig && !l[i].geschafft).length,
       sekHeute: ids.reduce((n, i) => n + ((l[i].tage && l[i].tage[heute]) || 0), 0),
       tage: Object.keys(d.fertigeTage || {}),
+      proTag: ids.reduce((o, i) => { Object.keys(l[i].tage || {}).forEach(t => { o[t] = (o[t] || 0) + (l[i].tage[t] || 0); }); return o; }, {}),
     };
-  } catch (e) { return { geschafft: 0, vorl: 0, sekHeute: 0, tage: [] }; }
+  } catch (e) { return { geschafft: 0, vorl: 0, sekHeute: 0, tage: [], proTag: {} }; }
 }
 
-/** Serie: aufeinanderfolgende Tage mit etwas Geübtem bis heute (ist heute noch leer, zählt gestern). */
-function serie(tage) {
-  const set = new Set(tage);
-  const d = new Date();
-  if (!set.has(isoVon(d))) d.setDate(d.getDate() - 1);
-  let n = 0;
-  while (set.has(isoVon(d)) && n < 400) { n++; d.setDate(d.getDate() - 1); }
-  return n;
+// ------------------------------------------------------------ Kurven
+const FARBE = { acc: '#c9a45f', lern: '#6fbf73', fehl: '#e0615a' };
+let serienAn = (() => { try { return JSON.parse(localStorage.getItem('sc.hz.serien')) || { acc: true, lern: true, fehl: true }; } catch (e) { return { acc: true, lern: true, fehl: true }; } })();
+let neuZeichnen = () => {};
+const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const schreibe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* bleibt in dieser Sitzung */ } };
+/** Start der laufenden 5-Tage-Runde. Fertige Runden gehen ins Langzeit-Protokoll (Profil); nur wenn alle Daten da sind (bereit). */
+function rundeStart(heute, games, lernProTag, bereit) {
+  let b = lies('sc.hz.block', null);
+  if (!b || !b.start) { b = { start: heute }; schreibe('sc.hz.block', b); }
+  if (!bereit) return b.start;
+  const r = runden(b.start, heute);
+  if (r.fertig.length) {
+    const log = lies('sc.hz.log', []);
+    r.fertig.forEach(st => { const t = blockTage(st); log.push({ von: st, bis: t[t.length - 1], ...rundeSumme(t, games, lernProTag) }); });
+    schreibe('sc.hz.log', log.slice(-120));
+    schreibe('sc.hz.block', { start: r.aktuell });
+    return r.aktuell;
+  }
+  return b.start;
 }
+export function startHeute(rerender) { neuZeichnen = rerender; }
 
-// ------------------------------------------------------------ Graph
-/** Verlauf als weiche Linie mit Fläche. werte: Zahlen von alt nach neu. */
-function verlauf(werte) {
-  const W = 375, H = 130, px = 14, py = 16;
-  if (werte.length < 2) return `<div class="hz-leer">Sobald zwei Partien analysiert sind, siehst du hier deinen Verlauf.</div>`;
-  const lo = Math.max(0, Math.floor(Math.min(...werte) / 5) * 5 - 5), hi = Math.min(100, Math.ceil(Math.max(...werte) / 5) * 5 + 5);
-  const x = i => px + (W - 2 * px) * i / (werte.length - 1);
-  const y = v => H - py - (H - 2 * py) * (v - lo) / Math.max(1, hi - lo);
-  const pts = werte.map((v, i) => [x(i), y(v)]);
-  // weiche Kurve (Catmull-Rom nach Bézier)
+/** Weiche Linie durch alle vorhandenen Punkte einer Reihe; Pfad und letzter Punkt. */
+function pfad(werte, x, y) {
+  const pts = werte.map((v, i) => (v == null ? null : [x(i), y(v)])).filter(Boolean);
+  if (pts.length < 2) return null;
   let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
     const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
     d += `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
   }
-  const last = pts[pts.length - 1];
-  const mitte = (lo + hi) / 2;
-  return `<svg class="hz-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf der Genauigkeit">
-    <defs><linearGradient id="hzf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a45f" stop-opacity=".28"/><stop offset="1" stop-color="#c9a45f" stop-opacity="0"/></linearGradient></defs>
-    <line x1="0" x2="${W}" y1="${y(hi - 5).toFixed(1)}" y2="${y(hi - 5).toFixed(1)}" class="hz-raster"/><line x1="0" x2="${W}" y1="${y(mitte).toFixed(1)}" y2="${y(mitte).toFixed(1)}" class="hz-raster"/><line x1="0" x2="${W}" y1="${y(lo + 5).toFixed(1)}" y2="${y(lo + 5).toFixed(1)}" class="hz-raster"/>
-    <path d="${d}L${last[0].toFixed(1)} ${H}L${pts[0][0].toFixed(1)} ${H}Z" fill="url(#hzf)"/>
-    <path d="${d}" fill="none" stroke="#c9a45f" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5" fill="#000" stroke="#c9a45f" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>`;
+  return { d, erster: pts[0], letzter: pts[pts.length - 1] };
 }
+
+/** Kurven mit eigener Skala je Reihe (oben = mehr). Ohne Daten: ruhiger Hinweis. */
+function kurven(r, n = BLOCK) {
+  const W = 375, H = 130, px = 14, py = 16;
+  const x = i => px + (W - 2 * px) * i / Math.max(1, n - 1);
+  let svg = '', hatLinie = false;
+  const skala = werte => { const v = werte.filter(a => a != null); const lo = Math.min(...v), hi = Math.max(...v); const pad = Math.max(1e-9, (hi - lo) * 0.12 || hi * 0.1 || 1); return a => H - py - (H - 2 * py) * (a - (lo - pad)) / ((hi + pad) - (lo - pad)); };
+  const ZEIGEN = ['acc', 'lern', 'fehl'];
+  ZEIGEN.forEach(k => {
+    if (!serienAn[k]) return;
+    const werte = r[k];
+    const vorhanden = werte.filter(a => a != null).length;
+    if (!vorhanden) return;
+    if (k === 'lern' && !werte.some(a => a > 0)) return;
+    if (vorhanden === 1) {   // ein einzelner Punkt: nur der Punkt, die Linie folgt am nächsten Tag
+      const i = werte.findIndex(a => a != null);
+      hatLinie = true;
+      svg += `<circle cx="${x(i).toFixed(1)}" cy="${(H / 2).toFixed(1)}" r="4.2" fill="#000" stroke="${FARBE[k]}" stroke-width="2.4"/>`;
+      return;
+    }
+    const f = pfad(werte, x, skala(werte));
+    if (!f) return;
+    hatLinie = true;
+    if (k === 'acc') svg += `<path d="${f.d}L${f.letzter[0].toFixed(1)} ${H}L${f.erster[0].toFixed(1)} ${H}Z" fill="url(#hzf)"/>`;
+    svg += `<path d="${f.d}" fill="none" stroke="${FARBE[k]}" stroke-width="${k === 'acc' ? 2.6 : 2.2}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f.letzter[0].toFixed(1)}" cy="${f.letzter[1].toFixed(1)}" r="4.2" fill="#000" stroke="${FARBE[k]}" stroke-width="2.4"/>`;
+  });
+  if (!hatLinie) return `<div class="hz-leer">Sobald du heute etwas gespielt oder geübt hast, wächst hier deine Kurve. Alle 5 Tage beginnt eine neue Runde.</div>`;
+  return `<svg class="hz-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurven der laufenden Runde">
+    <defs><linearGradient id="hzf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a45f" stop-opacity=".22"/><stop offset="1" stop-color="#c9a45f" stop-opacity="0"/></linearGradient></defs>
+    <line x1="0" x2="${W}" y1="${py}" y2="${py}" class="hz-raster"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="hz-raster"/><line x1="0" x2="${W}" y1="${H - py}" y2="${H - py}" class="hz-raster"/>${svg}</svg>`;
+}
+
+/** Schalter unter den Kurven: Farbe, Name und aktueller Wert. */
+function schalter(wert) {
+  const e = (k, name, v) => `<button type="button" class="hz-chip${serienAn[k] ? ' an' : ''}" data-hz="${k}" aria-pressed="${serienAn[k] ? 'true' : 'false'}"><i style="background:${FARBE[k]}"></i><span>${name}</span><b>${esc(v)}</b></button>`;
+  return `<div class="hz-chips">${e('acc', 'Genauigkeit', wert.acc)}${e('lern', 'Lernen', wert.lern)}${e('fehl', 'Fehler', wert.fehl)}</div>`;
+}
+
+document.addEventListener('click', ev => {
+  const t = ev.target.closest && ev.target.closest('[data-hz]');
+  if (!t) return;
+  serienAn[t.dataset.hz] = !serienAn[t.dataset.hz];
+  try { localStorage.setItem('sc.hz.serien', JSON.stringify(serienAn)); } catch (e) { /* egal */ }
+  neuZeichnen();
+});
 
 /** Letzte Ergebnisse als Punkte: Sand = Sieg, Grau = Remis, Rot = Niederlage (älteste links). */
 function ergebnisse(games) {
@@ -89,14 +135,30 @@ export function viewHeute(ctx) {
   const st = p.stats, r = p.rating;
 
   // --- Kopf mit Graph
-  const acc = games.filter(g => g.accuracy != null).slice(0, 30).reverse().map(g => g.accuracy);
+  const heuteIso = isoVon(now);
+  const lernProTag = {};
+  const plus = (t, n) => { lernProTag[t] = (lernProTag[t] || 0) + n; };
+  Object.entries(l.proTag || {}).forEach(([t, v]) => plus(t, (v.puz || 0) + 5 * (v.oeff || 0) + 5 * (v.end || 0)));   // Puzzle 1, Eröffnung und Endspiel je 5 Punkte
+  Object.entries(k ? k.proTag : {}).forEach(([t, n]) => plus(t, n * 0.4));                                          // Kurs-Karte 0,4
+  Object.entries(le.proTag || {}).forEach(([t, sek]) => plus(t, sek / 60));                                         // Leiter: 1 Punkt je Minute
+  const start = rundeStart(heuteIso, games, lernProTag, !!k);
+  const tage5 = blockTage(start);
+  const tagNr = tage5.indexOf(heuteIso) + 1;
+  const R = reihen(tage5, games, lernProTag);
+  R.lern = R.lern.map((v, i) => (tage5[i] > heuteIso ? null : v));
+  const letzte = a => { const v = a.filter(z => z != null); return v.length ? v[v.length - 1] : null; };
+  const wert = {
+    acc: letzte(R.acc) != null ? Math.round(letzte(R.acc)) + ' %' : '–',
+    lern: '+' + Math.round(letzte(R.lern) || 0),
+    fehl: letzte(R.fehl) != null ? (Math.round(letzte(R.fehl) * 10) / 10) + ' je Partie' : '–',
+  };
   const gross = r.average != null ? { v: r.average, t: 'Rating' } : (st.avg_accuracy != null ? { v: Math.round(st.avg_accuracy) + ' %', t: 'Genauigkeit' } : { v: '–', t: 'Noch keine Partien' });
   const tage = [...(k ? k.tage : []), ...l.tage, ...le.tage, ...games.map(g => String(g.date || '').slice(0, 10))].filter(Boolean);
   const s = serie(tage);
   let h = `<p class="hz-datum">${esc(today.name)}, ${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${s ? ` · Serie ${s} ${s === 1 ? 'Tag' : 'Tage'}` : ''}</p><h1 style="margin-top:0">${hallo}</h1>`;
   if (p.warning) h += `<div class="card warn"><b>Heute Pause</b><br>${esc(p.warning)}</div>`;
   h += `<section class="hz-kopf"><div class="hz-zahl"><b>${esc(gross.v)}</b><span>${esc(gross.t)}${r.average != null && r.goal > r.average ? ` · noch ${r.goal - r.average} bis ${r.goal}` : ''}</span></div>
-    ${verlauf(acc)}${ergebnisse(games)}
+    ${kurven(R)}<div class="hz-achse"><span>${String(tage5[0]).slice(8, 10)}.${String(tage5[0]).slice(5, 7)}.</span><span>Tag ${tagNr || 1} von ${BLOCK}</span></div>${schalter(wert)}${ergebnisse(games)}
     ${st.games ? `<div class="hz-zahlen"><div><b>${st.avg_accuracy != null ? Math.round(st.avg_accuracy) + ' %' : '–'}</b><span>Genauigkeit</span></div><div><b>${st.wins}/${st.games}</b><span>Siege</span></div><div><b>${st.blunders_per_game ?? '–'}</b><span>Blunder je Partie</span></div></div>` : ''}</section>`;
 
   // --- Aufgaben des Tages
@@ -126,5 +188,19 @@ export function viewHeute(ctx) {
   h += `<h2>Mehr</h2><div class="card" style="padding:4px 14px"><details><summary>Vor jedem Zug</summary><div style="padding:0 4px 12px">${p.rules.map((x, i) => `<div style="display:flex;gap:12px;padding:6px 0"><b style="color:var(--accent)">${i + 1}</b><span>${esc(x)}</span></div>`).join('')}</div></details>
     <details><summary>Ganze Woche</summary>${p.days.map((d, i) => `<details ${i === idx ? 'open' : ''} style="margin-left:6px"><summary>${esc(d.name)}</summary>${d.tasks.map(t => `<div class="small mute" style="padding:4px 0 8px 4px">${esc(t.title)} · ${t.minutes} Min.</div>`).join('')}</details>`).join('')}</details>
     <details><summary>Als App installieren</summary><div style="padding:0 4px 14px" class="small mute">iPhone: Teilen → «Zum Home-Bildschirm». Android: Menü ⋮ → «App installieren».</div></details></div>`;
+  return h;
+}
+
+// ------------------------------------------------------------ Profil: Langzeit-Verlauf
+/** Alle fertigen 5-Tage-Runden als Kurven und Liste. Steht im Profil unter dem Formular. */
+export function langzeitHtml() {
+  const log = lies('sc.hz.log', []);
+  const fmt = iso => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
+  let h = `<h2>Verlauf</h2>`;
+  if (!log.length) return h + `<div class="card mute small">Alle 5 Tage schliesst die App eine Runde ab und legt sie hier ab. So wächst dein Verlauf über Wochen und Monate.</div>`;
+  const letzte = log.slice(-24);
+  h += `<div class="card">${letzte.length > 1 ? kurven({ acc: letzte.map(r => r.acc), lern: letzte.map(r => r.lern), fehl: letzte.map(r => r.fehl) }, letzte.length) : ''}
+    <p class="mute small" style="margin:10px 0 0">${letzte.length} ${letzte.length === 1 ? 'Runde' : 'Runden'} à 5 Tage · Genauigkeit, Lernpunkte und Fehler je Partie</p></div>`;
+  h += `<div class="card" style="padding:6px 16px">${log.slice(-12).reverse().map(r => `<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><span><b>${fmt(r.von)}–${fmt(r.bis)}</b></span><span class="mute small">${r.acc != null ? Math.round(r.acc) + ' %' : '–'} · ${r.fehl != null ? r.fehl + ' Fehler' : '–'} · ${r.lern} Pkt.</span></div>`).join('')}</div>`;
   return h;
 }

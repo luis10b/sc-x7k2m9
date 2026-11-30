@@ -176,3 +176,10 @@ nav a{font-size:10px}
 .hz-bar i.v{background:rgba(201,164,95,.32);z-index:0}
 .hz-fokus{margin:0 4px 6px;padding-left:14px;border-left:2px solid var(--accent)}
 .hz-fokus b{font-size:17px}.hz-fokus p{margin:6px 0 0;color:var(--mute);font-size:14px;line-height:1.45}
+
+.hz-chips{display:flex;gap:8px;margin:12px 0 0;flex-wrap:wrap}
+.hz-chip{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13px;border-radius:99px;padding:7px 12px;cursor:pointer}
+.hz-chip i{width:8px;height:8px;border-radius:50%;opacity:.35}
+.hz-chip b{font-weight:600;color:var(--mute)}
+.hz-chip.an{color:var(--text);border-color:#4a4640}.hz-chip.an i{opacity:1}.hz-chip.an b{color:var(--text)}
+.hz-achse{display:flex;justify-content:space-between;margin:4px 4px 0;font-size:11px;color:var(--mute)}

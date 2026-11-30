@@ -49,3 +49,6 @@ Auf Justins Wunsch (Screenshot der chess.com-App) für die ganze App: Hintergrun
 
 ## Heute neu (30.11.2026)
 `app/js/heute.js` ersetzt die Heute-Ansicht aus `main.js`: Verlauf der Genauigkeit als Graph, Aufgaben des Tages aus dem ganzen System (Kurs, Eröffnung, Puzzles, Endspiel, dazu die Plan-Aufgaben aus den Partien), Fortschrittsbalken für Kurs, Leiter, Eröffnungen, Endspiel, Puzzles, Serie. Daten: `kursUebersicht()` (blind-kurs.js), `lernenUebersicht()` (lernen.js, zählt jetzt Tagesaktivität in `sc.tage`), Leiter aus `jait.uebungen.v1`. Die Lichess-Puzzle-Aufgaben des alten Plans sind ersetzt durch die Puzzles in der App.
+
+## Kurven und Runden (30.11.2026)
+Heute zeigt drei Kurven (Genauigkeit sand, Lernen grün, Fehler rot, einzeln ein- und ausschaltbar) über eine **Runde von 5 Tagen**. Danach beginnt eine neue Runde; die fertige geht als Zeile (Genauigkeit, Fehler je Partie, Lernpunkte, Partien) in das Langzeit-Protokoll `sc.hz.log` und erscheint im Profil unter «Verlauf». Lernpunkte: Puzzle 1, Eröffnung und Endspiel je 5, Kurs-Karte 0,4, Leiter 1 je Minute. Rechnung in `app/js/heute-core.js` (Tests `tests/heute.test.mjs`), Runden werden erst abgeschlossen, wenn die Kursdaten geladen sind.

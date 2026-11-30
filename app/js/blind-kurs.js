@@ -296,9 +296,9 @@ export function kursUebersicht() {
   try {
     const L = lage();
     const h0 = new Date(); h0.setHours(0, 0, 0, 0);
-    let heuteN = 0; const tage = new Set();
-    Object.values(st.schritte).forEach(sc => (sc.antworten || []).forEach(a => { if (a.t >= h0.getTime()) heuteN++; if (a.t) tage.add(isoVonMs(a.t)); }));
-    return { gem: L.gem, vorl: L.vorl, gesamt: K.SCHRITTE.length, akt: L.akt ? { id: L.akt.s.id, name: L.akt.s.name } : null, faellig: L.faellig.length, heute: heuteN, tage: [...tage] };
+    let heuteN = 0; const proTag = {};
+    Object.values(st.schritte).forEach(sc => (sc.antworten || []).forEach(a => { if (a.t >= h0.getTime()) heuteN++; if (a.t) { const d = isoVonMs(a.t); proTag[d] = (proTag[d] || 0) + 1; } }));
+    return { gem: L.gem, vorl: L.vorl, gesamt: K.SCHRITTE.length, akt: L.akt ? { id: L.akt.s.id, name: L.akt.s.name } : null, faellig: L.faellig.length, heute: heuteN, tage: Object.keys(proTag), proTag };
   } catch (e) { return null; }
 }
 const isoVonMs = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
