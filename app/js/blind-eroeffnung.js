@@ -3,6 +3,7 @@
 // Das Brett ist eine Karte: leer, Antippen dreht die Stellung nach oben (zählt als Blick), nochmal Antippen dreht zurück.
 // Inhalte: OEFFNUNGEN (js/lernen-daten.js) und SPIELE (js/blind-eroeffnung-core.js). Speicher «sc.blindoeff».
 import { Chess } from '../vendor/chess.js';
+import { nachOben } from './seite.js';
 import { brett } from './blind-brett.js';
 import { GRUPPEN, OEFFNUNGEN } from './lernen-daten.js';
 import { SPIELE, FIG_DE, durchspielen, zugAusText, kontrollFrage, figuren } from './blind-eroeffnung-core.js';
@@ -190,7 +191,7 @@ export function eroeffKlick(t) {
   const a = t.dataset.be;
   if (!a) return false;
   if (a === 'los') starte(t.dataset.id, 'hoeren');
-  else if (a === 'liste') { stoppe(); E = null; window.scrollTo(0, 0); }
+  else if (a === 'liste') { stoppe(); E = null; nachOben(); }
   else if (a === 'modus') { if (E) starte(E.id, t.dataset.m); }
   else if (!E) return false;
   else if (a === 'weiter') weiter();

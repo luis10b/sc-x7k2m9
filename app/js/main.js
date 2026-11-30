@@ -5,6 +5,7 @@ import * as src from './sources.js';
 import { buildPlan, nextGoal } from './plan.js';
 import { store, DEFAULT_PROFILE } from './store.js';
 import { viewBlind, startBlind } from './blind.js';
+import { scrollStand, scrolleZu, startRest } from './seite.js';
 import { blindProfilHtml } from './blind-analyse.js';
 import { viewLernen, startLernen } from './lernen.js';
 import { viewFreunde, startFreunde } from './freunde.js';
@@ -212,12 +213,12 @@ function viewPartien() {
   const games = S.filter === 'alle' ? all : all.filter(g => g.account === S.filter);
   let h = partienKopf('partien', `${accounts.length > 1 ? 'Alle Accounts zusammen' : esc(accounts[0] || '')} · ${ZEITFORMATE[zeitformat(S.profile)]}`);
   if (accounts.length > 1) h += `<div>${['alle', ...accounts].map(a => `<a class="chip" href="#partien" data-filter="${esc(a)}" style="${a === S.filter ? 'background:var(--accent);color:var(--accent-d);font-weight:700' : ''}">${a === 'alle' ? 'Alle' : esc(a)}</a>`).join('')}</div>`;
-  h += games.map(g => {
+  h += '<div class="gitter">' + games.map(g => {
     const bad = g.counts.Blunder + g.counts.Mistake;
     const body = `<span class="res"></span><div class="m"><b>${esc(g.opening)}</b><span class="mute small">${esc(fmtDate(g.date))} · ${esc(g.color)} · ${esc(g.time_class || '')} · ${g.moves} Züge</span></div>
       <div class="r"><b>${g.accuracy != null ? Math.round(g.accuracy) + ' %' : '–'}</b>${bad} Fehler</div>`;
     return g.url ? `<a class="game ${esc(g.result)}" href="${esc(g.url)}" target="_blank" rel="noopener">${body}</a>` : `<div class="game ${esc(g.result)}">${body}</div>`;
-  }).join('');
+  }).join('') + '</div>';
   return h;
 }
 
@@ -236,9 +237,10 @@ function viewFehler() {
   }
   const sorted = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
   let h = partienKopf('fehler', `Aus deinen letzten ${games.length} Partien`);
-  h += `<div class="card"><b>Was passiert am häufigsten?</b>${bars(sorted(tag), 'red')}</div>`;
-  h += `<div class="card"><b>Wann?</b>${bars(sorted(ph), 'amber')}</div>`;
+  h += `<div class="gitter"><div class="card"><b>Was passiert am häufigsten?</b>${bars(sorted(tag), 'red')}</div>
+    <div class="card"><b>Wann?</b>${bars(sorted(ph), 'amber')}</div></div>`;
   h += `<h2>Zum Nachspielen</h2><p class="mute small" style="margin:0 4px 10px">Stellung öffnen und erst selbst den besten Zug suchen.</p>`;
+  h += '<div class="gitter">';
   for (const g of games.slice(0, 6)) {
     const errs = g.errors.filter(e => e.class !== 'Inaccuracy');
     if (!errs.length) continue;
@@ -252,6 +254,7 @@ function viewFehler() {
     }
     h += '</div>';
   }
+  h += '</div>';
   h += `<div class="card" style="padding:4px 14px;margin-top:18px"><details><summary>Vor jedem Zug</summary><div style="padding:0 4px 12px">${plan().rules.map((x, i) => `<div style="display:flex;gap:12px;padding:6px 0"><b style="color:var(--accent)">${i + 1}</b><span>${esc(x)}</span></div>`).join('')}</div></details></div>`;
   return h;
 }
@@ -281,9 +284,10 @@ function viewPuzzles() {
 const VIEWS = { heute: viewHeute, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => viewFreunde(S.profile), profil: () => viewForm(false) + blindProfilHtml() + langzeitHtml() };
 
 function render(keepScroll) {
-  const y = window.scrollY;
+  const y = scrollStand();
   const first = !S.profile;
   const tab = first ? 'start' : currentTab();
+  document.body.dataset.tab = tab;   // für das Aussehen auf dem Laptop (web/web.css)
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (tab === 'fehler' ? 'partien' : tab)));
   $('#nav').style.display = first ? 'none' : '';
   try {
@@ -291,7 +295,7 @@ function render(keepScroll) {
     if (!first && tab !== 'heute') tagesStand(heuteDaten());   // Tagesstand auch merken, wenn man anderswo übt
   }
   catch (e) { $('#view').innerHTML = `<div class="card warn">Anzeige-Fehler: ${esc(e.message)}</div>`; }
-  window.scrollTo(0, keepScroll ? y : 0);
+  scrolleZu(keepScroll ? y : 0);
 }
 
 // ------------------------------------------------------------ Ereignisse
@@ -340,6 +344,8 @@ document.addEventListener('visibilitychange', () => {
   if (currentTab() === 'heute') render(true);
   if (Date.now() - S.gezaehlt > 20000) zaehleHeute();
 });
+// iPhone: Nach dem Schliessen der Tastatur bleibt die Ansicht manchmal verschoben. Zurücksetzen, wenn kein Feld mehr aktiv ist.
+document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) window.scrollTo(0, 0); }, 80));
 window.addEventListener('hashchange', () => { S.form = null; render(false); });
 
 startBlind(() => render(true));
@@ -348,11 +354,10 @@ startHeute(() => render(true), store);
 startFreunde(() => { if (currentTab() === 'freunde') render(true); }, store);
 
 // ------------------------------------------------------------ Start
-const START_MS = 700;   // so lange bleibt der Startbildschirm mindestens, damit er nicht nur aufblitzt
 function startWeg() {
   const el = $('#start');
   if (!el) return;
-  setTimeout(() => { el.classList.add('weg'); setTimeout(() => el.remove(), 320); }, Math.max(0, START_MS - performance.now()));
+  setTimeout(() => { el.classList.add('weg'); setTimeout(() => el.remove(), 320); }, startRest(performance.now(), window.startSeit || 0));
 }
 
 (async () => {

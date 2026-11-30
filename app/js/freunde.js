@@ -98,7 +98,7 @@ export function viewFreunde(profile) {
   if (!liste.length) {
     return h + formular() + '<p class="fr-fuss">Du brauchst nur den Benutzernamen. Gezeigt wird, was Chess.com und Lichess öffentlich zeigen.</p>';
   }
-  h += `<div class="umschalter">${D.FORMATE.map(f => `<button type="button" data-fr="format" data-v="${f}" class="${A.format === f ? 'on' : ''}" aria-pressed="${A.format === f}">${ZEITFORMATE[f]}</button>`).join('')}</div>`;
+  h += `<div class="spalten"><div><div class="umschalter">${D.FORMATE.map(f => `<button type="button" data-fr="format" data-v="${f}" class="${A.format === f ? 'on' : ''}" aria-pressed="${A.format === f}">${ZEITFORMATE[f]}</button>`).join('')}</div>`;
   for (const [quelle, titel] of Object.entries(D.QUELLEN)) {   // getrennt, weil die Ratings nicht vergleichbar sind
     const dort = liste.filter(p => p.quelle === quelle);
     if (!dort.length) continue;
@@ -109,8 +109,10 @@ export function viewFreunde(profile) {
     h += `<div class="h-titel"><h2>${titel}</h2><span>${esc(ZEITFORMATE[A.format])}</span></div>
       <section class="fr-liste">${D.rangliste(personen, A.format).map((p, i) => person(p, i + 1)).join('')}</section>`;
   }
+  h += '</div><div>';
   h += A.formular ? `<div style="margin-top:18px">${formular()}</div>` : '<button type="button" class="bigbtn" data-fr="formular" style="margin-top:18px">+ Freund hinzufügen</button>';
   h += `<p class="fr-fuss">${A.laedt ? 'Lädt …' : '<button type="button" class="fr-link" data-fr="laden">Aktualisieren</button>'}</p>`;
+  h += '</div></div>';
   return h;
 }
 

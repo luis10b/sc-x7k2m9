@@ -1,6 +1,7 @@
 // Blind-Reiter: Menü mit Etappen (Kurs, 64 Schritte), Leiter (29 Levels) und freier Blindpartie.
 // Kurs: js/blind-kurs.js. Leiter und Blindpartie: Cockpit-Module in blind/, geladen über js/blind-legacy.js.
 import { ladeBlindModule } from './blind-legacy.js';
+import { nachOben } from './seite.js';
 import { startKurs, kursHtml, kursKlick, kursStand } from './blind-kurs.js';
 import { startAnalyse } from './blind-analyse.js';
 import { startEroeff, eroeffHtml, eroeffKlick, eroeffZurueck, eroeffStand } from './blind-eroeffnung.js';
@@ -44,7 +45,7 @@ document.addEventListener('click', e => {
   const be = e.target.closest && e.target.closest('[data-be]');
   if (be && schirm === 'eroeff') {
     if (be.tagName === 'A') e.preventDefault();
-    if (be.dataset.be === 'menue') { eroeffZurueck(); schirm = 'menue'; window.scrollTo(0, 0); neuZeichnen(); return; }
+    if (be.dataset.be === 'menue') { eroeffZurueck(); schirm = 'menue'; nachOben(); neuZeichnen(); return; }
     if (eroeffKlick(be)) neuZeichnen();
     return;
   }
@@ -53,7 +54,7 @@ document.addEventListener('click', e => {
   const a = t.dataset.bl;
   if (t.tagName === 'A') e.preventDefault();
   if (a === 'kurs-auf') { schirm = 'kurs'; if (location.hash !== '#blind') { location.hash = '#blind'; return; } neuZeichnen(); return; }
-  if (a === 'eroeff-auf') { schirm = 'eroeff'; if (location.hash !== '#blind') { location.hash = '#blind'; return; } window.scrollTo(0, 0); neuZeichnen(); return; }
+  if (a === 'eroeff-auf') { schirm = 'eroeff'; if (location.hash !== '#blind') { location.hash = '#blind'; return; } nachOben(); neuZeichnen(); return; }
   if (a === 'menue') { schirm = 'menue'; if (location.hash !== '#blind') { location.hash = '#blind'; return; } neuZeichnen(); return; }
   if (a === 'partie') { ladeBlindModule().then(m => m.BrettBlindpartie.oeffne({})); return; }
   if (schirm === 'kurs' && kursKlick(t, e)) neuZeichnen();

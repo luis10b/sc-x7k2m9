@@ -77,7 +77,7 @@ function oeffne(id) {
     const an = rec.analyse;
     if (an && an.evals && an.evals.length === p.fens.length) { A.evals = an.evals; A.bests = an.bests || []; A.z = zeilen(A.zuege, A.evals, A.bests); }
   }
-  baue(); el.hidden = false; document.body.classList.add('ba-offen'); zeichne(); window.scrollTo(0, 0); el.scrollTop = 0;
+  baue(); el.hidden = false; document.body.classList.add('ba-offen'); zeichne(); el.scrollTop = 0;
   if (A.zuege.length && A.evals.length !== A.fens.length) analysiere(A);
 }
 function schliesse() { stoppeEngine(); if (el) el.hidden = true; document.body.classList.remove('ba-offen'); A = null; neu(); }

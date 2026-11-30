@@ -9,6 +9,7 @@ import { nextGoal } from './plan.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LEITER_LEVELS = 29;
+const ICON_URL = new URL('../icon.svg', import.meta.url).href;   // gilt auch von web/ aus
 
 // ------------------------------------------------------------ Daten
 /** Leiter (29 Levels): aus dem Speicher des Cockpit-Moduls, ohne das Modul zu laden. */
@@ -145,7 +146,7 @@ export function viewHeute(ctx) {
   const aktiv = [...(k ? k.tage : []), ...l.tage, ...le.tage, ...allGames.map(g => String(g.date || '').slice(0, 10)), ...Object.keys(log).filter(t => log[t].n > 0)].filter(Boolean);
   const s = serie(aktiv);
   const datum = now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
-  let h = `<header class="h-kopf"><img src="icon.svg" alt=""><div><b>${esc(gruss(profile))}</b><span>${esc(datum)}</span></div>
+  let h = `<header class="h-kopf"><img src="${ICON_URL}" alt=""><div><b>${esc(gruss(profile))}</b><span>${esc(datum)}</span></div>
     <span class="h-serie${s ? '' : ' aus'}" title="Tage in Folge">${FLAMME}${s}</span></header>`;
 
   // Woche und Aufgaben
@@ -154,6 +155,7 @@ export function viewHeute(ctx) {
     const e = log[t], anteil = e && e.von ? e.n / e.von : 0;
     return `<span class="h-tag${t === heute ? ' heute' : ''}${anteil >= 1 ? ' voll' : ''}"><small>${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i]}</small><i style="--p:${Math.round(anteil * 100)}%">${anteil >= 1 ? HAKEN : ''}</i></span>`;
   }).join('');
+  h += '<div class="spalten"><div>';   // auf dem Laptop nebeneinander: links die Aufgaben, rechts die Zahlen
   h += `<section class="h-karte h-liste"><div class="h-woche" aria-label="Erledigte Aufgaben dieser Woche">${woche}</div>
     <div class="h-stand"><b>${aufgaben.length - offen.length} von ${aufgaben.length}</b><span>${offen.length ? `noch ${offen.reduce((n, a) => n + a.min, 0)} Min.` : 'Alles erledigt'}</span></div>
     ${balken(aufgaben.length ? (aufgaben.length - offen.length) / aufgaben.length : 0)}
@@ -168,6 +170,7 @@ export function viewHeute(ctx) {
   const ziel = profile.goal || nextGoal(schnitt);
   const start = profile.goal ? Math.min(punkte.length ? Math.min(...punkte.map(x => x.v)) : ziel - 200, ziel - 100) : ziel - 100;
   const ruhig = schnitt != null && punkte.length && !verlauf.length;
+  h += '</div><div>';
   h += titel(ratingTitel(basis), `${ZEITFORMATE[z]} · ${TAGE_STATISTIK} Tage`);
   h += `<section class="h-karte"><div class="h-rating"><div><b>${schnitt ?? '–'}</b>${ruhig ? '<span class="h-delta">keine Partie</span>' : aenderung(delta, delta > 0)}</div>${linie(verlauf, 44, 'gross')}</div>
     ${schnitt != null ? `${balken((schnitt - start) / (ziel - start))}<div class="h-skala"><span>${schnitt < ziel ? `noch ${ziel - schnitt}` : 'erreicht'}</span><span>Ziel ${ziel}</span></div>` : `<p class="h-leer">Noch keine Wertung in ${esc(ZEITFORMATE[z])}.</p>`}
@@ -190,6 +193,7 @@ export function viewHeute(ctx) {
     ${zeile('Eröffnungen', l.oeffN, l.oeffGesamt, '#lernen', 'data-ln="nav" data-ziel="liste:weiss"')}
     ${zeile('Endspiel', l.endN, l.endGesamt, '#lernen', 'data-ln="nav" data-ziel="endspiel"')}
     ${zeile('Puzzles', l.puzN, (Math.floor(l.puzN / 50) + 1) * 50, '#lernen', 'data-ln="nav" data-ziel="puzzles"')}</section>`;
+  h += '</div></div>';
   return h;
 }
 

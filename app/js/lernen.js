@@ -2,6 +2,7 @@
 // Inhalte: js/lernen-daten.js und lernen/*.json. Logik: js/lernen-core.js. Speicher: localStorage «sc.lernen».
 import { brett, fenKarte, figurSvg } from './blind-brett.js';
 import { Chess } from '../vendor/chess.js';
+import { nachOben } from './seite.js';
 import { GRUPPEN, OEFFNUNGEN, STRATEGIEN, ENDSPIEL } from './lernen-daten.js';
 import { linie, stellungNach, zugNr, neuerTrainer, gegnerZug, spielerZug, spielerDran, tipp, loesungSan, ziele, uebernehmen, zielErreicht, START_FEN } from './lernen-core.js';
 import { holePuzzle, stufe, tafel } from './lichess-puzzle.js';
@@ -398,13 +399,21 @@ function gehe(ziel) {
   const [s, id, modus] = String(ziel).split(':');
   stoppeTimer(); T = null;
   A = { schirm: s, id: id || null, modus: modus || undefined };
-  window.scrollTo(0, 0);
+  nachOben();
 }
+
+// Tastatur (Laptop): Pfeil links und rechts blättern durch die Züge einer Linie.
+document.addEventListener('keydown', e => {
+  const d = e.key === 'ArrowLeft' ? '-1' : e.key === 'ArrowRight' ? '1' : null;
+  if (!d || location.hash !== '#lernen' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const knopf = document.querySelector(`#view [data-ln="schritt"][data-d="${d}"]`);
+  if (knopf) { e.preventDefault(); knopf.click(); }
+});
 
 document.addEventListener('click', e => {
   // Ein Tipp auf den Reiter «Lernen» führt aus einer Unterseite zurück zum Hub.
   const reiter = e.target.closest && e.target.closest('nav a[data-t="lernen"]');
-  if (reiter && A.schirm !== 'hub') { stoppeTimer(); T = null; A = { schirm: 'hub' }; neu(); window.scrollTo(0, 0); return; }
+  if (reiter && A.schirm !== 'hub') { stoppeTimer(); T = null; A = { schirm: 'hub' }; neu(); nachOben(); return; }
   const t = e.target.closest && e.target.closest('[data-ln]');
   if (!t) return;
   const a = t.dataset.ln;
