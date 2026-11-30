@@ -17,7 +17,7 @@ export function fenKarte(fen) {
 }
 
 /** Brett als Karte. figuren: {feld:{t,c}}; wahl: gewähltes Feld; markiert: {feld: Klasse}; koord: Linien und Reihen am Rand. */
-export function brett({ figuren = null, wahl = null, umdrehen = false, klick = true, markiert = {}, koord = false } = {}) {
+export function brett({ figuren = null, wahl = null, umdrehen = false, klick = true, markiert = {}, koord = false, attr = 'bl' } = {}) {
   const reihen = umdrehen ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
   const linien = umdrehen ? [...FILES].reverse() : [...FILES];
   let h = `<div class="card"><div class="bl-brett${klick ? '' : ' stumm'}" role="group" aria-label="Brett">`;
@@ -25,7 +25,7 @@ export function brett({ figuren = null, wahl = null, umdrehen = false, klick = t
     const sq = f + r, p = figuren && figuren[sq];
     const dunkel = feldFarbe(sq) === 'dunkel';
     const rand = koord ? `${f === linien[0] ? `<s class="r">${r}</s>` : ''}${r === reihen[reihen.length - 1] ? `<s class="f">${f}</s>` : ''}` : '';
-    h += `<button type="button" class="bl-f ${dunkel ? 'd' : 'l'}${wahl === sq ? ' sel' : ''}${markiert[sq] ? ' ' + markiert[sq] : ''}" data-bl="feld" data-sq="${sq}" aria-label="Feld"${klick ? '' : ' disabled'}>${rand}${p ? `<i class="${p.c}">${GLYPHE[p.t]}</i>` : ''}</button>`;
+    h += `<button type="button" class="bl-f ${dunkel ? 'd' : 'l'}${wahl === sq ? ' sel' : ''}${markiert[sq] ? ' ' + markiert[sq] : ''}" data-${attr}="feld" data-sq="${sq}" aria-label="Feld"${klick ? '' : ' disabled'}>${rand}${p ? `<i class="${p.c}">${GLYPHE[p.t]}</i>` : ''}</button>`;
   }
   return h + '</div></div>';
 }
