@@ -8,6 +8,27 @@ nav { z-index: 10; }
 
 /* Die Leiter steht in der Seite, nicht in einem Blatt: gleiche Werte wie .bt */
 #bl-leiter { --bt-tinte: #f1f1ee; --bt-tinte2: #a8a6a0; --bt-tinte3: #6f726b; --bt-orange: #c9a45f; --bt-omitte: #b08d4a; --bt-otief: #c9a45f; --bt-ohell: #2b2318;
-  --bt-gut: #c9a45f; --bt-schlecht: #e0615a; --bt-karte: #262522; --bt-schatten: none; --bt-pille: none; --bt-dunkel: #33312d; --bt-qh: #f8f6e4; --bt-qd: #c9a45f; color-scheme: dark; }
+  --bt-gut: #c9a45f; --bt-schlecht: #e0615a; --bt-karte: #262522; --bt-schatten: none; --bt-pille: none; --bt-dunkel: #33312d; --bt-qh: var(--brett-hell); --bt-qd: var(--brett-dunkel); color-scheme: dark; }
 /* Kopf (Zurück, Titel, Ton) in jedem Blatt zeigen */
 .bt > .bt-kopf { display: grid !important; }
+/* Gleiches Brett wie im Rest der App: Farben aus css/style.css, kleiner Feldname in jeder Ecke */
+.bu-q.h, .bp-q.h, .bt .bt-q.h { background-color: var(--brett-hell); }
+.bu-q.d, .bp-q.d, .bt .bt-q.d { background-color: var(--brett-dunkel); }
+.bu-q::before, .bp-q::before { position: absolute; left: 2px; top: 2px; z-index: 1; font: 600 8.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--name-hell); pointer-events: none; }
+.bu-q::before { content: attr(data-n); }
+.bp-q::before { content: attr(data-q); }
+.bu-q.d::before, .bp-q.d::before { color: var(--name-dunkel); }
+.bu-q:first-child::before, .bp-q:first-child::before { left: 6px; top: 5px; }   /* runde Brettecke */
+.bu-q .ch-pc, .bp .bp-q .ch-pc { inset: auto; left: 5%; top: 9%; width: 90%; height: 90%; }
+/* Markierte Felder: klar gelb, damit man sie auf hellen und dunklen Feldern sieht */
+.bu-q.mark, .bu-q.zeig, .bp-q.gut { background-color: var(--brett-mark) !important; background-image: none; box-shadow: inset 0 0 0 3px var(--figur-dunkel); }
+.bu-q.sel { background-image: linear-gradient(rgba(244, 204, 51, .7), rgba(244, 204, 51, .7)); box-shadow: inset 0 0 0 3px var(--figur-dunkel); }
+.bu-q.weg::after { background: var(--figur-dunkel); opacity: .5; }
+.bu-q.mark::before, .bu-q.zeig::before, .bu-q.sel::before, .bp-q.gut::before, .bp-q.wahl::before, .bp-q.zuletzt::before { color: var(--figur-dunkel); }
+/* Blindpartie: Markierungen und Premove wie im Brett der App */
+.bp-q.zuletzt, .bp-q.wahl { background-image: linear-gradient(rgba(255, 221, 38, .52), rgba(255, 221, 38, .52)); box-shadow: none; }
+.bp-q.vor { background-image: linear-gradient(rgba(232, 66, 58, .62), rgba(232, 66, 58, .62)); }
+.bp-q.schach { background-image: radial-gradient(circle, rgba(255, 24, 12, 1) 0%, rgba(228, 18, 8, .9) 34%, rgba(190, 0, 0, 0) 74%); }
+.bp-q.vor::before, .bp-q.schach::before { color: var(--figur-dunkel); }
+.bp-brett { touch-action: none; -webkit-user-select: none; user-select: none; }
+.bp-mitte.wartet.premove .bp-brettfeld { opacity: 1; pointer-events: auto; }

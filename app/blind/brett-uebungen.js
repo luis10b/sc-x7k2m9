@@ -1470,10 +1470,11 @@ const BrettUebungen = (() => {
     const linien = o.sicht === 'b' ? FL.split('').reverse() : FL.split('');
     const m = o.fen ? fenMap(o.fen) : {};
     const mk = new Set(o.mark || []);
+    const namen = !(L && (L.ue === 'target' || L.ue === 'feldname'));   // sonst stünde die Lösung auf dem Brett
     const z = [];
     reihen.forEach((r) => linien.forEach((c) => {
       const s = c + r, p = m[s];
-      z.push(`<div class="bu-q ${dunkel(s) ? 'd' : 'h'}${mk.has(s) ? ' mark' : ''}" data-q="${s}">${p ? glyph(p.t, p.c) : ''}</div>`);
+      z.push(`<div class="bu-q ${dunkel(s) ? 'd' : 'h'}${mk.has(s) ? ' mark' : ''}" data-q="${s}"${namen ? ` data-n="${s}"` : ''}>${p ? glyph(p.t, p.c) : ''}</div>`);
     }));
     return z.join('');
   }

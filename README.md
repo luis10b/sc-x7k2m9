@@ -62,6 +62,8 @@ Online (GitHub Pages, Stand von `main`): <https://luis10b.github.io/sc-x7k2m9/ap
 | `js/heute.js`, `js/heute-plan.js`, `js/heute-core.js` | Seite «Heute»: Anzeige; Aufgaben und Statistik, 5-Tage-Runden (reine Logik) |
 | `js/lernen*.js`, `lernen/` | Reiter «Lernen» und seine Daten |
 | `js/blind*.js`, `blind/` | Reiter «Blind» (Schach ohne Brett) |
+| `js/blind-brett.js` | Brett und Figuren für alle Übungen |
+| `js/brett-zug.js`, `js/brett-logik.js` | Bedienung wie bei Chess.com: Ziehen, Premoves, Umwandlung (Logik getestet) |
 | `icon.svg`, `icon-*.png` | App-Icon (Vorlage als SVG, PNGs in 180, 192 und 512 px) |
 | `vendor/` | chess.js (BSD) und Stockfish.js 17.1 (GPLv3), lokal eingebunden |
 | `tests/` | Tests ohne Browser |

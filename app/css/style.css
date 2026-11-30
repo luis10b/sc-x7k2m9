@@ -1,4 +1,4 @@
-:root{--bg:#000;--card:#161512;--card2:#262522;--line:#2e2c29;--text:#fff;--mute:#a8a6a0;--accent:#c9a45f;--accent-d:#2a1f0f;--warn:#e8a33d;--bad:#e0615a;--blue:#6aa6e8}
+:root{--bg:#000;--card:#161512;--card2:#262522;--line:#2e2c29;--text:#fff;--mute:#a8a6a0;--accent:#c9a45f;--accent-d:#2a1f0f;--warn:#e8a33d;--bad:#e0615a;--blue:#6aa6e8;--brett-hell:#e6d3a8;--brett-dunkel:#b08a55;--brett-mark:#f4cc33;--name-hell:#7d6136;--name-dunkel:#fbf3dc;--figur-hell:#fffaf0;--figur-dunkel:#2b1a0f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
 body{padding:calc(14px + env(safe-area-inset-top)) 0 calc(92px + env(safe-area-inset-bottom))}
@@ -78,18 +78,18 @@ label small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
 .bl-brett{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;margin:0;touch-action:manipulation}
 .bl-brett.stumm{opacity:.95}
 .bl-f{overflow:hidden;border:0;margin:0;padding:0;font:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:0}
-.bl-f.l{background:#f8f6e4}.bl-f.d{background:#c9a45f}
-.bl-f.sel{background:#e8d44d!important;box-shadow:inset 0 0 0 3px var(--warn)}
+.bl-f.l{background:var(--brett-hell)}.bl-f.d{background:var(--brett-dunkel)}
 .bl-frage{text-align:center;padding:14px}
 .bl-gross{font-size:56px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin-top:4px}
 nav a{font-size:10px}
 .seg button:disabled,.bigbtn:disabled{opacity:.5}
 
 .bl-f{position:relative}
-.bl-f s{position:absolute;left:3px;top:2px;text-decoration:none;font-size:9px;font-weight:700;line-height:1;letter-spacing:.2px;pointer-events:none;color:#b9955a}
-.bl-f.d s{color:#fff;opacity:.9}
+.bl-f s{position:absolute;left:2px;top:2px;text-decoration:none;font-size:8.5px;font-weight:600;line-height:1;pointer-events:none;color:var(--name-hell)}
+.bl-f.d s{color:var(--name-dunkel)}
+.bl-f.sel s,.bl-f.letzt s,.bl-f.gut s,.bl-f.schlecht s,.bl-f.vor s,.bl-f.schach s,.bl-f.tipp s{color:var(--figur-dunkel)}   /* helle Markierung: dunkle Schrift */
 .bl-f.mk{box-shadow:inset 0 0 0 3px var(--warn)}
-.bl-f.gut{background:#e3c88a!important}.bl-f.schlecht{background:#f2b8b2!important}
+.bl-f.gut{background:#f6dc7a!important;box-shadow:inset 0 0 0 3px var(--figur-dunkel)}.bl-f.schlecht{background:#e79a90!important}
 
 .bl-schritte{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .bl-schritt{border:2px solid transparent;border-radius:14px;background:var(--card2);color:var(--text);font:inherit;padding:10px 4px;text-align:center;cursor:pointer;min-width:0;position:relative}
@@ -108,23 +108,38 @@ nav a{font-size:10px}
 .ln-zug{border:0;background:var(--card2);color:var(--text);font:inherit;font-size:14px;border-radius:8px;padding:3px 8px;cursor:pointer}
 .ln-zug.on{background:var(--accent);color:var(--accent-d);font-weight:700}
 .ln-liste{margin:0;padding-left:20px}.ln-liste li{margin:0 0 8px}
-.bl-f.letzt{box-shadow:inset 0 0 0 100px rgba(232,212,77,.45)}
-.bl-f.ziel::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(0,0,0,.28);pointer-events:none}
 .bl-f.mk{box-shadow:inset 0 0 0 3px var(--warn)}
 
+/* Markierungen und Bedienung wie bei Chess.com (Reihenfolge zählt: Späteres liegt oben) */
+.bl-f.letzt,.bl-f.sel{box-shadow:inset 0 0 0 100px rgba(255,221,38,.52)}          /* letzter Zug und Auswahl: gelb */
+.bl-f.tipp{box-shadow:inset 0 0 0 100px rgba(66,164,220,.55)}                      /* Tipp: blau */
+.bl-f.vor{box-shadow:inset 0 0 0 100px rgba(232,66,58,.62)}                        /* Premove: rot */
+.bl-f.schach{background-image:radial-gradient(circle,rgba(255,24,12,1) 0%,rgba(228,18,8,.9) 34%,rgba(190,0,0,0) 74%)}   /* König im Schach */
+.bl-f.ziel::after{content:"";position:absolute;width:32%;height:32%;border-radius:50%;background:rgba(20,12,4,.2);pointer-events:none}
+.bl-f.ziel:has(.ch-pc)::after{width:100%;height:100%;background:none;border:5px solid rgba(20,12,4,.2)}   /* Schlagzug: Ring */
+.bl-f.hover{box-shadow:inset 0 0 0 4px rgba(255,255,255,.85)}                       /* Feld unter der gezogenen Figur */
+.bl-f.bd-nein{box-shadow:inset 0 0 0 100px rgba(232,66,58,.55)}
+.bl-f.bd-ok::before,.bl-f.bd-nein::before{position:absolute;right:1px;top:1px;z-index:3;width:17px;height:17px;border-radius:50%;color:#fff;font:800 11px/17px -apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.bl-f.bd-ok::before{content:"✓";background:#5f9e3a}
+.bl-f.bd-nein::before{content:"✕";background:#d92c23}
+.bl-brett[data-zug]{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bl-brett[data-zug] .bl-f.zieht .ch-pc{opacity:.28}
+.zug-geist{position:fixed;z-index:60;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.zug-geist svg{width:100%;height:100%;display:block}
+.zug-umw{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45)}
+.zug-umw>div{position:absolute;display:flex;background:#fffaf0;border-radius:8px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.6)}
+.zug-umw button{border:0;background:var(--brett-hell);padding:3px;cursor:pointer;border-bottom:1px solid rgba(0,0,0,.12)}
+.zug-umw button:active{background:var(--brett-mark)}
+.zug-umw svg{width:100%;height:100%;display:block}
+
 /* Figuren (SVG) */
-.bl-f svg{width:90%;height:90%;position:relative;pointer-events:none}
-.ch-pc{--pk:#1a1a19;--pf:#fff}
-.ch-pc.b{--pf:#2c2b29}
-.ch-pc .o *{fill:var(--pk);stroke:var(--pk);stroke-width:3.4;stroke-linejoin:round}
-.ch-pc .o .d,.ch-pc .o .dot{display:none}
-.ch-pc .f *{fill:var(--pf);stroke:none}
-.ch-pc .f .d{fill:none;stroke:var(--pk);stroke-width:1.6;stroke-linecap:round}
-.ch-pc .f .dot{fill:var(--pk)}
-.ch-pc.b .f .d{stroke:#ece8da}.ch-pc.b .f .dot{fill:#ece8da}
+.bl-f svg{width:90%;height:90%;position:relative;top:4%;pointer-events:none}
+.ch-pc .o path{fill:none;stroke:var(--figur-dunkel);stroke-width:2.4;stroke-linejoin:round}
+.ch-pc .f path{fill:var(--figur-hell)}
+.ch-pc.b .f path{fill:var(--figur-dunkel)}
 .bl-figtaste{display:flex;align-items:center;justify-content:center}
-.bl-figtaste svg{width:34px;height:34px}
-.bl-figtaste{background:#c9a45f!important}
+.bl-figtaste svg{width:38px;height:38px}
+.bl-figtaste{background:var(--brett-dunkel)!important}
 /* Sprechblase und Leiste wie chess.com */
 .ln-blase{display:flex;gap:12px;align-items:center;margin:4px 0 12px}
 .ln-blase .av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--accent-d);display:flex;align-items:center;justify-content:center}

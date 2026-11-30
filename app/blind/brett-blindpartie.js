@@ -751,7 +751,7 @@ const BrettBlindpartie = (() => {
       denkt = false;
       const m = ziehen({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4, 5) || 'q' }, 'pc');
       if (!m) throw new Error('Engine-Zug ' + uci + ' ist hier nicht legal');
-      if (ansicht === 'spiel') { sprich(P.letzter.text); spielMalen(); vielleichtFragen(); }
+      if (ansicht === 'spiel') { sprich(P.letzter.text); spielMalen(); vielleichtFragen(); setTimeout(vorAusfuehren, 160); }   // Premove, sobald alles fertig ist
     } catch (err) {
       if (meinGen === gen) { denkt = false; engFehler = String((err && err.message) || err); engineBeenden(); if (ansicht === 'spiel') spielMalen(); }
     } finally {
@@ -837,9 +837,41 @@ const BrettBlindpartie = (() => {
     const q = e.target.closest('[data-q]');
     if (!q) return;
     e.preventDefault();
-    feldWahl(q.dataset.q);
+    const von = q.dataset.q;
+    if (q.releasePointerCapture && q.hasPointerCapture(e.pointerId)) q.releasePointerCapture(e.pointerId);
+    feldWahl(von);
+    // Ziehen: auf einem anderen Feld loslassen
+    const los = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      window.removeEventListener('pointerup', los, true);
+      const z = document.elementFromPoint(ev.clientX, ev.clientY);
+      const ziel = z && z.closest('[data-bp-brett] [data-q]');
+      if (ziel && ziel.dataset.q !== von && wahl === von) feldWahl(ziel.dataset.q);
+    };
+    window.addEventListener('pointerup', los, true);
+  }
+  /* Premove wie bei Chess.com: solange der Computer denkt, Von- und Nach-Feld wählen (rot). Er wird sofort ausgeführt,
+     wenn er dann noch erlaubt ist, sonst verfällt er ohne Fehler. */
+  const premoveZeit = () => !!(P && ansicht === 'spiel' && !P.frage && (denkt || P.c.turn() !== P.d.farbe));
+  function vorWahl(f) {
+    const eigen = (x) => { const p = P.c.get(x); return !!p && p.color === P.d.farbe; };
+    if (P.vor) { P.vor = null; wahl = eigen(f) ? f : null; }
+    else if (!wahl) wahl = eigen(f) ? f : null;
+    else if (f === wahl) wahl = null;
+    else { P.vor = { from: wahl, to: f }; wahl = null; }
+    brettMalen();
+  }
+  function vorAusfuehren() {
+    const v = P && P.vor;
+    if (!v) return;
+    P.vor = null;
+    const z = amZug() ? zuegeAusFeldern(zuege(), v.from, v.to) : [];
+    if (!z.length) { brettMalen(); return; }
+    const m = z.find((x) => x.promotion === 'q') || z[0];
+    spielerZug({ from: m.from, to: m.to, promotion: m.promotion });
   }
   function feldWahl(f) {
+    if (premoveZeit()) { vorWahl(f); return; }
     if (!amZug()) return;
     const ms = zuege();
     if (!wahl) {
@@ -1108,7 +1140,7 @@ const BrettBlindpartie = (() => {
     const linien = s === 'b' ? [...FILES].reverse() : [...FILES];
     const z = [];
     reihen.forEach((r) => linien.forEach((c) => {
-      const f = c + r, h = (FILES.indexOf(c) + r) % 2 === 1 ? 'h' : 'd';
+      const f = c + r, h = (FILES.indexOf(c) + r) % 2 === 1 ? 'd' : 'h';   // a1 ist dunkel
       const p = fig && fig[f];
       const kl = 'bp-q ' + h + (markiert && markiert.includes(f) ? ' zuletzt' : '') + (wahlFeld === f ? ' wahl' : '') + (gut === f ? ' gut' : '') + (schlecht === f ? ' schlecht' : '');
       z.push(`<div class="${kl}" data-q="${f}" role="gridcell" aria-label="${f}">${p ? figur(p) : ''}</div>`);
@@ -1126,7 +1158,17 @@ const BrettBlindpartie = (() => {
   }
   function brettMalen() {
     if (!P || ansicht !== 'spiel' || art() !== 'brett') return;
-    $('[data-bp-brett]').innerHTML = quadrate(null, null, wahl);
+    const l = P.letzter && P.letzter.m;
+    $('[data-bp-brett]').innerHTML = quadrate(null, l ? [l.from, l.to] : null, wahl);
+    if (P.vor) [P.vor.from, P.vor.to].forEach((f) => { const q = el.querySelector(`[data-bp-brett] [data-q="${f}"]`); if (q) q.classList.add('vor'); });
+    $('[data-bp-mitte]').classList.toggle('premove', premoveZeit());
+  }
+  /* Feld des Königs im Schach, nur für Bretter, auf denen man die Figuren sieht */
+  function imSchach(c) {
+    if (!c.inCheck()) return null;
+    let f = null;
+    c.board().forEach((reihe) => reihe.forEach((x) => { if (x && x.type === 'k' && x.color === c.turn()) f = x.square; }));
+    return f;
   }
   function umwMalen() {
     const u = $('[data-bp-umw]');
@@ -1162,6 +1204,8 @@ const BrettBlindpartie = (() => {
     if (!spickt || !P) { s.hidden = true; return; }
     const l = P.letzter;
     $('[data-bp-spickbrett]').innerHTML = quadrate(figurenVon(P.c), l ? [l.m.from, l.m.to] : null, null);
+    const k = imSchach(P.c), q = k && $('[data-bp-spickbrett]').querySelector(`[data-q="${k}"]`);
+    if (q) q.classList.add('schach');
     s.hidden = false;
   }
   function fussMalen() {

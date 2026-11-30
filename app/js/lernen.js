@@ -3,6 +3,8 @@
 import { brett, fenKarte, figurSvg } from './blind-brett.js';
 import { GRUPPEN, OEFFNUNGEN, STRATEGIEN, ENDSPIEL } from './lernen-daten.js';
 import { linie, stellungNach, zugNr, neuerTrainer, gegnerZug, spielerZug, spielerDran, tipp, loesungSan, ziele, START_FEN } from './lernen-core.js';
+import { schachFeld, vorZiele, mitPremoves } from './brett-logik.js';
+import { steuern, tippeFeld, gleiten, zieht, schliessen } from './brett-zug.js';
 
 const KEY = 'sc.lernen';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -82,6 +84,8 @@ function oeffnungLernen(o) {
   const n = Math.min(A.n ?? 0, z.length);
   const fen = stellungNach(z, n);
   const letzt = n > 0 ? { [z[n - 1].von]: 'letzt', [z[n - 1].nach]: 'letzt' } : {};
+  const matt = schachFeld(fen);
+  if (matt) letzt[matt] = (letzt[matt] || '') + ' schach';
   let h = `<p class="sub" style="margin-top:-6px">${esc(o.idee)}</p>`;
   h += brett({ figuren: fenKarte(fen), umdrehen: o.fuer === 'b', klick: false, markiert: letzt, attr: 'ln', koord: true });
   h += `<div class="seg"><button data-ln="schritt" data-d="-99" aria-label="Anfang">«</button><button data-ln="schritt" data-d="-1" aria-label="Zurück">‹</button><button data-ln="schritt" data-d="1" aria-label="Vor">›</button><button data-ln="schritt" data-d="99" aria-label="Ende">»</button></div>`;
@@ -111,17 +115,45 @@ function starteOeffnungsTrainer(o) {
 }
 
 // ------------------------------------------------------------ Trainer (Puzzles, Endspiel, Eröffnung üben)
-function stoppeTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+function stoppeTimer() { if (timer) { clearTimeout(timer); timer = null; } schliessen(); }
 function gegnerSpaeter(ms = 550) {
   stoppeTimer();
   const t = T;
   timer = setTimeout(() => {
     timer = null;
     if (T !== t) return;
-    try { gegnerZug(t); } catch (e) { t.nachricht = 'Fehler in der Aufgabe.'; }
-    if (t.fertig) beendet(t);
+    let m = null;
+    try { m = gegnerZug(t); } catch (e) { t.nachricht = 'Fehler in der Aufgabe.'; }
+    t.marke = null;
+    if (t.fertig) { beendet(t); t.vor = []; }
     neu();
+    if (m) gleiten(m.from, m.to);
+    if (t.vor && t.vor.length) timer = setTimeout(() => { timer = null; if (T === t) premoveAusfuehren(t); }, 220);
   }, ms);
+}
+function premoveAusfuehren(t) {
+  const v = t.vor.shift();
+  if (!v || !spielerDran(t)) return;
+  if (zugMachen(t, v.von, v.nach, v.umw, false) !== 'richtig') t.vor = [];   // nicht mehr möglich oder falsch: alles verwerfen
+}
+/** Eigener Zug (gezogen, getippt oder vorgemerkt) mit Rückmeldung wie bei Chess.com: Haken oder Kreuz auf dem Zielfeld. */
+function zugMachen(t, von, nach, umw, gezogen) {
+  clearTimeout(t.markeT);
+  t.wahl = null; t.marke = null;
+  const figur = fenKarte(t.chess.fen())[von];
+  const r = spielerZug(t, von, nach, umw);
+  if (r === 'richtig') {
+    t.nachricht = ''; t.marke = { art: 'ok', von, nach };
+    if (t.fertig) { beendet(t); t.vor = []; } else gegnerSpaeter();
+  } else if (r === 'falsch') {
+    const s = loesungSan(t);
+    t.nachricht = t.fehler >= 2 ? `Nicht ganz. Gesucht ist ${s}.` : 'Nicht ganz. Versuche es noch einmal.';
+    t.marke = { art: 'nein', von, nach, figur };          // Zug kurz zeigen, dann zurücknehmen
+    t.markeT = setTimeout(() => { if (T === t && t.marke && t.marke.art === 'nein') { t.marke = null; neu(); gleiten(nach, von); } }, 900);
+  } else t.nachricht = '';
+  neu();
+  if (r !== 'illegal' && !gezogen) gleiten(von, nach);
+  return r;
 }
 function beendet(t) {
   const tag = sp.tage[heuteIso()] = sp.tage[heuteIso()] || { puz: 0, oeff: 0, end: 0 };
@@ -133,35 +165,48 @@ function beendet(t) {
 }
 function trainerAnsicht({ hinweis, fertigHtml, umdrehen, extra }) {
   const t = T;
-  const markiert = {};
-  if (t.letzter) { markiert[t.letzter.von] = 'letzt'; markiert[t.letzter.nach] = 'letzt'; }
-  if (t.wahl) ziele(t.chess, t.wahl).forEach(s => { markiert[s] = (markiert[s] ? markiert[s] + ' ' : '') + 'ziel'; });
-  if (t.tipp) markiert[t.tipp] = 'mk';
-  const dran = spielerDran(t);
+  t.vor = t.vor || [];
+  const dran = spielerDran(t), markiert = {};
+  const dazu = (sq, k) => { markiert[sq] = markiert[sq] ? markiert[sq] + ' ' + k : k; };
+  const figuren = mitPremoves(fenKarte(t.chess.fen()), t.vor);
+  const falsch = t.marke && t.marke.art === 'nein' && t.marke.figur ? t.marke : null;
+  if (falsch) { delete figuren[falsch.von]; figuren[falsch.nach] = falsch.figur; }
+  else if (t.letzter) { dazu(t.letzter.von, 'letzt'); dazu(t.letzter.nach, 'letzt'); }
+  const schach = !falsch && !t.vor.length ? schachFeld(t.chess.fen()) : null;
+  if (schach) dazu(schach, 'schach');
+  t.vor.forEach(v => { dazu(v.von, 'vor'); dazu(v.nach, 'vor'); });
+  if (t.marke) dazu(t.marke.nach, 'bd-' + t.marke.art);
+  if (t.wahl) zielFelder(t, t.wahl, figuren).forEach(s => dazu(s, 'ziel'));
+  if (t.tipp) dazu(t.tipp, 'tipp');
+  if (zieht()) dazu(zieht(), 'zieht');
   let h = hinweis ? `<p class="sub" style="margin-top:-6px">${hinweis}</p>` : '';
   const status = t.fertig ? 'Geschafft.' : dran ? `${t.spieler === 'w' ? 'Weiss' : 'Schwarz'} am Zug` : 'Der Gegner zieht …';
-  h += `<div class="ln-blase"><span class="av">${figurSvg('n', 'w')}</span><span class="tx">${esc(t.nachricht || status)}${t.fehler && !t.fertig ? ` (${t.fehler} Fehler)` : ''}</span></div>`;
-  h += brett({ figuren: fenKarte(t.chess.fen()), wahl: t.wahl || null, umdrehen, klick: dran, markiert, attr: 'ln', koord: true });
+  h += `<div class="ln-blase"><span class="av">${figurSvg('n', 'b')}</span><span class="tx">${esc(t.nachricht || status)}${t.fehler && !t.fertig ? ` (${t.fehler} Fehler)` : ''}</span></div>`;
+  h += brett({ figuren, wahl: t.wahl || null, umdrehen, klick: !t.fertig, markiert, attr: 'ln', koord: true, zug: !t.fertig });
   if (t.fertig) h += fertigHtml();
   else h += `<div class="ln-leiste"><button data-ln="tipp">${ICON.tipp}Tipp</button><button data-ln="loesung"${t.fehler >= 1 ? '' : ' disabled'}>${ICON.loesung}Lösung</button></div>`;
   return h + (extra || '');
 }
 
-function feld(sq) {
-  if (!T || !spielerDran(T)) return;
+/** Wohin die Figur darf: am eigenen Zug die erlaubten Züge, sonst die Möglichkeiten für einen Premove. */
+const zielFelder = (t, von, figuren) => (spielerDran(t) ? ziele(t.chess, von) : vorZiele(figuren, von));
+/** Beschreibt für brett-zug.js das Brett, das gerade bedient werden kann. */
+steuern(() => {
   const t = T;
-  if (t.wahl && t.wahl !== sq) {
-    const von = t.wahl; t.wahl = null;
-    // anderes eigenes Feld antippen = neue Auswahl
-    const eigen = t.chess.get(sq);
-    if (eigen && eigen.color === t.spieler && !ziele(t.chess, von).includes(sq)) { t.wahl = sq; return; }
-    const r = spielerZug(t, von, sq);
-    if (r === 'richtig') { t.nachricht = ''; if (t.fertig) beendet(t); else gegnerSpaeter(); }
-    else if (r === 'falsch') { const s = loesungSan(t); t.nachricht = t.fehler >= 2 ? `Nicht ganz. Gesucht ist ${s}.` : 'Nicht ganz. Versuche es noch einmal.'; }
-    else t.nachricht = '';
-  } else if (t.wahl === sq) t.wahl = null;
-  else { const f = t.chess.get(sq); if (f && f.color === t.spieler) { t.wahl = sq; t.nachricht = ''; } }
-}
+  if (!t || t.fertig || location.hash !== '#lernen') return null;
+  t.vor = t.vor || [];
+  const figuren = mitPremoves(fenKarte(t.chess.fen()), t.vor), dran = spielerDran(t);
+  return {
+    figuren, dran, farbe: t.spieler, wahl: t.wahl || null, neu,
+    waehle: sq => { t.wahl = sq; if (sq) { t.tipp = null; t.nachricht = ''; if (t.marke && t.marke.art === 'nein') t.marke = null; } },
+    ziele: von => zielFelder(t, von, figuren),
+    ziehen: (von, nach, umw, gezogen) => {
+      if (spielerDran(t)) zugMachen(t, von, nach, umw, gezogen);
+      else { t.vor.push({ von, nach, umw }); t.wahl = null; neu(); }
+    },
+    vorLoeschen: () => { t.vor = []; },
+  };
+});
 
 // ------------------------------------------------------------ Mittelspiel
 function strategieListe() {
@@ -304,7 +349,7 @@ document.addEventListener('click', e => {
   else if (a === 'schritt') { const o = oeffnung(A.id); const z = linie(A.falle && o.falle ? o.falle.zuege : o.zuege); A.n = Math.max(0, Math.min(z.length, (A.n ?? 0) + Number(t.dataset.d))); }
   else if (a === 'gehe') A.n = Number(t.dataset.n);
   else if (a === 'falle') { A.falle = !A.falle; A.n = 0; }
-  else if (a === 'feld') feld(t.dataset.sq);
+  else if (a === 'feld') { if (e.detail === 0) tippeFeld(t.dataset.sq); return; }   // Maus und Finger laufen über brett-zug.js
   else if (a === 'tipp') { if (T) { tipp(T); } }
   else if (a === 'loesung') { if (T && !T.fertig) T.nachricht = `Gesucht ist ${loesungSan(T)}.`; }
   else if (a === 'nochmal') { const alt = T; stoppeTimer(); T = null; if (alt && alt.art === 'oeff') A.modus = 'ueben'; }

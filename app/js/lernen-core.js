@@ -43,11 +43,12 @@ export function gegnerZug(t) {
 /** Ist gerade der Spieler am Zug? */
 export const spielerDran = t => !t.fertig && t.chess.turn() === t.spieler;
 
-/** Spielerzug von → nach. Rückgabe 'illegal' | 'falsch' | 'richtig'. Falsche Züge werden nicht gespielt. */
-export function spielerZug(t, von, nach) {
+/** Spielerzug von → nach, bei einer Umwandlung mit gewählter Figur. Rückgabe 'illegal' | 'falsch' | 'richtig'.
+ *  Falsche Züge werden nicht gespielt. */
+export function spielerZug(t, von, nach, umw) {
   if (!spielerDran(t)) return 'illegal';
   const erwartet = t.zuege[t.i];
-  const moegl = t.chess.moves({ verbose: true }).filter(m => m.from === von && m.to === nach);
+  const moegl = t.chess.moves({ verbose: true }).filter(m => m.from === von && m.to === nach && (!umw || !m.promotion || m.promotion === umw));
   if (!moegl.length) return 'illegal';
   const m = moegl.find(x => (x.from + x.to + (x.promotion || '')) === erwartet) || moegl.find(x => x.promotion === 'q') || moegl[0];
   const uci = m.from + m.to + (m.promotion || '');
