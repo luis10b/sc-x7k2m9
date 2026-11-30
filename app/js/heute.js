@@ -4,7 +4,7 @@
 import { kursUebersicht } from './blind-kurs.js';
 import { lernenUebersicht } from './lernen.js';
 import { figurSvg } from './blind-brett.js';
-import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
+import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert, kennzahlen, LINEALE, lage, zone } from './heute-core.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LEITER_LEVELS = 29;
@@ -126,6 +126,24 @@ const balken = ({ titel, wert, anteil, vorl = 0, href, data }) => `<a class="hz-
   <span class="hz-fort-k"><b>${esc(titel)}</b><small>${esc(wert)}</small></span>
   <span class="hz-bar"><i style="width:${Math.max(0, Math.min(100, anteil * 100)).toFixed(1)}%"></i>${vorl ? `<i class="v" style="width:${Math.max(0, Math.min(100, vorl * 100)).toFixed(1)}%"></i>` : ''}</span></a>`;
 
+// ------------------------------------------------------------ Kennzahlen der Runde
+const lineal = (art, name, wert, hinweis) => {
+  const L = LINEALE[art];
+  if (wert == null) return `<div class="hz-m leer"><div class="hz-m-k"><span>${esc(name)}</span><b>–</b></div><div class="hz-skala"><span class="hz-ticks">${L.ticks.map(() => '<i></i>').join('')}</span></div><div class="hz-m-t">${L.ticks.map(t => `<span>${esc(L.fmt(t))}</span>`).join('')}</div></div>`;
+  const pct = lage(art, wert), z = zone(pct);
+  return `<div class="hz-m"><div class="hz-m-k"><span>${esc(name)}${hinweis ? `<small>${esc(hinweis)}</small>` : ''}</span><b class="z${z}">${esc(L.fmt(wert))}</b></div>
+    <div class="hz-skala"><span class="hz-ticks">${L.ticks.map(() => '<i></i>').join('')}</span><i class="hz-mk ${z}" style="left:${pct.toFixed(1)}%"></i></div>
+    <div class="hz-m-t">${L.ticks.map(t => `<span>${esc(L.fmt(t))}</span>`).join('')}</div></div>`;
+};
+function kennzahlenHtml(kz, tagNr) {
+  return `<h2>Diese Runde · Tag ${tagNr || 1} von ${BLOCK}</h2><div class="hz-metriken">
+    ${lineal('elo', 'Wertung', kz.elo, kz.partien ? `${kz.partien} ${kz.partien === 1 ? 'Partie' : 'Partien'}` : '')}
+    ${lineal('acc', 'Genauigkeit', kz.acc)}
+    ${lineal('sieg', 'Siegquote', kz.sieg)}
+    ${lineal('fehl', 'Fehler je Partie', kz.fehl, 'weniger ist besser')}
+    ${lineal('lern', 'Lernen', kz.lern > 0 ? kz.lern : (kz.lern === 0 ? 0 : null))}</div>`;
+}
+
 // ------------------------------------------------------------ Seite
 /** ctx: {p (Plan), games, store, istErledigt(id)}. */
 export function viewHeute(ctx) {
@@ -158,7 +176,7 @@ export function viewHeute(ctx) {
   let h = `<div class="hz-top"><span></span><span class="hz-ritter" aria-hidden="true">${figurSvg('n', 'w')}</span><span class="hz-flamme${s ? '' : ' aus'}" title="Serie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 2.5c.4 3-1.4 4.6-3 6.6-1.3 1.6-2.2 3.2-2.2 5.2a5.2 5.2 0 0 0 10.4 0c0-1.7-.7-3-1.6-4.2-.2 1.1-.8 1.9-1.6 2.2.5-3.6-.6-7.4-2-9.8z"/></svg><b>${s}</b></span></div>`;
   if (p.warning) h += `<div class="card warn"><b>Heute Pause</b><br>${esc(p.warning)}</div>`;
   h += `<section class="hz-kopf"><div class="hz-zahl"><b>${esc(gross.v)}</b><span>${esc(gross.t)}${r.average != null && r.goal > r.average ? ` · noch ${r.goal - r.average} bis ${r.goal}` : ''}</span></div>
-    ${kurven(R)}<div class="hz-achse"><span>${String(tage5[0]).slice(8, 10)}.${String(tage5[0]).slice(5, 7)}.</span><span>Tag ${tagNr || 1} von ${BLOCK}</span></div>${schalter(wert)}${ergebnisse(games)}</section>`;
+    ${kurven(R)}<div class="hz-achse"><span>${String(tage5[0]).slice(8, 10)}.${String(tage5[0]).slice(5, 7)}.</span><span>Tag ${tagNr || 1} von ${BLOCK}</span></div>${schalter(wert)}${ergebnisse(games)}</section>${kennzahlenHtml(kennzahlen(tage5, games, letzte(R.lern) || 0), tagNr)}`;
 
   // --- Aufgaben des Tages
   const auto = [];

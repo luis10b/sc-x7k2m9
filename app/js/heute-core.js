@@ -56,3 +56,39 @@ export function rundeSumme(tage, games, lernProTag) {
  *  Genauigkeit 50 bis 100 %, Lernen 0 bis 100 Punkte je Runde (Ziel), Fehler 0 bis 6 je Partie. */
 export const SKALA = { acc: [50, 100], lern: [0, 100], fehl: [0, 6] };
 export const normiert = (art, v) => { const [lo, hi] = SKALA[art]; return Math.max(0, Math.min(1, (v - lo) / (hi - lo))); };
+
+/** Kennzahlen einer Runde aus den Partien der 5 Tage. elo = Veränderung der Wertung in der häufigsten Zeitklasse der Runde
+ *  (Vergleich mit der letzten Partie vor der Runde, sonst mit der ersten der Runde). Ohne Partien sind alle Partie-Werte null. */
+export function kennzahlen(tage, games, lernSumme) {
+  const set = new Set(tage);
+  const ts = x => x.ts || 0;
+  const g = games.filter(x => set.has(String(x.date || '').slice(0, 10))).sort((a, b) => ts(a) - ts(b));
+  const lern = Math.round(lernSumme || 0);
+  if (!g.length) return { partien: 0, elo: null, acc: null, sieg: null, fehl: null, lern };
+  const accs = g.map(x => x.accuracy).filter(a => a != null);
+  const fehler = g.map(x => (x.counts ? x.counts.Blunder + x.counts.Mistake : null)).filter(a => a != null);
+  const mw = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const rund = (v, k) => (v == null ? null : Math.round(v * k) / k);
+  const zaehl = {}; g.forEach(x => { zaehl[x.time_class] = (zaehl[x.time_class] || 0) + 1; });
+  const kl = Object.keys(zaehl).sort((a, b) => zaehl[b] - zaehl[a])[0];   // häufigste Zeitklasse der Runde
+  const gk = g.filter(x => x.time_class === kl && x.my_rating != null);
+  let elo = null;
+  if (gk.length) {
+    const vor = games.filter(x => x.time_class === kl && x.my_rating != null && ts(x) < ts(gk[0])).sort((a, b) => ts(b) - ts(a))[0];
+    elo = gk[gk.length - 1].my_rating - (vor ? vor.my_rating : gk[0].my_rating);
+  }
+  return { partien: g.length, elo, acc: rund(mw(accs), 10), sieg: Math.round(100 * g.filter(x => x.result === 'Sieg').length / g.length), fehl: rund(mw(fehler), 10), lern };
+}
+
+/** Lineale für die Kennzahlen: von = schlecht (rot), bis = gut (grün); Ticks als Beschriftung der Achse. */
+export const LINEALE = {
+  elo: { von: -50, bis: 50, ticks: [-50, 0, 50], fmt: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)) },
+  acc: { von: 50, bis: 100, ticks: [50, 75, 100], fmt: v => Math.round(v) + ' %' },
+  sieg: { von: 0, bis: 100, ticks: [0, 50, 100], fmt: v => Math.round(v) + ' %' },
+  fehl: { von: 6, bis: 0, ticks: [6, 3, 0], fmt: v => String(v) },
+  lern: { von: 0, bis: 100, ticks: [0, 50, 100], fmt: v => Math.round(v) + ' Pkt.' },
+};
+/** Lage eines Werts auf dem Lineal in Prozent (0 = links, 100 = rechts), gekappt. */
+export const lage = (art, v) => { const { von, bis } = LINEALE[art]; return Math.max(0, Math.min(100, 100 * (v - von) / (bis - von))); };
+/** Farbzone zur Lage: rot, gelb, grün. */
+export const zone = pct => (pct < 34 ? 'r' : pct < 67 ? 'g' : 'v');

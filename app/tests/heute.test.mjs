@@ -1,7 +1,7 @@
 // Tests ohne Browser: node --test tests/heute.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TAGE, BLOCK, isoVon, serie, tageListe, reihen, plusTage, blockTage, runden, rundeSumme, normiert, SKALA } from '../js/heute-core.js';
+import { TAGE, BLOCK, isoVon, serie, tageListe, reihen, plusTage, blockTage, runden, rundeSumme, normiert, SKALA, kennzahlen, LINEALE, lage, zone } from '../js/heute-core.js';
 
 test('Tage: 28 aufeinanderfolgende Tage, der letzte ist heute', () => {
   const t = tageListe();
@@ -49,4 +49,21 @@ test('Gemeinsame Skala: gleiche Anteile am Ziel liegen auf gleicher Höhe, ausse
   assert.equal(normiert('acc', 75), 0.5); assert.equal(normiert('lern', 50), 0.5); assert.equal(normiert('fehl', 3), 0.5);
   assert.equal(normiert('acc', 30), 0); assert.equal(normiert('lern', 400), 1); assert.equal(normiert('fehl', -1), 0);
   assert.ok(Object.values(SKALA).every(([lo, hi]) => hi > lo));
+});
+
+test('Kennzahlen: Wertungsänderung gegen die letzte Partie vor der Runde, Siegquote, Fehler je Partie', () => {
+  const t = blockTage('2026-11-10');
+  const g = (date, ts, r, res, acc, b, m, kl = 'rapid') => ({ date, ts, my_rating: r, result: res, accuracy: acc, counts: { Blunder: b, Mistake: m }, time_class: kl });
+  const spiele = [g('2026-11-08', 1, 1180, 'Sieg', 80, 0, 0), g('2026-11-10', 2, 1170, 'Niederlage', 70, 1, 1), g('2026-11-12', 3, 1192, 'Sieg', 80, 0, 2), g('2026-11-12', 4, 900, 'Sieg', 90, 0, 0, 'blitz')];
+  const k = kennzahlen(t, spiele, 41.6);
+  assert.deepEqual(k, { partien: 3, elo: 12, acc: 80, sieg: 67, fehl: 1.3, lern: 42 });
+  const ohneVorher = kennzahlen(t, spiele.slice(1, 3), 0);
+  assert.equal(ohneVorher.elo, 22);   // ohne frühere Partie: gegen die erste der Runde
+  assert.deepEqual(kennzahlen(t, [], 5), { partien: 0, elo: null, acc: null, sieg: null, fehl: null, lern: 5 });
+});
+test('Lineale: Lage in Prozent und Farbzone, bei Fehlern ist weniger besser', () => {
+  assert.equal(lage('elo', 0), 50); assert.equal(lage('elo', 80), 100); assert.equal(lage('acc', 50), 0);
+  assert.equal(lage('fehl', 0), 100); assert.equal(lage('fehl', 6), 0); assert.equal(lage('fehl', 3), 50);
+  assert.deepEqual([zone(10), zone(50), zone(90)], ['r', 'g', 'v']);
+  assert.ok(Object.values(LINEALE).every(l => l.ticks.length === 3));
 });

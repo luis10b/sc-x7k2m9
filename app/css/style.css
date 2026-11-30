@@ -86,9 +86,8 @@ nav a{font-size:10px}
 .seg button:disabled,.bigbtn:disabled{opacity:.5}
 
 .bl-f{position:relative}
-.bl-f s{position:absolute;text-decoration:none;font-size:11px;font-weight:700;line-height:1;pointer-events:none;color:#c9a45f}
-.bl-f.d s{color:#f8f6e4}
-.bl-f s.r{left:3px;top:3px}.bl-f s.f{right:3px;bottom:2px}
+.bl-f s{position:absolute;left:3px;top:2px;text-decoration:none;font-size:9px;font-weight:700;line-height:1;letter-spacing:.2px;pointer-events:none;color:#b9955a}
+.bl-f.d s{color:#fff;opacity:.9}
 .bl-f.mk{box-shadow:inset 0 0 0 3px var(--warn)}
 .bl-f.gut{background:#e3c88a!important}.bl-f.schlecht{background:#f2b8b2!important}
 
@@ -201,3 +200,17 @@ nav a{font-size:10px}
 .hz-sp small{font-size:12px;color:var(--mute)}
 .hz-ergebnis{display:flex;align-items:center;justify-content:space-between;margin:14px 4px 0;font-size:13px;color:var(--mute)}
 .hz-ergebnis .hz-punkte{margin:0}
+
+/* Kennzahlen: Lineale von Rot über Gelb nach Grün mit Achse */
+.hz-metriken{display:flex;flex-direction:column;gap:22px;margin:4px 0 8px;padding:4px 4px 0}
+.hz-m-k{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.hz-m-k>span{font-size:15px;font-weight:600}.hz-m-k small{margin-left:8px;font-weight:400;font-size:12px;color:var(--mute)}
+.hz-m-k b{font-size:19px;font-weight:700;letter-spacing:-.3px}
+.hz-m-k b.zr{color:#e0615a}.hz-m-k b.zg{color:#e8c24a}.hz-m-k b.zv{color:#6fbf73}
+.hz-skala{position:relative;height:10px;margin:12px 0 0;border-radius:99px;background:linear-gradient(90deg,#e0615a 0%,#e8a33d 28%,#e8c24a 50%,#9cc65b 74%,#6fbf73 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.hz-m.leer .hz-skala{background:var(--card2)}
+.hz-ticks{position:absolute;left:0;right:0;top:100%;height:6px;display:flex;justify-content:space-between;padding:0 1px}
+.hz-ticks i{width:1.5px;height:6px;margin-top:4px;background:#4a4640;border-radius:1px}
+.hz-mk{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#000;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.hz-mk.r{border-color:#e0615a}.hz-mk.g{border-color:#e8c24a}.hz-mk.v{border-color:#6fbf73}
+.hz-m-t{display:flex;justify-content:space-between;margin-top:14px;font-size:11px;color:var(--mute)}
