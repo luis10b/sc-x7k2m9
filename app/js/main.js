@@ -4,6 +4,7 @@ import { analyzeGame } from './analyze.js';
 import * as src from './sources.js';
 import { buildPlan, nextGoal } from './plan.js';
 import { store, DEFAULT_PROFILE } from './store.js';
+import { viewBlind, startBlind } from './blind.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -267,7 +268,7 @@ function viewPuzzles() {
   return h;
 }
 
-const VIEWS = { heute: viewHeute, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, profil: () => viewForm(false) };
+const VIEWS = { heute: viewHeute, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, blind: viewBlind, profil: () => viewForm(false) };
 
 function render(keepScroll) {
   const y = window.scrollY;
@@ -319,6 +320,8 @@ document.addEventListener('change', e => {
   render(true);
 });
 window.addEventListener('hashchange', () => { S.form = null; render(false); });
+
+startBlind(() => render(true));
 
 // ------------------------------------------------------------ Start
 (async () => {
