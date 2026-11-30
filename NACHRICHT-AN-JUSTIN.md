@@ -41,6 +41,11 @@ Danach Tests laufen lassen und bei 390 px prüfen.
   `window.scrollTo(0, 0)` also `nachOben()` aus `js/seite.js` nehmen. In deinen Blind-Dateien ist das schon angepasst.
 - Der erste Reiter heisst «Home», der Startbildschirm bleibt mindestens 3 Sekunden.
 
+## Neu: Spielen in der App
+- Partien → «Spielen»: gegen Bots oder zu zweit an einem Gerät, danach Analyse (nutzt deine
+  `blind-analyse-core.js`). Dateien: `js/spiel*.js`.
+- `js/brett-zug.js`: `steuern()` darf jetzt von mehreren Seiten aufgerufen werden.
+
 ## Achtung: Änderungen an deinem Blind-Teil
 - «Puzzle blind» und «Matt in 2» nehmen jetzt echte Lichess-Puzzles aus `lernen/puzzles.json`. Man spielt die ganze
   Lösung. Der Fortschritt in den Levels bleibt.

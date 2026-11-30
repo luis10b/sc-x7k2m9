@@ -30,7 +30,8 @@ Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
 5. Anzeige in sechs Reitern (auf dem Handy unten, auf dem Laptop links):
    - **Home:** Aufgaben des Tages (direkt anklickbar, die meisten haken sich selbst ab) mit Wochenübersicht, Rating
      (Durchschnitt aller Accounts) und Kennzahlen der letzten 7 Tage, Trainingsstand
-   - **Partien:** umschaltbar zwischen Spielen und Fehlern (mit Link zur Stellung auf Lichess)
+   - **Partien:** «Spielen» (gegen sechs Bots oder zu zweit an einem Gerät, mit Uhr, App-Wertung und Analyse direkt
+     danach), «Verlauf» (analysierte Partien von Chess.com und Lichess) und «Fehler» (mit Link zur Stellung)
    - **Lernen:** Eröffnungen, Verteidigungen, Strategien, Endspiel, Puzzles nach Thema
    - **Blind:** Schach ohne Brett (Kurs mit 64 Schritten, Leiter mit 29 Levels, freie Blindpartie)
    - **Freunde:** per Benutzername hinzufügen, Rangliste mit der Veränderung der letzten 7 Tage, beim Anbieter
@@ -72,6 +73,7 @@ Online (GitHub Pages, Stand von `main`):
 | `js/brett-zug.js`, `js/brett-logik.js` | Bedienung wie bei Chess.com: Ziehen, Premoves, Umwandlung (Logik getestet) |
 | `js/freunde.js`, `js/freunde-daten.js` | Reiter «Freunde»: Anzeige; Laden und Rechnen (getestet) |
 | `js/lichess-puzzle.js` | Puzzles live von Lichess (ohne Netz die gespeicherten) und Endspieltafel |
+| `js/spiel*.js` | Spielen: Regeln, Bots, Uhr und Wertung (`spiel-core.js`, getestet), Oberfläche, Analyse danach |
 | `js/seite.js` | Seitenaufbau: gescrollt wird in `#seite`; Dauer des Startbildschirms |
 | `../web/` | Laptop-Fassung: eigene Seite und `web.css`, der ganze Code kommt aus `app/` |
 | `js/matt.js` | Mattsuche für die Endspiel-Übungen: auch andere richtige Wege zum Matt zählen |
