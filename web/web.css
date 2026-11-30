@@ -1,0 +1,63 @@
+/* Laptop-Fassung: gleiche App und gleiche Farben wie auf dem Handy, nur für breite Bildschirme angeordnet.
+   Unter 900 px Breite gilt nichts davon, dann sieht die Seite aus wie die Handy-App. */
+.marke{display:none}
+
+@media (min-width:900px){
+  html{color-scheme:dark;--seitenleiste:232px}
+
+  /* Leiste links statt unten */
+  body{flex-direction:row}
+  nav{order:-1;width:var(--seitenleiste);flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;border-top:0;border-right:1px solid var(--line);padding:22px 14px;overflow-y:auto}
+  .marke{display:flex;align-items:center;gap:12px;padding:0 8px 22px;font-size:17px;letter-spacing:-.2px}
+  .marke img{width:38px;height:38px;border-radius:11px}
+  nav a{flex:none;max-width:none;flex-direction:row;gap:14px;padding:12px 14px;font-size:15px;line-height:20px}
+  nav a svg{width:23px;height:23px}
+  nav a:hover{color:var(--text);background:var(--card2)}
+  nav a.on,nav a.on:hover{color:var(--accent);background:rgba(201,164,95,.14)}
+  nav a[data-t="profil"]{margin-top:auto}
+
+  /* Inhalt */
+  #seite{padding:30px 0 40px;scrollbar-width:thin;scrollbar-color:#3a3833 transparent}
+  #seite::-webkit-scrollbar{display:block}
+  main,#banner{max-width:1120px;margin:0 auto;padding:0 40px}
+  h1{font-size:34px}
+  body[data-tab="start"] #view,body[data-tab="profil"] #view{max-width:720px}
+  body[data-tab="freunde"] #view:not(:has(.spalten)){max-width:640px}
+  body[data-tab="partien"] .umschalter,body[data-tab="fehler"] .umschalter{max-width:360px}
+
+  /* Zwei Spalten und Gitter */
+  .spalten{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+  .spalten>div>:first-child{margin-top:0}
+  .gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;align-items:start;margin-bottom:12px}
+  .gitter>.card,.gitter>.game{margin:0}
+
+  /* Seiten mit Auswahlkacheln (Lernen) */
+  #view:has(> .ln-kachel){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-content:start}
+  #view:has(> .ln-kachel)>:not(.ln-kachel){grid-column:1/-1}
+
+  /* Seiten mit Brett: Brett links, so hoch wie das Fenster erlaubt, alles Weitere rechts daneben */
+  #view:has(> .card > .bl-brett){display:grid;grid-template-columns:minmax(0,min(calc(100vh - 90px),680px)) minmax(280px,400px);grid-template-rows:repeat(14,max-content) 1fr;justify-content:center;align-content:start;column-gap:32px}
+  #view:has(> .card > .bl-brett)>*{grid-column:2}
+  #view:has(> .card > .bl-brett)>.card:has(> .bl-brett){grid-column:1;grid-row:1/-1;align-self:start;margin:0}
+  .card:has(> .bl-brett) .bl-brett{border-radius:14px}
+  .bl-f s{font-size:11px;left:4px;top:4px}
+
+  /* Blind: Menü in zwei Spalten, Übungen und Analyse neben der Leiste statt darüber */
+  #view:has(> #bl-leiter){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+  #view:has(> #bl-leiter)>:not(.card){grid-column:1/-1}
+  #view:has(> #bl-leiter)>.card{display:flex;flex-direction:column}
+  #view:has(> #bl-leiter)>.card>.bigbtn{margin-top:auto}
+  .bl-schritte{grid-template-columns:repeat(8,1fr)}
+  .bt{left:var(--seitenleiste)!important;padding-left:max(24px,calc((100vw - var(--seitenleiste) - 600px)/2))!important;padding-right:max(24px,calc((100vw - var(--seitenleiste) - 600px)/2))!important;padding-bottom:24px!important}
+  .bt-blatt{left:var(--seitenleiste)}
+  .ba{left:var(--seitenleiste);padding-left:max(24px,calc((100vw - var(--seitenleiste) - 600px)/2));padding-right:max(24px,calc((100vw - var(--seitenleiste) - 600px)/2));padding-bottom:32px}
+
+  /* Maus und Tastatur */
+  .h-ziel,.h-reihe,.h-kachel[href],.ln-kachel,a.game,.fr-person:not(.ich) .fr-zeile,.bigbtn,.go,.chip,.ln-zug,.seg button,.umschalter>*{transition:filter .12s,background-color .12s}
+  .h-kachel[href]:hover,.ln-kachel:hover,a.game:hover,.bigbtn:not(:disabled):hover,.go:hover,.chip:hover,.ln-zug:hover,.seg button:not(:disabled):hover,.umschalter>:not(.on):hover{filter:brightness(1.2)}
+  .h-ziel:hover,.fr-person:not(.ich) .fr-zeile:hover{background:rgba(255,255,255,.04);border-radius:14px}
+  .h-reihe:hover b{color:var(--accent)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #start svg{width:140px;height:140px}
+  #start i{width:150px}
+}

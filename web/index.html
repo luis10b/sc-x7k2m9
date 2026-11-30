@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Laptop-Fassung: dieselbe App (../app/) mit eigenem Aussehen (web.css). Leiste und Startbildschirm wie in app/index.html,
+     tests/web.test.mjs prüft, dass beide gleich bleiben. -->
+<meta name="robots" content="noindex,nofollow">
+<title>Schach-Coach</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Schach">
+<link rel="apple-touch-icon" href="../app/icon-180.png">
+<link rel="icon" href="../app/icon-192.png">
+<style>
+/* Startbildschirm: steht schon da, bevor Stile und Skripte geladen sind. js/main.js blendet ihn aus. */
+html{background:#000}
+#start{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;transition:opacity .3s;animation:start-notfall 0s linear 9s forwards}
+#start svg{width:108px;height:108px;animation:start-rein .5s cubic-bezier(.2,.8,.2,1) both}
+#start i{display:block;width:120px;height:4px;border-radius:99px;background:#262522;overflow:hidden}
+#start i::after{content:"";display:block;width:42%;height:100%;border-radius:inherit;background:#c9a45f;animation:start-lauf 1s ease-in-out infinite}
+#start.weg{opacity:0;pointer-events:none}
+@keyframes start-rein{from{opacity:0;transform:scale(.88)}}
+@keyframes start-lauf{from{transform:translateX(-110%)}to{transform:translateX(250%)}}
+@keyframes start-notfall{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#start svg,#start i::after{animation:none}}
+</style>
+<link rel="stylesheet" href="../app/css/style.css">
+<link rel="stylesheet" href="web.css">
+</head>
+<body>
+<div id="start" role="status" aria-label="Schach-Coach lädt"><svg viewBox="40 40 432 440" aria-hidden="true"><g transform="translate(42.6 43) scale(.82)"><path fill="#c9a45f" d="M274 55 C306 72 322 92 340 106 C384 138 412 190 412 256 C412 312 394 358 377 404 H147 L153 372 C188 350 218 341 256 340 C330 338 380 298 380 236 C380 178 343 137 272 127 L281 149 C324 163 352 196 352 236 C352 283 316 313 254 316 C232 317 212 320 187 329 L198 302 C213 290 231 276 245 253 C226 249 210 253 194 264 C176 278 156 285 138 279 L117 263 Q110 257 111 247 L115 220 Q117 211 124 204 C164 172 192 138 226 116 C238 108 248 104 260 102 C261 86 264 70 273 56Z"/><path fill="#000" d="M198 180 C213 169 231 159 255 151 C248 174 224 187 198 180Z"/><path fill="#000" d="M128 243 C126 225 141 213 160 215 C146 224 142 235 128 243Z"/><path fill="#c9a45f" d="M146 424H380L398 466H128Z"/></g></svg><i></i></div>
+<script>window.startSeit = performance.now();</script>
+<div id="seite">
+<div id="banner"></div>
+<main id="view"></main>
+</div>
+<nav id="nav">
+  <div class="marke"><img src="../app/icon.svg" alt=""><b>Schach-Coach</b></div>
+  <a href="#heute" data-t="heute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4 21.3 10v7.9h-6.5v-4.6a1 1 0 0 0-1-1h-3.6a1 1 0 0 0-1 1v4.6H2.7V10z"/><rect x="2.7" y="19.4" width="18.6" height="2.4" rx=".8"/></svg>Home</a>
+  <a href="#partien" data-t="partien"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 2.6h12A3.4 3.4 0 0 1 21.4 6v12a3.4 3.4 0 0 1-3.4 3.4H6A3.4 3.4 0 0 1 2.6 18V6A3.4 3.4 0 0 1 6 2.6zm-.4 2.2a.8.8 0 0 0-.8.8V12H12V4.8zM12 12v7.2h6.4a.8.8 0 0 0 .8-.8V12z"/></svg>Partien</a>
+  <a href="#lernen" data-t="lernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 4.6C5.6 3.2 8.7 3.6 11.1 5.5v14.9c-2.4-1.5-5.5-1.8-8.7-.6zM21.6 4.6c-3.2-1.4-6.3-1-8.7.9v14.9c2.4-1.5 5.5-1.8 8.7-.6z"/></svg>Lernen</a>
+  <a href="#blind" data-t="blind"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="nm-blind" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><path d="M4.6 20.6 20.6 4.6" stroke="#000" stroke-width="6" stroke-linecap="round"/></mask><path mask="url(#nm-blind)" fill-rule="evenodd" d="M1.4 12C3.6 7.6 7.4 5 12 5s8.4 2.6 10.6 7c-2.2 4.4-6 7-10.6 7S3.6 16.4 1.4 12zm10.6-4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><circle mask="url(#nm-blind)" cx="12" cy="12" r="1.9"/><path d="M4.6 20.6 20.6 4.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Blind</a>
+  <a href="#freunde" data-t="freunde"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.6" cy="7.6" r="4"/><path d="M1.6 20.6c0-4.5 3.1-7.2 7-7.2s7 2.7 7 7.2a.8.8 0 0 1-.8.8H2.4a.8.8 0 0 1-.8-.8z"/><circle cx="17.2" cy="8.4" r="3"/><path d="M15.7 13.5c.5-.1 1-.2 1.5-.2 3 0 5.2 2.2 5.2 5.6a.8.8 0 0 1-.8.8h-4.4c-.2-2.5-1.3-4.6-3-5.9z"/></svg>Freunde</a>
+  <a href="#profil" data-t="profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.4" r="4.8"/><path d="M3.4 20.6c0-4.6 3.9-6.9 8.6-6.9s8.6 2.3 8.6 6.9a.8.8 0 0 1-.8.8H4.2a.8.8 0 0 1-.8-.8z"/></svg>Profil</a>
+</nav>
+<script type="module" src="../app/js/main.js"></script>
+</body>
+</html>
