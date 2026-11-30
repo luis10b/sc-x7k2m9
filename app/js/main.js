@@ -5,6 +5,7 @@ import * as src from './sources.js';
 import { buildPlan, nextGoal } from './plan.js';
 import { store, DEFAULT_PROFILE } from './store.js';
 import { viewBlind, startBlind } from './blind.js';
+import { blindProfilHtml } from './blind-analyse.js';
 import { viewLernen, startLernen } from './lernen.js';
 import { viewFreunde, startFreunde } from './freunde.js';
 import { QUELLEN, schluessel, eigeneKonten, forderungsKonto } from './freunde-daten.js';
@@ -277,7 +278,7 @@ function viewPuzzles() {
   return h;
 }
 
-const VIEWS = { heute: viewHeute, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => viewFreunde(S.profile), profil: () => viewForm(false) + langzeitHtml() };
+const VIEWS = { heute: viewHeute, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => viewFreunde(S.profile), profil: () => viewForm(false) + blindProfilHtml() + langzeitHtml() };
 
 function render(keepScroll) {
   const y = window.scrollY;

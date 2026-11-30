@@ -234,6 +234,48 @@ label small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
 .acc-weg{flex:none;width:50px;height:52px;margin-top:6px;border:0;border-radius:14px;background:var(--card2);color:var(--mute);font-size:22px;cursor:pointer}
 .acc-mehr{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;padding:2px 0 14px;cursor:pointer}
 
+/* Eröffnungen blind */
+.be-karte{width:min(100%,250px);margin:0 auto 12px;perspective:1000px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.be-karte-in{position:relative;transition:transform .5s cubic-bezier(.3,.8,.3,1);transform-style:preserve-3d}
+.be-karte.auf .be-karte-in{transform:rotateY(180deg)}
+.be-karte .v,.be-karte .h{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.be-karte .h{position:absolute;inset:0;transform:rotateY(180deg)}
+.be-karte .bl-brett{border-radius:14px}
+.be-karte small{display:block;margin-top:8px;text-align:center;font-size:12px;color:var(--mute)}
+.be-liste{line-height:2}
+.be-zug{display:inline-block;padding:1px 8px;border-radius:8px;background:var(--card2);font-size:14px}
+.be-zug.on{background:var(--accent);color:var(--accent-d);font-weight:700}
+.be-puffer{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;letter-spacing:1px;margin:6px 0}
+.be-tasten{display:flex;flex-direction:column;gap:6px}
+.be-reihe{display:flex;gap:6px}
+.be-reihe button{flex:1;min-width:0;border:0;border-radius:12px;background:var(--card2);color:var(--text);font:inherit;font-size:17px;font-weight:600;padding:12px 0;cursor:pointer}
+.be-reihe button.ok{flex:2;background:var(--accent);color:var(--accent-d);font-weight:800}
+.be-fuss{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 0}
+@media (prefers-reduced-motion:reduce){.be-karte-in{transition:none}}
+
+/* Analyse der Blindpartie */
+.ba{position:fixed;inset:0;z-index:7;overflow-y:auto;background:#000;padding:calc(14px + env(safe-area-inset-top)) max(16px,calc((100vw - 528px)/2)) calc(104px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.ba[hidden]{display:none}
+.ba-kopf{display:flex;justify-content:space-between;align-items:center}
+.ba-leiste{display:grid;grid-template-columns:52px 52px 1fr 52px 52px;gap:8px;align-items:center;margin:0 0 12px}
+.ba-leiste button{height:48px;border:0;border-radius:14px;background:var(--card2);color:var(--text);font:inherit;font-size:20px;cursor:pointer}
+.ba-aktuell{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.ba-aktuell b{font-size:18px}.ba-aktuell small{font-size:13px;margin-top:2px}
+.ba-klasse{font-weight:700}
+.ba-kurve{display:block;width:100%;height:84px;margin:0 0 6px}
+.ba-seiten{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ba-seite{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:2px}
+.ba-acc{font-size:30px;font-weight:800;letter-spacing:-1px;margin-top:4px}
+.ba-zahlen{display:flex;gap:14px;margin-top:10px}.ba-zahlen span{display:flex;flex-direction:column}.ba-zahlen b{font-size:18px}.ba-zahlen small{font-size:11px;color:var(--mute)}
+.ba-kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ba-kacheln span{background:var(--card);border-radius:16px;padding:12px 8px;text-align:center;display:flex;flex-direction:column}
+.ba-kacheln b{font-size:20px}.ba-kacheln small{font-size:11px;color:var(--mute);margin-top:2px}
+.ba-unscharf{margin-top:8px}
+.ba-liste{padding:8px 12px}
+.ba-zeile{display:grid;grid-template-columns:34px 1fr 1fr;gap:8px;align-items:center;padding:3px 0}
+.ba-zug{display:flex;align-items:center;gap:7px;border:0;background:var(--card2);color:var(--text);font:inherit;font-size:15px;border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left}
+.ba-zug i{width:8px;height:8px;border-radius:50%;flex:none}
+.ba-zug.on{background:var(--accent);color:var(--accent-d);font-weight:700}
 /* Umschalter oben auf einer Seite (Partien: Spiele | Fehler, Freunde: Zeitformat) */
 .umschalter{display:flex;gap:4px;background:var(--card);border-radius:16px;padding:4px;margin:0 0 14px}
 .umschalter>*{flex:1;min-width:0;text-align:center;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:700;text-decoration:none;padding:9px 4px;border-radius:12px;cursor:pointer}

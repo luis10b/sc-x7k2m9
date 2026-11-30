@@ -32,7 +32,7 @@ export function fenKarte(fen) {
 }
 
 /** Brett als Karte. figuren: {feld:{t,c}}; wahl: gewähltes Feld; markiert: {feld: Klasse}; koord: Linien und Reihen am Rand. */
-export function brett({ figuren = null, wahl = null, umdrehen = false, klick = true, markiert = {}, koord = false, attr = 'bl', zug = false } = {}) {
+export function brett({ figuren = null, wahl = null, umdrehen = false, klick = true, markiert = {}, koord = false, attr = 'bl', zug = false, roh = false } = {}) {
   const reihen = umdrehen ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
   const linien = umdrehen ? [...FILES].reverse() : [...FILES];
   let h = `<div class="card"><div class="bl-brett${klick ? '' : ' stumm'}" role="group" aria-label="Brett"${zug ? ' data-zug' : ''}>`;
@@ -42,5 +42,5 @@ export function brett({ figuren = null, wahl = null, umdrehen = false, klick = t
     const rand = koord ? `<s class="q">${sq}</s>` : '';   // Feldname in der Ecke jedes Feldes
     h += `<button type="button" class="bl-f ${dunkel ? 'd' : 'l'}${wahl === sq ? ' sel' : ''}${markiert[sq] ? ' ' + markiert[sq] : ''}" data-${attr}="feld" data-sq="${sq}" aria-label="${sq}${p ? ' ' + (p.c === 'w' ? 'weiss ' : 'schwarz ') + FIG_NAME[p.t] : ''}"${klick ? '' : ' disabled'}>${rand}${p ? figurSvg(p.t, p.c) : ''}</button>`;
   }
-  return h + '</div></div>';
+  return roh ? h.replace('<div class="card">', '') + '</div>' : h + '</div></div>';   // roh: nur das Brett, ohne Karte darum
 }

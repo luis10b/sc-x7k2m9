@@ -31,3 +31,24 @@
 .bp-q.vor::before, .bp-q.schach::before { color: var(--figur-dunkel); }
 .bp-brett { touch-action: none; -webkit-user-select: none; user-select: none; }
 .bp-mitte.wartet.premove .bp-brettfeld { opacity: 1; pointer-events: auto; }
+
+/* Brett als Karte in der Blindpartie: leeres Brett, Antippen dreht die Stellung nach oben (wie Quizlet-Karten) */
+.bp-karte { container-type: inline-size; width: 100%; margin: 0; perspective: 1000px; cursor: pointer; -webkit-tap-highlight-color: transparent; flex: none; }
+.bp-karte[hidden] { display: none; }
+.bp-karte-in { position: relative; transition: transform .5s cubic-bezier(.3, .8, .3, 1); transform-style: preserve-3d; }
+.bp-karte.auf .bp-karte-in { transform: rotateY(180deg); }
+.bp-karte-v, .bp-karte-h { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.bp-karte-h { position: absolute; inset: 0; transform: rotateY(180deg); }
+.bp-karte .bp-brett { width: 100cqw; border-radius: 14px; }
+.bp-karte-hinw { display: block; margin: 6px 0 0; text-align: center; font-size: 11px; line-height: 1.25; color: #a8a6a0; }
+.bp-karte.nein .bp-karte-in { animation: bp-nein .35s; }
+@keyframes bp-nein { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .bp-karte-in { transition: none; } }
+
+/* Mit Karte: Ansage und Zugliste links, Karte rechts, Eingabe und Fuss über die ganze Breite */
+.bp-spiel:has(.bp-karte:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) 44%; grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 10px; align-content: start; }
+.bp-spiel:has(.bp-karte:not([hidden])) > .bp-ansage { grid-column: 1; grid-row: 1; }
+.bp-spiel:has(.bp-karte:not([hidden])) > .bp-liste { grid-column: 1; grid-row: 2; }
+.bp-spiel:has(.bp-karte:not([hidden])) > .bp-karte { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+.bp-spiel:has(.bp-karte:not([hidden])) > .bp-mitte { grid-column: 1 / -1; grid-row: 3; }
+.bp-spiel:has(.bp-karte:not([hidden])) > .bp-fuss { grid-column: 1 / -1; grid-row: 4; }

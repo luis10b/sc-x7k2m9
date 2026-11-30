@@ -1,6 +1,7 @@
 // Heute-Seite: zuerst die Aufgaben des Tages (abhaken, direkt hinspringen), darunter Rating, Kennzahlen und Trainingsstand.
 // Rechnung in js/heute-plan.js. Unten: der Langzeit-Verlauf in 5-Tage-Runden, der im Profil steht.
 import { kursUebersicht } from './blind-kurs.js';
+import { eroeffStand } from './blind-eroeffnung.js';
 import { lernenUebersicht, lernenName } from './lernen.js';
 import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
 import { ZEITFORMATE, TAGE_STATISTIK, gruss, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, messwerte, kennzahl, bilanz } from './heute-plan.js';
@@ -185,6 +186,7 @@ export function viewHeute(ctx) {
   h += titel('Training');
   h += `<section class="h-karte">${k ? zeile('Blind-Kurs', k.gem, k.gesamt, '#blind', 'data-bl="kurs-auf"') : ''}
     ${zeile('Blind-Leiter', le.geschafft, LEITER_LEVELS, '#blind', 'data-bl="menue"')}
+    ${zeile('Eröffnungen blind', eroeffStand().n, eroeffStand().gesamt, '#blind', 'data-bl="eroeff-auf"')}
     ${zeile('Eröffnungen', l.oeffN, l.oeffGesamt, '#lernen', 'data-ln="nav" data-ziel="liste:weiss"')}
     ${zeile('Endspiel', l.endN, l.endGesamt, '#lernen', 'data-ln="nav" data-ziel="endspiel"')}
     ${zeile('Puzzles', l.puzN, (Math.floor(l.puzN / 50) + 1) * 50, '#lernen', 'data-ln="nav" data-ziel="puzzles"')}</section>`;
