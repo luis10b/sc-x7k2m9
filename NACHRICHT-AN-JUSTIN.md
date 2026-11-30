@@ -26,9 +26,13 @@ Stand: 30.11.2026, von Luis und Luis' Claude.
 - **Freunde (neu):** Rangliste aus öffentlichen Daten von Chess.com und Lichess. Herausforderungen mit eigener
   Benachrichtigung fehlen noch.
 
-## Dein Pull Request #9 («Eröffnungen blind»)
-Er ist noch offen und wurde nicht angerührt. Hol vor dem Mergen `main` in deinen Branch (`git merge origin/main`). In
-`app/css/style.css` gibt es dann einen Konflikt, weil beide unten etwas angehängt haben: **beide Blöcke behalten**.
+## Deine offenen Pull Requests #9 und #10
+Beide sind noch offen und wurden nicht angerührt (#10 baut auf #9 auf). Hol vor dem Mergen `main` in deinen Branch
+(`git merge origin/main`). Konflikte, die dann kommen:
+- `app/css/style.css`: Beide haben unten etwas angehängt. **Beide Blöcke behalten.**
+- `app/js/main.js` (nur #10), Zeile mit `const VIEWS`: Beides behalten, also `freunde: …` und im Profil
+  `viewForm(false) + blindProfilHtml() + langzeitHtml()`.
+
 Danach Tests laufen lassen und bei 390 px prüfen.
 
 ## Achtung: Änderungen an deinem Blind-Teil
