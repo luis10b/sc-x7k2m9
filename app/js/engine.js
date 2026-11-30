@@ -56,6 +56,34 @@ export class Engine {
     return this.chain;
   }
 
+  /** Die besten Züge einer Stellung für die Bots: {best, zuege: [{zug, cp}]}, cp aus Sicht der Seite am Zug.
+   *  elo (ab 1320) lässt Stockfish absichtlich auf dieser Stärke spielen. Für Bots eine eigene Engine verwenden. */
+  kandidaten(fen, { tiefe = 6, anzahl = 1, elo = null } = {}) {
+    const run = async () => {
+      await this.ready;
+      this._send('setoption name MultiPV value ' + anzahl);
+      this._send('setoption name UCI_LimitStrength value ' + (elo ? 'true' : 'false'));
+      if (elo) this._send('setoption name UCI_Elo value ' + Math.max(1320, Math.round(elo)));
+      return new Promise(resolve => {
+        const zuege = {};
+        this.listener = line => {
+          if (line.startsWith('info') && !line.includes('lowerbound') && !line.includes('upperbound')) {
+            const s = line.match(/ score (cp|mate) (-?\d+)/), zug = line.match(/ pv (\S+)/), nr = line.match(/ multipv (\d+)/);
+            if (s && zug) zuege[nr ? nr[1] : 1] = { zug: zug[1], cp: s[1] === 'cp' ? Number(s[2]) : Math.sign(Number(s[2])) * (MATE - Math.abs(Number(s[2]))) };
+          } else if (line.startsWith('bestmove')) {
+            this.listener = null;
+            const best = line.split(' ')[1];
+            resolve({ best: !best || best === '(none)' ? null : best, zuege: Object.values(zuege) });
+          }
+        };
+        this._send('position fen ' + fen);
+        this._send('go depth ' + tiefe);
+      });
+    };
+    this.chain = this.chain.then(run, run);
+    return this.chain;
+  }
+
   stop() { this._send('stop'); }
   terminate() { this.worker.terminate(); }
 }
