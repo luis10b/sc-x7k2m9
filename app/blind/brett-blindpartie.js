@@ -442,7 +442,9 @@ const BrettBlindpartie = (() => {
   let P = null;                       // {d: st.laufend, c: Chess, letzter: {m, wer, text}, ende, frage, rueck}
   let eng = null, gen = 0, denkt = false, engFehler = '';
   let puffer = '', hinweis = '', hinweisT = 0, wahl = null, umw = null, aufgebenBis = 0, aufgebenT = 0, rueckT = 0, frageT = 0;
-  let spickt = false, sitzung = [], vorgabe = null, endBrett = 'schluss';
+  let spickt = false, sitzung = [], vorgabe = null, endBrett = 'schluss', letzteRec = null;
+  /* Protokoll und Analyse der App (js/blind-analyse.js): fehlt sie, läuft die Partie wie vorher */
+  const protokoll = (e) => { try { return window.BlindAnalyse && window.BlindAnalyse.beiEnde ? window.BlindAnalyse.beiEnde(e) : null; } catch (err) { return null; } };
 
   const $ = (s) => el.querySelector(s);
   const ruhig = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -555,6 +557,7 @@ const BrettBlindpartie = (() => {
     let b;
     if (z('[data-bp-zu]')) { zu(); return; }
     if (ansicht === 'spiel' && z('[data-bp-karte]')) { karteDrehen(); return; }
+    if (z('[data-bp-analyse]')) { if (window.BlindAnalyse && letzteRec) window.BlindAnalyse.zeige(letzteRec); return; }
     if (z('[data-bp-ton]')) { st.einst.vorlesen = !st.einst.vorlesen; sichern(); tonMalen(); if (st.einst.vorlesen) { spracheWecken(); if (P && P.letzter) sprich(P.letzter.text); } else stumm(); return; }
     if (ansicht === 'start') {
       if ((b = z('[data-bp-elo]'))) { st.einst.elo = eloStufe(st.einst.elo + Number(b.dataset.bpElo) * ELO_SCHRITT); sichern(); startMalen(); return; }
@@ -623,7 +626,7 @@ const BrettBlindpartie = (() => {
     const l = st.laufend;
     if (!l) return;
     if (l.sans.length) {
-      st.partien.push(partieEintrag(l, { ergebnis: 'abgebrochen', erg: '*', grund: 'abgebrochen' }));
+      { const ab = partieEintrag(l, { ergebnis: 'abgebrochen', erg: '*', grund: 'abgebrochen' }); st.partien.push(ab); protokoll({ ...ab, fehlerAlle: (l.fehler || []).slice() }); }
       st.partien = st.partien.slice(-MAX_PARTIEN);
     }
     st.laufend = null;
@@ -819,6 +822,7 @@ const BrettBlindpartie = (() => {
     st.laufend = null;
     sichern();
     sitzung.push({ ...eintrag, sans: d.sans.slice() });
+    letzteRec = protokoll({ ...eintrag, fehlerAlle: d.fehler.slice() });
     gen++; denkt = false; puffer = ''; wahl = null; umw = null; spickt = false;
     clearTimeout(rueckT); clearTimeout(frageT);
     P.ende = eintrag; P.rueck = null; P.frage = null;
@@ -1295,6 +1299,7 @@ const BrettBlindpartie = (() => {
       <div class="bp-mitte bp-endbrett"><div class="bp-brettfeld"><div class="bp-brett offen" aria-label="Stellung">${brett}</div></div></div>
       <div class="bp-liste" data-bp-endliste></div>
       <div class="bp-ende-knoepfe">
+        ${letzteRec ? '<button type="button" class="bt-sek" data-bp-analyse>Analyse</button>' : ''}
         <button type="button" class="bt-sek" data-bp-fertig>Fertig</button>
         <button type="button" class="bt-start" data-bp-nochmal>${vorgabe ? 'Nochmal' : 'Neue Partie'} <kbd>⏎</kbd></button>
       </div>`;

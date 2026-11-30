@@ -2,6 +2,7 @@
 // Kurs: js/blind-kurs.js. Leiter und Blindpartie: Cockpit-Module in blind/, geladen über js/blind-legacy.js.
 import { ladeBlindModule } from './blind-legacy.js';
 import { startKurs, kursHtml, kursKlick, kursStand } from './blind-kurs.js';
+import { startAnalyse } from './blind-analyse.js';
 import { startEroeff, eroeffHtml, eroeffKlick, eroeffZurueck, eroeffStand } from './blind-eroeffnung.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -9,7 +10,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<':
 let neuZeichnen = () => {};
 let schirm = 'menue';                              // 'menue' | 'kurs' | 'eroeff'
 
-export function startBlind(rerender) { neuZeichnen = rerender; startKurs(rerender); startEroeff(rerender); }
+export function startBlind(rerender) { neuZeichnen = rerender; startKurs(rerender); startEroeff(rerender); startAnalyse(rerender); }
 
 function menue() {
   return `<h1>Blind</h1><p class="sub">Schach ohne Brett: erst Felder, dann Stellungen, dann eine ganze Partie.</p>

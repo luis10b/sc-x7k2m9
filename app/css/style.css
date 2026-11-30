@@ -249,3 +249,27 @@ nav a{font-size:10px}
 .be-reihe button.ok{flex:2;background:var(--accent);color:var(--accent-d);font-weight:800}
 .be-fuss{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 0}
 @media (prefers-reduced-motion:reduce){.be-karte-in{transition:none}}
+
+/* Analyse der Blindpartie */
+.ba{position:fixed;inset:0;z-index:7;overflow-y:auto;background:#000;padding:calc(14px + env(safe-area-inset-top)) max(16px,calc((100vw - 528px)/2)) calc(104px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.ba[hidden]{display:none}
+.ba-kopf{display:flex;justify-content:space-between;align-items:center}
+.ba-leiste{display:grid;grid-template-columns:52px 52px 1fr 52px 52px;gap:8px;align-items:center;margin:0 0 12px}
+.ba-leiste button{height:48px;border:0;border-radius:14px;background:var(--card2);color:var(--text);font:inherit;font-size:20px;cursor:pointer}
+.ba-aktuell{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.ba-aktuell b{font-size:18px}.ba-aktuell small{font-size:13px;margin-top:2px}
+.ba-klasse{font-weight:700}
+.ba-kurve{display:block;width:100%;height:84px;margin:0 0 6px}
+.ba-seiten{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ba-seite{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:2px}
+.ba-acc{font-size:30px;font-weight:800;letter-spacing:-1px;margin-top:4px}
+.ba-zahlen{display:flex;gap:14px;margin-top:10px}.ba-zahlen span{display:flex;flex-direction:column}.ba-zahlen b{font-size:18px}.ba-zahlen small{font-size:11px;color:var(--mute)}
+.ba-kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ba-kacheln span{background:var(--card);border-radius:16px;padding:12px 8px;text-align:center;display:flex;flex-direction:column}
+.ba-kacheln b{font-size:20px}.ba-kacheln small{font-size:11px;color:var(--mute);margin-top:2px}
+.ba-unscharf{margin-top:8px}
+.ba-liste{padding:8px 12px}
+.ba-zeile{display:grid;grid-template-columns:34px 1fr 1fr;gap:8px;align-items:center;padding:3px 0}
+.ba-zug{display:flex;align-items:center;gap:7px;border:0;background:var(--card2);color:var(--text);font:inherit;font-size:15px;border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left}
+.ba-zug i{width:8px;height:8px;border-radius:50%;flex:none}
+.ba-zug.on{background:var(--accent);color:var(--accent-d);font-weight:700}
