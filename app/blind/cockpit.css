@@ -8,8 +8,8 @@
    ============================================================ */
 .bt {
   --bt-tinte: #f1f1ee; --bt-tinte2: #a8a6a0; --bt-tinte3: #6f726b;
-  --bt-orange: #81b64c; --bt-omitte: #6fa23f; --bt-otief: #81b64c; --bt-ohell: #223019;
-  --bt-gut: #81b64c; --bt-schlecht: #e0615a;
+  --bt-orange: #c9a45f; --bt-omitte: #b08d4a; --bt-otief: #c9a45f; --bt-ohell: #2b2318;
+  --bt-gut: #c9a45f; --bt-schlecht: #e0615a;
   --bt-karte: linear-gradient(180deg, #262522 0, #161512 100%);
   --bt-schatten: inset 0 1px 0 rgba(39, 42, 37, .9), 0 0 0 1px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04), 0 14px 34px -18px rgba(0, 0, 0, .16);
   --bt-pille: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .06);
@@ -88,7 +88,7 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 .bt-f[data-farbe="schwarz"] { background: #2e2c29; }
 .bt-f:active { transform: scale(.92); }
 .bt-f.offen { background: #262522; box-shadow: inset 0 0 0 1.5px rgba(232, 145, 111, .55); }
-.bt-f.aktuell { border-radius: 7px; background: linear-gradient(to top, #3a4d2a var(--fuell, 0%), #262522 var(--fuell, 0%));
+.bt-f.aktuell { border-radius: 7px; background: linear-gradient(to top, #4a3b22 var(--fuell, 0%), #262522 var(--fuell, 0%));
   box-shadow: inset 0 0 0 2px var(--bt-orange), 0 4px 12px -6px var(--bt-orange); }
 .bt-f.aktuell .bt-mf { width: 30%; aspect-ratio: 1; border-radius: 50%; background: var(--bt-orange); }
 .bt-f.gemeistert { background: var(--bt-orange); }
@@ -113,8 +113,8 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 
 /* Hauptknopf: dunkleres Orange, damit Weiss lesbar bleibt (≥ 4,6 : 1) */
 .bt-start { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 0 20px; border: 0; border-radius: 28px; cursor: pointer;
-  font-size: 17px !important; font-weight: 600; color: #f1f1ee !important; background: linear-gradient(180deg, #6fa23f 0, #9ccb68 100%);
-  box-shadow: inset 0 1px 0 rgba(39, 42, 37, .2), 0 10px 22px -12px #9ccb68; transition: transform .14s ease, opacity .2s ease; }
+  font-size: 17px !important; font-weight: 600; color: #f1f1ee !important; background: linear-gradient(180deg, #b08d4a 0, #e3c88a 100%);
+  box-shadow: inset 0 1px 0 rgba(39, 42, 37, .2), 0 10px 22px -12px #e3c88a; transition: transform .14s ease, opacity .2s ease; }
 .bt-start svg { width: 16px; height: 16px; flex: none; fill: currentColor; }
 .bt-start kbd { color: rgba(39, 42, 37, .85); box-shadow: inset 0 0 0 1px rgba(39, 42, 37, .5); }
 .bt-start:active { transform: scale(.98); }
@@ -176,7 +176,7 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 .bt-mk-feld { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 18px; font-weight: 700; flex: none;
   color: var(--bt-tinte2); background: #2e2c29; }
 .bt-mk-feld.offen, .bt-mk-feld.aktuell { color: var(--bt-otief); background: var(--bt-ohell); box-shadow: inset 0 0 0 1.5px var(--bt-orange); }
-.bt-mk-feld.vorlaeufig { color: var(--bt-otief); background: linear-gradient(to top, #3a4d2a 50%, var(--bt-ohell) 50%); box-shadow: inset 0 0 0 1.5px var(--bt-orange); }
+.bt-mk-feld.vorlaeufig { color: var(--bt-otief); background: linear-gradient(to top, #4a3b22 50%, var(--bt-ohell) 50%); box-shadow: inset 0 0 0 1.5px var(--bt-orange); }
 .bt-mk-feld.gemeistert { color: #f1f1ee; background: var(--bt-otief); }
 .bt-bl-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bt-bl-name small { font-size: 13px; font-weight: 500; color: var(--bt-tinte2); }
@@ -250,7 +250,7 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 .bt-oben.rechts { box-shadow: var(--bt-schatten), inset 0 0 0 2px rgba(0, 0, 0, .14); }
 /* falsch: rot gerahmt, die richtige Seite zeigt sich grün */
 .bt-oben.nein { box-shadow: var(--bt-schatten), inset 0 0 0 2.5px var(--bt-schlecht); animation: bt-wackel .32s ease; }
-.bt-oben.soll-links .bt-links, .bt-oben.soll-rechts .bt-rechts { opacity: 1; background: #223019; color: var(--bt-gut); box-shadow: inset 0 0 0 1.5px var(--bt-gut); }
+.bt-oben.soll-links .bt-links, .bt-oben.soll-rechts .bt-rechts { opacity: 1; background: #2b2318; color: var(--bt-gut); box-shadow: inset 0 0 0 1.5px var(--bt-gut); }
 @keyframes bt-wackel { 25% { transform: translateX(-6px); } 60% { transform: translateX(5px); } }
 .bt-punkt { width: 12px; height: 12px; border-radius: 50%; flex: none; }
 .bt-punkt.schwarz { background: var(--bt-dunkel); }
@@ -279,7 +279,7 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 .bt-ziffern.c5 { grid-template-columns: repeat(5, 1fr); }
 .bt-ziffern button { min-height: 54px; border-radius: 20px; font-size: 22px !important; font-weight: 600; font-variant-numeric: tabular-nums; }
 .bt-zahlanzeige { min-width: 2.2ch; padding: 4px 14px; border-radius: 16px; background: rgba(118, 118, 128, .08); font-size: 40px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.bt-zahlanzeige.ok { color: var(--bt-gut); background: #223019; } .bt-zahlanzeige.nein { color: var(--bt-schlecht); background: #4d2422; }
+.bt-zahlanzeige.ok { color: var(--bt-gut); background: #2b2318; } .bt-zahlanzeige.nein { color: var(--bt-schlecht); background: #4d2422; }
 .bt-zeile2 { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
 .bt-zeile2 .bt-sek { min-height: 52px; min-width: 64px; border-radius: 26px; font-size: 20px !important; }
 .bt-zeile2 .bt-start { min-height: 52px; }
@@ -305,7 +305,7 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 .bt-fg .bt-uc { font-size: 28px; }
 .bt-leer { min-height: 48px; border-radius: 24px; font-size: 16px !important; font-weight: 600; }
 /* Rückmeldung (richtig/falsch/Lösung) auf Knöpfen */
-.bt-knoepfe .ok, .bt-wahl .ok, .bt-ziffern .ok, .bt-figuren .ok { background: #223019 !important; color: var(--bt-gut) !important; box-shadow: inset 0 0 0 2px var(--bt-gut) !important; }
+.bt-knoepfe .ok, .bt-wahl .ok, .bt-ziffern .ok, .bt-figuren .ok { background: #2b2318 !important; color: var(--bt-gut) !important; box-shadow: inset 0 0 0 2px var(--bt-gut) !important; }
 .bt-knoepfe .nein, .bt-wahl .nein, .bt-ziffern .nein, .bt-figuren .nein { background: #4d2422 !important; color: var(--bt-schlecht) !important; box-shadow: inset 0 0 0 2px var(--bt-schlecht) !important; }
 .bt-knoepfe .ok .bt-punkt, .bt-knoepfe .nein .bt-punkt { box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .25); }
 .bt-knoepfe .soll, .bt-wahl .soll, .bt-ziffern .soll, .bt-figuren .soll { box-shadow: inset 0 0 0 2.5px var(--bt-gut), var(--bt-pille) !important; }
@@ -508,7 +508,7 @@ button.bt-q:active { filter: brightness(.94); }
   padding: 8px 15px; border-radius: 999px; background: #4d2422; color: var(--bt-schlecht); font-size: 15px; font-weight: 600; line-height: 1.3; text-align: center;
   pointer-events: none; opacity: 0; transform: translate(-50%, -6px); transition: opacity .18s ease, transform .18s ease; }
 .bu-pille.an { opacity: 1; transform: translate(-50%, 0); }
-.bu-pille.gut { background: #223019; color: var(--bt-gut); }
+.bu-pille.gut { background: #2b2318; color: var(--bt-gut); }
 
 /* Brettgrösse: Breite, aber nie höher als der Platz unter Aufgabe und Eingabe (--bu-rest = alles ausser dem Brett) */
 .bu-lauf { --bu-rest: 330px; --bu-bw: min(100%, 520px, calc(100dvh - var(--bu-rest) - var(--jsat, env(safe-area-inset-top, 0px))));
@@ -554,7 +554,7 @@ button.bt-q:active { filter: brightness(.94); }
 .bu-q.sel { background-image: linear-gradient(rgba(232, 145, 111, .55), rgba(232, 145, 111, .55)); box-shadow: inset 0 0 0 3px var(--bt-otief); }
 .bu-q.an { box-shadow: inset 0 0 0 3px rgba(29, 29, 31, .55); }
 .bu-q.weg::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: var(--bt-otief); }
-.bu-q.zeig { z-index: 1; background-color: #8FD3A8 !important; background-image: none; box-shadow: inset 0 0 0 3px var(--bt-gut); }
+.bu-q.zeig { z-index: 1; background-color: #e3c88a !important; background-image: none; box-shadow: inset 0 0 0 3px var(--bt-gut); }
 .bu-q.nein { z-index: 1; box-shadow: inset 0 0 0 3px var(--bt-schlecht); background-image: linear-gradient(rgba(194, 62, 51, .25), rgba(194, 62, 51, .25)); }
 @media (hover: hover) and (pointer: fine) { .bu-q:hover { filter: brightness(1.06); } }
 
@@ -773,7 +773,7 @@ button.bt-q:active { filter: brightness(.94); }
 .bp-tr.f .bp-t { background: #262522; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
 .bp-tr.u { grid-template-columns: 1fr 1.2fr .9fr 1.6fr; grid-auto-flow: row; }
 .bp-t.r { font-size: 15px !important; }
-.bp-t.los { background: linear-gradient(180deg, #6fa23f 0, #9ccb68 100%); color: #f1f1ee; font-size: 16px !important; }
+.bp-t.los { background: linear-gradient(180deg, #b08d4a 0, #e3c88a 100%); color: #f1f1ee; font-size: 16px !important; }
 
 /* Kontrollfrage über der Eingabe */
 .bp-frage { position: absolute; inset: 0; z-index: 5; display: flex; background: transparent; }
@@ -787,7 +787,7 @@ button.bt-q:active { filter: brightness(.94); }
 .bp-frage-karte.falsch .bp-frage-erg { color: var(--bt-schlecht); }
 .bp-frage-brett { position: relative; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
 .bp-frage-brett .bp-brett { width: min(100cqw, 100cqh); }
-.bp-q.gut { z-index: 1; background-color: #8FD3A8 !important; box-shadow: inset 0 0 0 3px var(--bt-gut); }
+.bp-q.gut { z-index: 1; background-color: #e3c88a !important; box-shadow: inset 0 0 0 3px var(--bt-gut); }
 .bp-q.schlecht { z-index: 1; background-color: #F2B8B2 !important; box-shadow: inset 0 0 0 3px var(--bt-schlecht); }
 .bp-antw { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 .bp-antw > small { margin: 2px 0 -2px 2px; font-size: 12px; font-weight: 600; color: var(--bt-tinte2); }
@@ -802,7 +802,7 @@ button.bt-q:active { filter: brightness(.94); }
 .bp-a i.w { background: #262522; box-shadow: inset 0 0 0 1.5px #f1f1ee; }
 .bp-a i.b { background: #f1f1ee; }
 .bp-a:active { transform: scale(.95); }
-.bp-a.gut { background: #223019; color: var(--bt-gut); box-shadow: inset 0 0 0 2px var(--bt-gut); }
+.bp-a.gut { background: #2b2318; color: var(--bt-gut); box-shadow: inset 0 0 0 2px var(--bt-gut); }
 .bp-a.schlecht { background: #4d2422; color: var(--bt-schlecht); box-shadow: inset 0 0 0 2px var(--bt-schlecht); }
 
 /* Start-Blatt: Konflikt mit laufender Partie */
