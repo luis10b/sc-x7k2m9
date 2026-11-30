@@ -30,10 +30,12 @@ Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
 5. Anzeige in sechs Reitern:
    - **Heute:** Aufgaben des Tages (direkt anklickbar, die meisten haken sich selbst ab) mit Wochenübersicht, Rating
      (Durchschnitt aller Accounts) und Kennzahlen der letzten 7 Tage, Trainingsstand
-   - **Partien** und **Fehler** (mit Link zur Stellung auf Lichess)
+   - **Partien:** umschaltbar zwischen Spielen und Fehlern (mit Link zur Stellung auf Lichess)
    - **Lernen:** Eröffnungen, Verteidigungen, Strategien, Endspiel, Puzzles nach Thema
    - **Blind:** Schach ohne Brett (Kurs mit 64 Schritten, Leiter mit 29 Levels, freie Blindpartie)
-   - **Profil:** Gesamt-Statistik, Einstellungen und Langzeit-Verlauf
+   - **Freunde:** per Benutzername hinzufügen, Rangliste mit der Veränderung der letzten 7 Tage, beim Anbieter
+     herausfordern (nur öffentliche Daten, die Liste bleibt auf dem Gerät)
+   - **Profil:** eigener Name, Gesamt-Statistik, Einstellungen und Langzeit-Verlauf
 
 Alle Daten (Profil, Partien, Analyse, Token) liegen nur im `localStorage` des Geräts.
 
@@ -64,6 +66,7 @@ Online (GitHub Pages, Stand von `main`): <https://luis10b.github.io/sc-x7k2m9/ap
 | `js/blind*.js`, `blind/` | Reiter «Blind» (Schach ohne Brett); «Puzzle blind» und «Matt in 2» nutzen `lernen/puzzles.json` |
 | `js/blind-brett.js` | Brett und Figuren für alle Übungen |
 | `js/brett-zug.js`, `js/brett-logik.js` | Bedienung wie bei Chess.com: Ziehen, Premoves, Umwandlung (Logik getestet) |
+| `js/freunde.js`, `js/freunde-daten.js` | Reiter «Freunde»: Anzeige; Laden und Rechnen (getestet) |
 | `js/lichess-puzzle.js` | Puzzles live von Lichess (ohne Netz die gespeicherten) und Endspieltafel |
 | `js/matt.js` | Mattsuche für die Endspiel-Übungen: auch andere richtige Wege zum Matt zählen |
 | `icon.svg`, `icon-*.png` | App-Icon (Vorlage als SVG, PNGs in 180, 192 und 512 px) |
