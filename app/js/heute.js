@@ -3,7 +3,7 @@
 import { kursUebersicht } from './blind-kurs.js';
 import { lernenUebersicht, lernenName } from './lernen.js';
 import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
-import { ZEITFORMATE, TAGE_STATISTIK, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, messwerte, kennzahl, bilanz } from './heute-plan.js';
+import { ZEITFORMATE, TAGE_STATISTIK, gruss, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, messwerte, kennzahl, bilanz } from './heute-plan.js';
 import { nextGoal } from './plan.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -144,7 +144,7 @@ export function viewHeute(ctx) {
   const aktiv = [...(k ? k.tage : []), ...l.tage, ...le.tage, ...allGames.map(g => String(g.date || '').slice(0, 10)), ...Object.keys(log).filter(t => log[t].n > 0)].filter(Boolean);
   const s = serie(aktiv);
   const datum = now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
-  let h = `<header class="h-kopf"><img src="icon.svg" alt=""><div><b>Heute</b><span>${esc(datum)}</span></div>
+  let h = `<header class="h-kopf"><img src="icon.svg" alt=""><div><b>${esc(gruss(profile))}</b><span>${esc(datum)}</span></div>
     <span class="h-serie${s ? '' : ' aus'}" title="Tage in Folge">${FLAMME}${s}</span></header>`;
 
   // Woche und Aufgaben
