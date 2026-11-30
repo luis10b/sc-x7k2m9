@@ -1,0 +1,288 @@
+// Lernen-Reiter: Eröffnungen, Verteidigungen, Mittelspiel-Strategien, Endspiel und Puzzles. Alles lokal, ohne Server.
+// Inhalte: js/lernen-daten.js und lernen/*.json. Logik: js/lernen-core.js. Speicher: localStorage «sc.lernen».
+import { brett, fenKarte, figurSvg } from './blind-brett.js';
+import { GRUPPEN, OEFFNUNGEN, STRATEGIEN, ENDSPIEL } from './lernen-daten.js';
+import { linie, stellungNach, zugNr, neuerTrainer, gegnerZug, spielerZug, spielerDran, tipp, loesungSan, ziele, START_FEN } from './lernen-core.js';
+
+const KEY = 'sc.lernen';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const lese = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+const sichere = () => { try { localStorage.setItem(KEY, JSON.stringify(sp)); } catch (e) { /* bleibt in dieser Sitzung */ } };
+let sp = lese();                                    // {oeff:{id:{mal,best}}, puz:{gruppe:{ids:[]}}, end:{id:mal}}
+sp.oeff = sp.oeff || {}; sp.puz = sp.puz || {}; sp.end = sp.end || {};
+
+let neu = () => {};
+let daten = { puz: null, end: null, fehler: '' };
+let A = { schirm: 'hub' };                          // aktueller Bildschirm: {schirm, ...Parameter}
+let T = null;                                       // laufender Trainer
+let timer = null;
+
+export function startLernen(rerender) { neu = rerender; }
+
+function ladeDaten() {
+  if (daten.puz || daten.fehler) return;
+  const holen = f => fetch(new URL('../lernen/' + f, import.meta.url)).then(r => { if (!r.ok) throw new Error(f + ' fehlt'); return r.json(); });
+  Promise.all([holen('puzzles.json'), holen('endspiel.json')])
+    .then(([p, e]) => { daten.puz = p; daten.end = e.stellungen; neu(); })
+    .catch(e => { daten.fehler = e.message; neu(); });
+}
+
+// ------------------------------------------------------------ Bausteine
+const chip = (ziel, text) => `<a class="chip" href="#lernen" data-ln="nav" data-ziel="${esc(ziel)}">${esc(text)}</a>`;
+const kachel = (ziel, titel, unter, rechts) => `<button type="button" class="ln-kachel" data-ln="nav" data-ziel="${esc(ziel)}"><span class="m"><b>${esc(titel)}</b><span class="mute small">${esc(unter || '')}</span></span><span class="mute small">${esc(rechts || '')}</span><span class="mute">›</span></button>`;
+const kopf = (titel, unter, zurueck) => `<h1>${esc(titel)}</h1><p class="sub">${zurueck ? chip(zurueck[0], '‹ ' + zurueck[1]) + ' ' : ''}${esc(unter || '')}</p>`;
+const ICON = {
+  tipp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
+  loesung: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+};
+const warte = () => '<div class="card mute">Lädt …</div>';
+
+const oeffnung = id => OEFFNUNGEN.find(o => o.id === id);
+const geuebt = id => (sp.oeff[id] && sp.oeff[id].mal) || 0;
+const gruppeGeuebt = ids => OEFFNUNGEN.filter(o => ids.includes(o.gruppe) && geuebt(o.id) > 0).length;
+const gruppeAnzahl = ids => OEFFNUNGEN.filter(o => ids.includes(o.gruppe)).length;
+const geloest = g => ((sp.puz[g] && sp.puz[g].ids) || []).length;
+
+// ------------------------------------------------------------ Hub
+function hub() {
+  const gesamtP = daten.puz ? Object.keys(daten.puz).reduce((s, k) => s + geloest(k), 0) : 0;
+  return `${kopf('Lernen', 'Eröffnungen, Verteidigungen, Strategien und Puzzles an einem Ort')}
+    ${kachel('liste:weiss', 'Eröffnungen mit Weiss', `${gruppeAnzahl(['weiss'])} Eröffnungen mit Plan und Falle`, `${gruppeGeuebt(['weiss'])} geübt`)}
+    ${kachel('liste:verteidigung', 'Verteidigungen mit Schwarz', 'Gegen 1.e4 und gegen 1.d4', `${gruppeGeuebt(['e4', 'd4'])} von ${gruppeAnzahl(['e4', 'd4'])}`)}
+    ${kachel('strategie', 'Mittelspiel: Strategien', `${STRATEGIEN.length} Lektionen, dazu passende Puzzles`, '')}
+    ${kachel('endspiel', 'Endspiel', `${ENDSPIEL.length} Lektionen mit Stellungen zum Üben`, '')}
+    ${kachel('puzzles', 'Puzzles', 'Nach Thema: Gabel, Matt, Opfer, Endspiel und mehr', gesamtP ? `${gesamtP} gelöst` : '')}
+    <p class="mute small" style="margin:18px 4px 0">Deine Lichess-Puzzle-Statistik findest du <a href="#puzzles">hier</a>.</p>`;
+}
+
+// ------------------------------------------------------------ Eröffnungen
+function liste(art) {
+  const ids = art === 'weiss' ? ['weiss'] : ['e4', 'd4'];
+  let h = kopf(art === 'weiss' ? 'Mit Weiss' : 'Verteidigungen', art === 'weiss' ? 'Wähle eine Eröffnung' : 'Antworten für Schwarz', ['hub', 'Lernen']);
+  GRUPPEN.filter(g => ids.includes(g.id)).forEach(g => {
+    if (art !== 'weiss') h += `<h2>${esc(g.titel)}</h2>`;
+    h += OEFFNUNGEN.filter(o => o.gruppe === g.id).map(o => kachel('oeff:' + o.id, o.name, o.eco + ' · ' + o.idee.split('. ')[0].slice(0, 60), geuebt(o.id) ? `${geuebt(o.id)}×` : '')).join('');
+  });
+  return h;
+}
+
+function oeffnungSeite(id) {
+  const o = oeffnung(id);
+  if (!o) return kopf('Eröffnung', '', ['hub', 'Lernen']) + '<div class="card warn">Diese Eröffnung gibt es nicht.</div>';
+  const zurueck = [o.gruppe === 'weiss' ? 'liste:weiss' : 'liste:verteidigung', o.gruppe === 'weiss' ? 'Mit Weiss' : 'Verteidigungen'];
+  const modus = A.modus || 'lernen';
+  let h = kopf(o.name, o.eco, zurueck);
+  h += `<div class="seg"><button class="${modus === 'lernen' ? 'on' : ''}" data-ln="modus" data-m="lernen">Lernen</button><button class="${modus === 'ueben' ? 'on' : ''}" data-ln="modus" data-m="ueben">Üben</button></div>`;
+  return h + (modus === 'ueben' ? oeffnungUeben(o) : oeffnungLernen(o));
+}
+
+function oeffnungLernen(o) {
+  const z = linie(A.falle && o.falle ? o.falle.zuege : o.zuege);
+  const n = Math.min(A.n ?? 0, z.length);
+  const fen = stellungNach(z, n);
+  const letzt = n > 0 ? { [z[n - 1].von]: 'letzt', [z[n - 1].nach]: 'letzt' } : {};
+  let h = `<p class="sub" style="margin-top:-6px">${esc(o.idee)}</p>`;
+  h += brett({ figuren: fenKarte(fen), umdrehen: o.fuer === 'b', klick: false, markiert: letzt, attr: 'ln', koord: true });
+  h += `<div class="seg"><button data-ln="schritt" data-d="-99" aria-label="Anfang">«</button><button data-ln="schritt" data-d="-1" aria-label="Zurück">‹</button><button data-ln="schritt" data-d="1" aria-label="Vor">›</button><button data-ln="schritt" data-d="99" aria-label="Ende">»</button></div>`;
+  const komText = A.falle ? (n === z.length ? o.falle.text : '') : (o.kommentare[n - 1] || '');
+  const aktuell = n > 0 ? `${zugNr(n - 1)} ${z[n - 1].san}` : 'Grundstellung';
+  h += `<div class="card"><b>${esc(aktuell)}</b>${komText ? `<p style="margin:6px 0 0">${esc(komText)}</p>` : `<p class="mute small" style="margin:6px 0 0">${n === 0 ? 'Tippe auf ›, um die Linie Zug für Zug zu sehen.' : ''}</p>`}</div>`;
+  h += `<div class="card"><div class="ln-zuege">${z.map((m, i) => `${i % 2 === 0 ? `<span class="mute">${i / 2 + 1}.</span> ` : ''}<button type="button" class="ln-zug${i === n - 1 ? ' on' : ''}" data-ln="gehe" data-n="${i + 1}">${esc(m.san)}</button>`).join(' ')}</div></div>`;
+  if (!A.falle) h += `<h2>Plan</h2><div class="card"><ul class="ln-liste">${o.plan.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>`;
+  if (o.falle) h += `<button class="bigbtn ghost" data-ln="falle">${A.falle ? '‹ Zurück zur Hauptlinie' : 'Falle ansehen: ' + esc(o.falle.name)}</button>`;
+  return h;
+}
+
+function oeffnungUeben(o) {
+  if (!T || T.id !== o.id) { starteOeffnungsTrainer(o); }
+  return trainerAnsicht({
+    hinweis: `Spiele die Züge der ${esc(o.name)} als ${o.fuer === 'w' ? 'Weiss' : 'Schwarz'}. Der Gegner antwortet von selbst.`,
+    fertigHtml: () => `<div class="card tip"><b>Geschafft</b><span class="mute small"> ${T.fehler ? T.fehler + ' Fehler' : 'ohne Fehler'}</span></div><button class="bigbtn" data-ln="nochmal">Nochmal üben</button>`,
+    umdrehen: o.fuer === 'b',
+  });
+}
+function starteOeffnungsTrainer(o) {
+  stoppeTimer();
+  const z = linie(o.zuege);
+  T = neuerTrainer({ fen: START_FEN, zuege: z.map(m => m.uci), spieler: o.fuer });
+  T.id = o.id; T.art = 'oeff';
+  gegnerSpaeter();
+}
+
+// ------------------------------------------------------------ Trainer (Puzzles, Endspiel, Eröffnung üben)
+function stoppeTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+function gegnerSpaeter(ms = 550) {
+  stoppeTimer();
+  const t = T;
+  timer = setTimeout(() => {
+    timer = null;
+    if (T !== t) return;
+    try { gegnerZug(t); } catch (e) { t.nachricht = 'Fehler in der Aufgabe.'; }
+    if (t.fertig) beendet(t);
+    neu();
+  }, ms);
+}
+function beendet(t) {
+  if (t.art === 'oeff') { const e = sp.oeff[t.id] = sp.oeff[t.id] || { mal: 0, best: null }; e.mal++; e.best = e.best == null ? t.fehler : Math.min(e.best, t.fehler); }
+  else if (t.art === 'puz') { const g = sp.puz[t.gruppe] = sp.puz[t.gruppe] || { ids: [] }; if (!g.ids.includes(t.pid)) g.ids.push(t.pid); }
+  else if (t.art === 'end') sp.end[t.id] = (sp.end[t.id] || 0) + 1;
+  sichere();
+}
+function trainerAnsicht({ hinweis, fertigHtml, umdrehen, extra }) {
+  const t = T;
+  const markiert = {};
+  if (t.letzter) { markiert[t.letzter.von] = 'letzt'; markiert[t.letzter.nach] = 'letzt'; }
+  if (t.wahl) ziele(t.chess, t.wahl).forEach(s => { markiert[s] = (markiert[s] ? markiert[s] + ' ' : '') + 'ziel'; });
+  if (t.tipp) markiert[t.tipp] = 'mk';
+  const dran = spielerDran(t);
+  let h = hinweis ? `<p class="sub" style="margin-top:-6px">${hinweis}</p>` : '';
+  const status = t.fertig ? 'Geschafft.' : dran ? `${t.spieler === 'w' ? 'Weiss' : 'Schwarz'} am Zug` : 'Der Gegner zieht …';
+  h += `<div class="ln-blase"><span class="av">${figurSvg('n', 'w')}</span><span class="tx">${esc(t.nachricht || status)}${t.fehler && !t.fertig ? ` (${t.fehler} Fehler)` : ''}</span></div>`;
+  h += brett({ figuren: fenKarte(t.chess.fen()), wahl: t.wahl || null, umdrehen, klick: dran, markiert, attr: 'ln', koord: true });
+  if (t.fertig) h += fertigHtml();
+  else h += `<div class="ln-leiste"><button data-ln="tipp">${ICON.tipp}Tipp</button><button data-ln="loesung"${t.fehler >= 1 ? '' : ' disabled'}>${ICON.loesung}Lösung</button></div>`;
+  return h + (extra || '');
+}
+
+function feld(sq) {
+  if (!T || !spielerDran(T)) return;
+  const t = T;
+  if (t.wahl && t.wahl !== sq) {
+    const von = t.wahl; t.wahl = null;
+    // anderes eigenes Feld antippen = neue Auswahl
+    const eigen = t.chess.get(sq);
+    if (eigen && eigen.color === t.spieler && !ziele(t.chess, von).includes(sq)) { t.wahl = sq; return; }
+    const r = spielerZug(t, von, sq);
+    if (r === 'richtig') { t.nachricht = ''; if (t.fertig) beendet(t); else gegnerSpaeter(); }
+    else if (r === 'falsch') { const s = loesungSan(t); t.nachricht = t.fehler >= 2 ? `Nicht ganz. Gesucht ist ${s}.` : 'Nicht ganz. Versuche es noch einmal.'; }
+    else t.nachricht = '';
+  } else if (t.wahl === sq) t.wahl = null;
+  else { const f = t.chess.get(sq); if (f && f.color === t.spieler) { t.wahl = sq; t.nachricht = ''; } }
+}
+
+// ------------------------------------------------------------ Mittelspiel
+function strategieListe() {
+  return kopf('Mittelspiel', 'Strategien, die Partien entscheiden', ['hub', 'Lernen']) + STRATEGIEN.map(s => kachel('str:' + s.id, s.titel, s.kurz, '')).join('');
+}
+function strategieSeite(id) {
+  const s = STRATEGIEN.find(x => x.id === id);
+  if (!s) return strategieListe();
+  let h = kopf(s.titel, s.kurz, ['strategie', 'Mittelspiel']);
+  h += `<div class="card">${s.text.map(t => `<p style="margin:0 0 10px">${esc(t)}</p>`).join('')}</div>`;
+  h += `<div class="card tip"><b>Merke</b><span>${esc(s.merke)}</span></div>`;
+  h += `<h2>Passende Puzzles</h2>` + (daten.puz ? s.puzzles.map(g => kachel('puz:' + g, daten.puz[g].name, `${daten.puz[g].puzzles.length} Aufgaben`, geloest(g) ? `${geloest(g)} gelöst` : '')).join('') : warte());
+  return h;
+}
+
+// ------------------------------------------------------------ Endspiel
+function endspielListe() {
+  return kopf('Endspiel', 'Die Grundlagen, die Punkte bringen', ['hub', 'Lernen']) + ENDSPIEL.map(e => {
+    const n = e.ueben.filter(i => sp.end[i]).length;
+    return kachel('end:' + e.id, e.titel, e.kurz, e.ueben.length ? `${n} von ${e.ueben.length}` : '');
+  }).join('');
+}
+function endspielSeite(id) {
+  const e = ENDSPIEL.find(x => x.id === id);
+  if (!e) return endspielListe();
+  let h = kopf(e.titel, e.kurz, ['endspiel', 'Endspiel']);
+  h += `<div class="card">${e.text.map(t => `<p style="margin:0 0 10px">${esc(t)}</p>`).join('')}</div>`;
+  if (e.ueben.length) {
+    h += `<h2>Üben</h2>` + (daten.end ? e.ueben.map(i => { const s = daten.end.find(x => x.id === i); return s ? kachel('stell:' + i, s.titel, s.ziel, sp.end[i] ? 'gelöst' : '') : ''; }).join('') : warte());
+  }
+  if (e.puzzles.length) h += `<h2>Passende Puzzles</h2>` + (daten.puz ? e.puzzles.map(g => kachel('puz:' + g, daten.puz[g].name, `${daten.puz[g].puzzles.length} Aufgaben`, geloest(g) ? `${geloest(g)} gelöst` : '')).join('') : warte());
+  return h;
+}
+function stellungSeite(id) {
+  const s = daten.end && daten.end.find(x => x.id === id);
+  if (!s) return daten.end ? kopf('Stellung', '', ['endspiel', 'Endspiel']) + '<div class="card warn">Stellung nicht gefunden.</div>' : kopf('Stellung', '', ['endspiel', 'Endspiel']) + warte();
+  const e = ENDSPIEL.find(x => x.ueben.includes(id));
+  if (!T || T.art !== 'end' || T.id !== id) { stoppeTimer(); T = neuerTrainer({ fen: s.fen, zuege: s.zuege }); T.art = 'end'; T.id = id; if (!spielerDran(T)) gegnerSpaeter(); }
+  let h = kopf(s.titel, s.ziel, ['end:' + (e ? e.id : ''), e ? e.titel : 'Endspiel']);
+  const naechste = e && e.ueben[e.ueben.indexOf(id) + 1];
+  h += trainerAnsicht({
+    umdrehen: T.spieler === 'b',
+    fertigHtml: () => `<div class="card tip" style="flex-direction:column"><b>Gelöst</b>${(s.weg || []).map(w => `<span class="mute small" style="margin-top:4px">${esc(w)}</span>`).join('')}</div>
+      ${naechste ? `<button class="bigbtn" data-ln="nav" data-ziel="stell:${esc(naechste)}">Nächste Stellung</button>` : ''}<button class="bigbtn ghost" data-ln="nochmal">Nochmal</button>`,
+  });
+  return h;
+}
+
+// ------------------------------------------------------------ Puzzles
+function puzzleMenue() {
+  let h = kopf('Puzzles', 'Wähle ein Thema', ['hub', 'Lernen']);
+  if (!daten.puz) return h + warte();
+  h += Object.entries(daten.puz).map(([g, d]) => kachel('puz:' + g, d.name, `${d.puzzles.length} Aufgaben`, geloest(g) ? `${geloest(g)} gelöst` : '')).join('');
+  return h;
+}
+function puzzleSeite(g, wunschId) {
+  const d = daten.puz && daten.puz[g];
+  if (!d) return daten.puz ? puzzleMenue() : kopf('Puzzles', '', ['puzzles', 'Puzzles']) + warte();
+  const gel = new Set((sp.puz[g] && sp.puz[g].ids) || []);
+  let p = wunschId ? d.puzzles.find(x => x[0] === wunschId) : null;
+  if (!p && T && T.art === 'puz' && T.gruppe === g) p = d.puzzles.find(x => x[0] === T.pid);
+  if (!p) p = d.puzzles.find(x => !gel.has(x[0])) || d.puzzles[0];
+  const [pid, fen, zuege, wertung] = p;
+  if (!T || T.art !== 'puz' || T.pid !== pid) {
+    stoppeTimer();
+    const turn = fen.split(' ')[1];
+    T = neuerTrainer({ fen, zuege: zuege.split(' '), mattGenuegt: true, spieler: turn === 'w' ? 'b' : 'w' });   // der erste Zug der Liste ist der des Gegners
+    T.art = 'puz'; T.gruppe = g; T.pid = pid;
+    gegnerSpaeter(700);
+  }
+  const rest = d.puzzles.filter(x => !gel.has(x[0]) && x[0] !== pid).length;
+  let h = kopf(d.name, `Wertung ${wertung} · ${gel.size} von ${d.puzzles.length} gelöst`, ['puzzles', 'Puzzles']);
+  h += trainerAnsicht({
+    umdrehen: T.spieler === 'b',
+    fertigHtml: () => `<div class="card tip"><b>${T.fehler ? 'Gelöst' : 'Sauber gelöst'}</b><span class="mute small"> ${T.fehler ? T.fehler + ' Fehler' : 'ohne Fehler'}</span></div>
+      <button class="bigbtn" data-ln="puz-weiter"${rest ? '' : ' disabled'}>${rest ? 'Nächstes Puzzle' : 'Alle gelöst'}</button>`,
+  });
+  return h;
+}
+
+// ------------------------------------------------------------ Ansicht und Ereignisse
+export function viewLernen() {
+  try {
+    ladeDaten();
+    const { schirm, id } = A;
+    if (daten.fehler) return kopf('Lernen', '', null) + `<div class="card warn">${esc(daten.fehler)}</div>`;
+    if (schirm === 'liste') return liste(id);
+    if (schirm === 'oeff') return oeffnungSeite(id);
+    if (schirm === 'strategie') return strategieListe();
+    if (schirm === 'str') return strategieSeite(id);
+    if (schirm === 'endspiel') return endspielListe();
+    if (schirm === 'end') return endspielSeite(id);
+    if (schirm === 'stell') return stellungSeite(id);
+    if (schirm === 'puzzles') return puzzleMenue();
+    if (schirm === 'puz') return puzzleSeite(id, A.pid);
+    return hub();
+  } catch (e) { return `<div class="card warn">Lernen-Fehler: ${esc(e.message)}</div>`; }
+}
+
+function gehe(ziel) {
+  const [s, id] = String(ziel).split(':');
+  stoppeTimer(); T = null;
+  A = { schirm: s, id: id || null };
+  window.scrollTo(0, 0);
+}
+
+document.addEventListener('click', e => {
+  // Ein Tipp auf den Reiter «Lernen» führt aus einer Unterseite zurück zum Hub.
+  const reiter = e.target.closest && e.target.closest('nav a[data-t="lernen"]');
+  if (reiter && A.schirm !== 'hub') { stoppeTimer(); T = null; A = { schirm: 'hub' }; neu(); window.scrollTo(0, 0); return; }
+  const t = e.target.closest && e.target.closest('[data-ln]');
+  if (!t) return;
+  const a = t.dataset.ln;
+  if (t.tagName === 'A') e.preventDefault();
+  if (a === 'nav') gehe(t.dataset.ziel === 'hub' ? 'hub' : t.dataset.ziel);
+  else if (a === 'modus') { A.modus = t.dataset.m; stoppeTimer(); T = null; }
+  else if (a === 'schritt') { const o = oeffnung(A.id); const z = linie(A.falle && o.falle ? o.falle.zuege : o.zuege); A.n = Math.max(0, Math.min(z.length, (A.n ?? 0) + Number(t.dataset.d))); }
+  else if (a === 'gehe') A.n = Number(t.dataset.n);
+  else if (a === 'falle') { A.falle = !A.falle; A.n = 0; }
+  else if (a === 'feld') feld(t.dataset.sq);
+  else if (a === 'tipp') { if (T) { tipp(T); } }
+  else if (a === 'loesung') { if (T && !T.fertig) T.nachricht = `Gesucht ist ${loesungSan(T)}.`; }
+  else if (a === 'nochmal') { const alt = T; stoppeTimer(); T = null; if (alt && alt.art === 'oeff') A.modus = 'ueben'; }
+  else if (a === 'puz-weiter') { const alt = T; stoppeTimer(); T = null; A.pid = null; if (alt) A.id = alt.gruppe; }
+  else return;
+  neu();
+});
