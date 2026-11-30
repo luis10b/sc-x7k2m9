@@ -24,7 +24,8 @@ Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
    - die **schwächsten Puzzle-Themen** (wenn Lichess verbunden),
    - das **Zeitbudget pro Tag** (30 bis 120 Minuten),
    - die Regel «nach 2 Niederlagen in Folge Pause».
-5. Anzeige: Heute (Aufgaben abhaken), Partien, Fehler (mit Link zur Stellung auf Lichess), Puzzles, Profil.
+5. Anzeige: Heute (Aufgaben abhaken), Partien, Fehler (mit Link zur Stellung auf Lichess), Lernen (Eröffnungen,
+   Verteidigungen, Strategien, Endspiel, Puzzles nach Thema), Blind (Schach ohne Brett), Profil.
 
 Alle Daten (Profil, Partien, Analyse, Token) liegen nur im `localStorage` des Geräts.
 
@@ -33,10 +34,11 @@ Alle Daten (Profil, Partien, Analyse, Token) liegen nur im `localStorage` des Ge
 ```bash
 cd app
 python3 -m http.server 8000      # dann http://localhost:8000 öffnen
-node --test tests/core.test.mjs   # Tests der Analyse- und Plan-Logik (Node 20+)
+node --test tests/*.test.mjs     # alle Tests (Node 22+)
 ```
 
-Es braucht keinen Build-Schritt. Die Seite besteht aus ES-Modulen. Auf GitHub Pages läuft sie unter `/app/`.
+Es braucht keinen Build-Schritt. Die Seite besteht aus ES-Modulen.
+Online (GitHub Pages, Stand von `main`): <https://luis10b.github.io/sc-x7k2m9/app/>
 
 ## Dateien in `app/`
 
@@ -49,8 +51,11 @@ Es braucht keinen Build-Schritt. Die Seite besteht aus ES-Modulen. Auf GitHub Pa
 | `js/analyze.js` | Fehlererkennung und Muster (reine Logik) |
 | `js/plan.js` | Stufen, Wochenplan, Puzzle-Themen (reine Logik) |
 | `js/store.js` | Speicherung im Browser |
+| `js/lernen*.js`, `lernen/` | Reiter «Lernen» und seine Daten |
+| `js/blind*.js`, `blind/` | Reiter «Blind» (Schach ohne Brett) |
+| `icon.svg`, `icon-*.png` | App-Icon (Vorlage als SVG, PNGs in 180, 192 und 512 px) |
 | `vendor/` | chess.js (BSD) und Stockfish.js 17.1 (GPLv3), lokal eingebunden |
-| `tests/core.test.mjs` | Tests ohne Browser |
+| `tests/` | Tests ohne Browser |
 
 ## Bekannte Grenzen (ehrlich)
 
