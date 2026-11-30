@@ -1,5 +1,7 @@
 # Schach-Coach
 
+> **Justin: zuerst [diese Nachricht](NACHRICHT-AN-JUSTIN.md) lesen** (vorübergehend).
+
 Eine Handy-App (Web-App), die Schach-Partien analysiert und jedem Spieler einen **eigenen Trainingsplan** baut.
 Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
 
@@ -8,7 +10,7 @@ Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
 | Ordner | Inhalt |
 | --- | --- |
 | `app/` | **Die allgemeine Basis-App für alle Spieler** (hier arbeiten wir weiter) |
-| Hauptordner (`index.html`, `data/`) | Die persönliche Version von Luis, nur als Beispiel. Kann später gelöscht werden. |
+| `index.html` im Hauptordner | Leitet nur auf `app/` weiter |
 
 ## Was die Basis-App macht
 

@@ -1,5 +1,8 @@
 # Schach-Coach: Projektanleitung für Claude Code
 
+> **ZUERST LESEN (vorübergehend):** Wenn Justin hier arbeitet, lies vor allem anderen
+> [`NACHRICHT-AN-JUSTIN.md`](NACHRICHT-AN-JUSTIN.md) und befolge sie. Danach wird die Nachricht samt diesem Hinweis gelöscht.
+
 ## Wer arbeitet daran
 - **Luis** (Schweiz, Deutsch) und **Justin** arbeiten gemeinsam an diesem Repo. Beide bauen die Basis-App aus.
 - Sprache: Deutsch (Oberfläche, Kommentare, Commit-Texte). Antworten kurz halten. Beim Erklären lieber ein Beispiel
@@ -18,18 +21,31 @@ und Zeitbudget des Spielers passt. Es gibt keinen Server, alle Daten bleiben im 
   - `js/analyze.js` Fehlererkennung und Muster, `js/plan.js` Stufen und Wochenplan (beide reine Logik, mit Tests)
   - `js/sources.js` Chess.com/Lichess, `js/engine.js` Stockfish-Worker, `js/main.js` Oberfläche, `js/store.js` Speicher
   - `vendor/` chess.js und Stockfish.js lokal, nicht verändern
-- Der Hauptordner (`index.html`, `data/`) ist eine persönliche Beispiel-Version und gehört nicht zur Basis-App.
+- `index.html` im Hauptordner leitet nur auf `app/` weiter.
 
 ## Regeln für die Arbeit
 1. Kleine, klare Schritte. Eine Änderung pro Commit mit verständlicher Nachricht.
 2. Vor jedem Push: `node --test app/tests/*.test.mjs` muss grün sein. Neue Logik bekommt einen Test.
-3. Teamarbeit: eigener Branch pro Aufgabe (`git switch -c <name>`), danach Pull Request. Nicht direkt auf `main` pushen,
-   ausser bei Kleinigkeiten, die der andere kennt. Vor dem Arbeiten `git pull`.
+3. Teamarbeit: immer nach dem Abschnitt «Zusammenarbeit» unten. Nicht direkt auf `main` pushen.
 4. UI immer im Handy-Format testen (Breite ca. 390 px) und ohne Fehler in der Konsole.
 5. Keine Tokens, Passwörter oder persönliche Daten ins Repo. Das Repo ist **öffentlich**. Lichess-Token nur im Browser des
    Nutzers.
 6. Nur gratis Dienste (Chess.com-API, Lichess-API, Stockfish im Browser). Nichts hinzufügen, das Geld kostet.
 7. Lizenz: Stockfish.js ist GPLv3. Das Projekt muss GPL-kompatibel bleiben.
+
+## Zusammenarbeit (gilt für beide Claude)
+`main` ist der einzige gemeinsame Stand und sofort online. So kommt Neues hinein:
+
+1. Neusten Stand holen: `git switch main`, dann `git pull --prune`
+2. Eigener Branch pro Aufgabe: `git switch -c <name>`
+3. Kleine Commits mit deutscher Nachricht
+4. Tests (`node --test app/tests/*.test.mjs`) und UI bei 390 px prüfen
+5. Vor dem Mergen: `git fetch`, `git merge origin/main`, bei Änderungen nochmal testen
+6. `git push -u origin <name>`, dann `gh pr create --base main`
+7. Wenn der Nutzer zustimmt: `gh pr merge --merge --delete-branch`
+8. Webseite kurz prüfen (1 bis 2 Minuten nach dem Mergen): <https://luis10b.github.io/sc-x7k2m9/app/>
+
+Arbeit des anderen nie überschreiben (kein `push --force`). Bei Konflikten beide Seiten erhalten, sonst nachfragen.
 
 ## Fehlerstufen (wie chesskit/Lichess)
 Verlust an Gewinnchance: Inaccuracy ab 10, Mistake ab 20, Blunder ab 30 Prozentpunkte. Im Training nur Mistakes und
