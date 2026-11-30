@@ -22,6 +22,7 @@ und Zeitbudget des Spielers passt. Es gibt keinen Server, alle Daten bleiben im 
   - `js/sources.js` Chess.com/Lichess, `js/engine.js` Stockfish-Worker, `js/main.js` Oberfläche, `js/store.js` Speicher
   - `vendor/` chess.js und Stockfish.js lokal, nicht verändern
 - `index.html` im Hauptordner leitet nur auf `app/` weiter.
+- Puzzles (Lernen und Blind) stammen von Lichess und werden wie dort bewertet: Zug der Lösung oder sofortiges Matt.
 
 ## Regeln für die Arbeit
 1. Kleine, klare Schritte. Eine Änderung pro Commit mit verständlicher Nachricht.

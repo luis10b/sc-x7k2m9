@@ -61,9 +61,11 @@ Online (GitHub Pages, Stand von `main`): <https://luis10b.github.io/sc-x7k2m9/ap
 | `js/store.js` | Speicherung im Browser |
 | `js/heute.js`, `js/heute-plan.js`, `js/heute-core.js` | Seite «Heute»: Anzeige; Aufgaben und Statistik, 5-Tage-Runden (reine Logik) |
 | `js/lernen*.js`, `lernen/` | Reiter «Lernen» und seine Daten |
-| `js/blind*.js`, `blind/` | Reiter «Blind» (Schach ohne Brett) |
+| `js/blind*.js`, `blind/` | Reiter «Blind» (Schach ohne Brett); «Puzzle blind» und «Matt in 2» nutzen `lernen/puzzles.json` |
 | `js/blind-brett.js` | Brett und Figuren für alle Übungen |
 | `js/brett-zug.js`, `js/brett-logik.js` | Bedienung wie bei Chess.com: Ziehen, Premoves, Umwandlung (Logik getestet) |
+| `js/lichess-puzzle.js` | Puzzles live von Lichess (ohne Netz die gespeicherten) und Endspieltafel |
+| `js/matt.js` | Mattsuche für die Endspiel-Übungen: auch andere richtige Wege zum Matt zählen |
 | `icon.svg`, `icon-*.png` | App-Icon (Vorlage als SVG, PNGs in 180, 192 und 512 px) |
 | `vendor/` | chess.js (BSD) und Stockfish.js 17.1 (GPLv3), lokal eingebunden |
 | `tests/` | Tests ohne Browser |

@@ -3,12 +3,32 @@
 Stand: 30.11.2026, von Luis und Luis' Claude.
 
 ## Was passiert ist
-- Dein Branch `blind-schach` (bis Commit `c7d5f2c`) ist vollständig in `main`: Heute, Lernen, Blind, Theme. Der Branch wird
-  danach gelöscht.
-- Neu von Luis: das App-Icon (`app/icon.svg` und die PNGs).
+- Dein Branch `blind-schach` (bis Commit `c7d5f2c`) ist vollständig in `main`: Heute, Lernen, Blind, Theme. Der Branch
+  wurde danach gelöscht.
 - Die alte persönliche Version im Hauptordner ist weg. Die Adresse ohne `/app` leitet auf die App weiter.
 - README und `CLAUDE.md` sind nachgeführt, bekannte Fehler stehen unter «Offene Punkte».
 - Die gemeinsame App: <https://luis10b.github.io/sc-x7k2m9/app/>
+
+## Neu seit der Übernahme
+- **App-Icon:** neuer Springer, dunkel auf Sand (`app/icon.svg` und die PNGs).
+- **Heute:** neu gestaltet. Tagesaufgaben zum Anklicken, die direkt zur Übung führen. Mehrere Accounts mit wählbarem
+  Zeitformat (leer = Schnellschach). Statistik der letzten 7 Tage, die Gesamtzahlen stehen im Profil.
+- **Brett:** eigene Figuren im Stil des Icons, Feldname auf jedem Feld, Bedienung wie bei Chess.com (ziehen, tippen,
+  Premoves). Dateien: `js/blind-brett.js`, `js/brett-zug.js`, `js/brett-logik.js`.
+- **Puzzles unter «Lernen»:** kommen live von Lichess (ohne Netz die gespeicherten), nach dem Lösen geht es von selbst
+  weiter. Haken und Kreuz sind ein schwarzer Kreis mit weissem Zeichen.
+- **Bewertung:** wie bei Lichess zählt nur der Zug der Lösung oder ein sofortiges Matt. In den Endspiel-Übungen zählen
+  auch andere richtige Wege (`js/matt.js`, Endspieltafel von Lichess).
+
+## Achtung: Änderungen an deinem Blind-Teil
+- «Puzzle blind» und «Matt in 2» nehmen jetzt echte Lichess-Puzzles aus `lernen/puzzles.json`. Man spielt die ganze
+  Lösung. Der Fortschritt in den Levels bleibt.
+- In `blind/brett-uebungen.js` sind dafür `TAKTIK_ROH`, `MATT2_ROH` und die alten Erzeuger weg. Grund: Bei einem Teil
+  der alten «Puzzle blind»-Aufgaben gab es einen zweiten guten Zug, der als falsch galt.
+- Die Puzzles lädt `js/blind-legacy.js` und legt sie in `window.BlindPuzzles`.
+- Ausserdem: In der Blindpartie kann man ziehen und einen Premove setzen, die Farbe von a1 stimmt jetzt. Bei
+  «Target» und «Feld nennen» sind die Feldnamen ausgeblendet.
+- Hast du an diesen Dateien selbst weitergearbeitet, führe beide Stände zusammen und frag Justin bei Konflikten.
 
 ## Was du (Justins Claude) jetzt tust
 1. Erkläre Justin diese Nachricht kurz.
