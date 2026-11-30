@@ -40,7 +40,7 @@ document.addEventListener('click', e => {
   if (!t) return;
   const a = t.dataset.bl;
   if (t.tagName === 'A') e.preventDefault();
-  if (a === 'kurs-auf') { schirm = 'kurs'; neuZeichnen(); return; }
+  if (a === 'kurs-auf') { schirm = 'kurs'; if (location.hash !== '#blind') { location.hash = '#blind'; return; } neuZeichnen(); return; }
   if (a === 'menue') { schirm = 'menue'; neuZeichnen(); return; }
   if (a === 'partie') { ladeBlindModule().then(m => m.BrettBlindpartie.oeffne({})); return; }
   if (schirm === 'kurs' && kursKlick(t, e)) neuZeichnen();

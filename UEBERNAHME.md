@@ -46,3 +46,6 @@ Brücke `app/js/blind-legacy.js` gibt den Cockpit-Modulen chess.js und einen Eng
 
 ## Theme (30.11.2026): Look der chess.com-App
 Auf Justins Wunsch (Screenshot der chess.com-App) für die ganze App: Hintergrund Schwarz, Akzent Sand `#c9a45f` statt Grün, Karten `#161512`, Brett Creme `#f8f6e4` und Sand `#c9a45f` mit Koordinaten im Feld, volle Breite; Figuren als eigener SVG-Satz (`app/js/blind-brett.js`, `figurSvg`, auch für die Cockpit-Blätter über `LearnChessBoard.glyph`); Sprechblase und Leiste (Tipp, Lösung) im Lernen-Trainer. Keine Bilder oder Figuren von chess.com übernommen, nur die Farbwelt und Anordnung. Farben stehen in `app/css/style.css` (`:root`) und `app/blind/cockpit.css`.
+
+## Heute neu (30.11.2026)
+`app/js/heute.js` ersetzt die Heute-Ansicht aus `main.js`: Verlauf der Genauigkeit als Graph, Aufgaben des Tages aus dem ganzen System (Kurs, Eröffnung, Puzzles, Endspiel, dazu die Plan-Aufgaben aus den Partien), Fortschrittsbalken für Kurs, Leiter, Eröffnungen, Endspiel, Puzzles, Serie. Daten: `kursUebersicht()` (blind-kurs.js), `lernenUebersicht()` (lernen.js, zählt jetzt Tagesaktivität in `sc.tage`), Leiter aus `jait.uebungen.v1`. Die Lichess-Puzzle-Aufgaben des alten Plans sind ersetzt durch die Puzzles in der App.
