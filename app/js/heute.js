@@ -187,7 +187,7 @@ export function viewHeute(ctx) {
     ${zeile('Blind-Leiter', le.geschafft, LEITER_LEVELS, '#blind', 'data-bl="menue"')}
     ${zeile('Eröffnungen', l.oeffN, l.oeffGesamt, '#lernen', 'data-ln="nav" data-ziel="liste:weiss"')}
     ${zeile('Endspiel', l.endN, l.endGesamt, '#lernen', 'data-ln="nav" data-ziel="endspiel"')}
-    ${zeile('Puzzles', l.puzN, 560, '#lernen', 'data-ln="nav" data-ziel="puzzles"')}</section>`;
+    ${zeile('Puzzles', l.puzN, (Math.floor(l.puzN / 50) + 1) * 50, '#lernen', 'data-ln="nav" data-ziel="puzzles"')}</section>`;
   return h;
 }
 

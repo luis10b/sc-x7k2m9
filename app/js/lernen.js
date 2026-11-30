@@ -1,12 +1,15 @@
 // Lernen-Reiter: Eröffnungen, Verteidigungen, Mittelspiel-Strategien, Endspiel und Puzzles. Alles lokal, ohne Server.
 // Inhalte: js/lernen-daten.js und lernen/*.json. Logik: js/lernen-core.js. Speicher: localStorage «sc.lernen».
 import { brett, fenKarte, figurSvg } from './blind-brett.js';
+import { Chess } from '../vendor/chess.js';
 import { GRUPPEN, OEFFNUNGEN, STRATEGIEN, ENDSPIEL } from './lernen-daten.js';
-import { linie, stellungNach, zugNr, neuerTrainer, gegnerZug, spielerZug, spielerDran, tipp, loesungSan, ziele, START_FEN } from './lernen-core.js';
+import { linie, stellungNach, zugNr, neuerTrainer, gegnerZug, spielerZug, spielerDran, tipp, loesungSan, ziele, uebernehmen, zielErreicht, START_FEN } from './lernen-core.js';
+import { holePuzzle, stufe, tafel } from './lichess-puzzle.js';
 import { schachFeld, vorZiele, mitPremoves } from './brett-logik.js';
 import { steuern, tippeFeld, gleiten, zieht, schliessen } from './brett-zug.js';
 
 const KEY = 'sc.lernen';
+const WEITER_MS = 1400;   // so lange bleibt ein gelöstes Puzzle stehen
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const lese = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const sichere = () => { try { localStorage.setItem(KEY, JSON.stringify(sp)); } catch (e) { /* bleibt in dieser Sitzung */ } };
@@ -146,14 +149,44 @@ function zugMachen(t, von, nach, umw, gezogen) {
     t.nachricht = ''; t.marke = { art: 'ok', von, nach };
     if (t.fertig) { beendet(t); t.vor = []; } else gegnerSpaeter();
   } else if (r === 'falsch') {
-    const s = loesungSan(t);
-    t.nachricht = t.fehler >= 2 ? `Nicht ganz. Gesucht ist ${s}.` : 'Nicht ganz. Versuche es noch einmal.';
-    t.marke = { art: 'nein', von, nach, figur };          // Zug kurz zeigen, dann zurücknehmen
-    t.markeT = setTimeout(() => { if (T === t && t.marke && t.marke.art === 'nein') { t.marke = null; neu(); gleiten(nach, von); } }, 900);
+    if (t.endziel) pruefeMitTafel(t, von, nach, umw, figur);
+    else ablehnen(t, von, nach, figur);
   } else t.nachricht = '';
   neu();
   if (r !== 'illegal' && !gezogen) gleiten(von, nach);
   return r;
+}
+/** Falscher Zug: kurz mit Kreuz zeigen, dann zurücknehmen. */
+function ablehnen(t, von, nach, figur, grund) {
+  const s = loesungSan(t);
+  t.nachricht = grund || (t.fehler >= 2 && s ? `Nicht ganz. Gesucht ist ${s}.` : 'Nicht ganz. Versuche es noch einmal.');
+  t.marke = { art: 'nein', von, nach, figur };
+  clearTimeout(t.markeT);
+  t.markeT = setTimeout(() => { if (T === t && t.marke && t.marke.art === 'nein') { t.marke = null; neu(); gleiten(nach, von); } }, 900);
+}
+/** Endspiel ohne Matt: Jeder Zug zählt, der das Ergebnis hält (Gewinn bleibt Gewinn, Remis bleibt Remis). Das weiss die
+ *  Endspieltafel von Lichess genau; der Gegner antwortet dann mit ihrem besten Zug. */
+async function pruefeMitTafel(t, von, nach, umw, figur) {
+  const vorher = t.chess.fen();
+  const m = t.chess.moves({ verbose: true }).find(x => x.from === von && x.to === nach && (!x.promotion || x.promotion === (umw || 'q')));
+  const zug = { from: von, to: nach, promotion: m && m.promotion };
+  t.prueft = true; t.nachricht = 'Prüfe den Zug …'; t.marke = { art: 'prueft', von, nach, figur };
+  let urteil = null;
+  try { const c = new Chess(vorher); c.move(zug); urteil = c.isGameOver() ? { ergebnis: c.isCheckmate() ? 'loss' : 'draw', bester: null } : await tafel(c.fen()); }
+  catch (e) { urteil = null; }
+  if (T !== t || t.chess.fen() !== vorher) return;
+  t.prueft = false;
+  if (urteil && urteil.ergebnis === (t.endziel === 'remis' ? 'draw' : 'loss')) {
+    t.fehler--; t.nachricht = ''; t.marke = { art: 'ok', von, nach };
+    uebernehmen(t, zug, zielErreicht(vorher, zug, t.endziel));
+    t.antwort = urteil.bester;
+    if (t.fertig) { beendet(t); t.vor = []; } else gegnerSpaeter();
+  } else {
+    t.vor = [];
+    ablehnen(t, von, nach, figur, urteil ? (t.endziel === 'remis' ? 'Damit verlierst du. Versuche es noch einmal.' : 'Damit ist der Gewinn weg. Versuche es noch einmal.')
+      : 'Ohne Netz zählt hier nur die gespeicherte Lösung. Versuche es noch einmal.');
+  }
+  neu();
 }
 function beendet(t) {
   const tag = sp.tage[heuteIso()] = sp.tage[heuteIso()] || { puz: 0, oeff: 0, end: 0 };
@@ -162,6 +195,7 @@ function beendet(t) {
   else if (t.art === 'puz') { const g = sp.puz[t.gruppe] = sp.puz[t.gruppe] || { ids: [] }; if (!g.ids.includes(t.pid)) g.ids.push(t.pid); }
   else if (t.art === 'end') sp.end[t.id] = (sp.end[t.id] || 0) + 1;
   sichere();
+  if (t.art === 'puz') timer = setTimeout(() => { timer = null; if (T === t && location.hash === '#lernen') { T = null; neu(); } }, WEITER_MS);
 }
 function trainerAnsicht({ hinweis, fertigHtml, umdrehen, extra }) {
   const t = T;
@@ -169,7 +203,7 @@ function trainerAnsicht({ hinweis, fertigHtml, umdrehen, extra }) {
   const dran = spielerDran(t), markiert = {};
   const dazu = (sq, k) => { markiert[sq] = markiert[sq] ? markiert[sq] + ' ' + k : k; };
   const figuren = mitPremoves(fenKarte(t.chess.fen()), t.vor);
-  const falsch = t.marke && t.marke.art === 'nein' && t.marke.figur ? t.marke : null;
+  const falsch = t.marke && t.marke.art !== 'ok' && t.marke.figur ? t.marke : null;   // noch nicht (oder nie) gespielter Zug
   if (falsch) { delete figuren[falsch.von]; figuren[falsch.nach] = falsch.figur; }
   else if (t.letzter) { dazu(t.letzter.von, 'letzt'); dazu(t.letzter.nach, 'letzt'); }
   const schach = !falsch && !t.vor.length ? schachFeld(t.chess.fen()) : null;
@@ -180,7 +214,7 @@ function trainerAnsicht({ hinweis, fertigHtml, umdrehen, extra }) {
   if (t.tipp) dazu(t.tipp, 'tipp');
   if (zieht()) dazu(zieht(), 'zieht');
   let h = hinweis ? `<p class="sub" style="margin-top:-6px">${hinweis}</p>` : '';
-  const status = t.fertig ? 'Geschafft.' : dran ? `${t.spieler === 'w' ? 'Weiss' : 'Schwarz'} am Zug` : 'Der Gegner zieht …';
+  const status = t.fertig ? (t.fehler ? 'Gelöst.' : 'Sauber gelöst!') : dran ? `${t.spieler === 'w' ? 'Weiss' : 'Schwarz'} am Zug` : 'Der Gegner zieht …';
   h += `<div class="ln-blase"><span class="av">${figurSvg('n', 'b')}</span><span class="tx">${esc(t.nachricht || status)}${t.fehler && !t.fertig ? ` (${t.fehler} Fehler)` : ''}</span></div>`;
   h += brett({ figuren, wahl: t.wahl || null, umdrehen, klick: !t.fertig, markiert, attr: 'ln', koord: true, zug: !t.fertig });
   if (t.fertig) h += fertigHtml();
@@ -193,7 +227,7 @@ const zielFelder = (t, von, figuren) => (spielerDran(t) ? ziele(t.chess, von) : 
 /** Beschreibt für brett-zug.js das Brett, das gerade bedient werden kann. */
 steuern(() => {
   const t = T;
-  if (!t || t.fertig || location.hash !== '#lernen') return null;
+  if (!t || t.fertig || t.prueft || location.hash !== '#lernen') return null;
   t.vor = t.vor || [];
   const figuren = mitPremoves(fenKarte(t.chess.fen()), t.vor), dran = spielerDran(t);
   return {
@@ -218,7 +252,7 @@ function strategieSeite(id) {
   let h = kopf(s.titel, s.kurz, ['strategie', 'Mittelspiel']);
   h += `<div class="card">${s.text.map(t => `<p style="margin:0 0 10px">${esc(t)}</p>`).join('')}</div>`;
   h += `<div class="card tip"><b>Merke</b><span>${esc(s.merke)}</span></div>`;
-  h += `<h2>Passende Puzzles</h2>` + (daten.puz ? s.puzzles.map(g => kachel('puz:' + g, daten.puz[g].name, `${daten.puz[g].puzzles.length} Aufgaben`, geloest(g) ? `${geloest(g)} gelöst` : '')).join('') : warte());
+  h += `<h2>Passende Puzzles</h2>` + (daten.puz ? s.puzzles.map(g => kachel('puz:' + g, daten.puz[g].name, 'Puzzles von Lichess', geloest(g) ? `${geloest(g)} gelöst` : '')).join('') : warte());
   return h;
 }
 
@@ -237,14 +271,18 @@ function endspielSeite(id) {
   if (e.ueben.length) {
     h += `<h2>Üben</h2>` + (daten.end ? e.ueben.map(i => { const s = daten.end.find(x => x.id === i); return s ? kachel('stell:' + i, s.titel, s.ziel, sp.end[i] ? 'gelöst' : '') : ''; }).join('') : warte());
   }
-  if (e.puzzles.length) h += `<h2>Passende Puzzles</h2>` + (daten.puz ? e.puzzles.map(g => kachel('puz:' + g, daten.puz[g].name, `${daten.puz[g].puzzles.length} Aufgaben`, geloest(g) ? `${geloest(g)} gelöst` : '')).join('') : warte());
+  if (e.puzzles.length) h += `<h2>Passende Puzzles</h2>` + (daten.puz ? e.puzzles.map(g => kachel('puz:' + g, daten.puz[g].name, 'Puzzles von Lichess', geloest(g) ? `${geloest(g)} gelöst` : '')).join('') : warte());
   return h;
 }
 function stellungSeite(id) {
   const s = daten.end && daten.end.find(x => x.id === id);
   if (!s) return daten.end ? kopf('Stellung', '', ['endspiel', 'Endspiel']) + '<div class="card warn">Stellung nicht gefunden.</div>' : kopf('Stellung', '', ['endspiel', 'Endspiel']) + warte();
   const e = ENDSPIEL.find(x => x.ueben.includes(id));
-  if (!T || T.art !== 'end' || T.id !== id) { stoppeTimer(); T = neuerTrainer({ fen: s.fen, zuege: s.zuege }); T.art = 'end'; T.id = id; if (!spielerDran(T)) gegnerSpaeter(); }
+  if (!T || T.art !== 'end' || T.id !== id) {
+    stoppeTimer(); T = neuerTrainer({ fen: s.fen, zuege: s.zuege }); T.art = 'end'; T.id = id;
+    if (!T.mattZiel) T.endziel = /schlägst|remis|hält/i.test(s.ziel) ? 'remis' : 'gewinn';
+    if (!spielerDran(T)) gegnerSpaeter();
+  }
   let h = kopf(s.titel, s.ziel, ['end:' + (e ? e.id : ''), e ? e.titel : 'Endspiel']);
   const naechste = e && e.ueben[e.ueben.indexOf(id) + 1];
   h += trainerAnsicht({
@@ -259,31 +297,58 @@ function stellungSeite(id) {
 function puzzleMenue() {
   let h = kopf('Puzzles', 'Wähle ein Thema', ['hub', 'Lernen']);
   if (!daten.puz) return h + warte();
-  h += Object.entries(daten.puz).map(([g, d]) => kachel('puz:' + g, d.name, `${d.puzzles.length} Aufgaben`, geloest(g) ? `${geloest(g)} gelöst` : '')).join('');
+  h += Object.entries(daten.puz).map(([g, d]) => kachel('puz:' + g, d.name, 'Von Lichess', geloest(g) ? `${geloest(g)} gelöst` : '')).join('');
   return h;
 }
-function puzzleSeite(g, wunschId) {
+/* Vorrat: je Thema liegt das nächste Puzzle schon bereit, damit es nach dem Lösen sofort weitergeht. */
+const vorrat = {}, laedt = {};
+/** Mittleres Rating aus der App, für die Schwierigkeit der Lichess-Puzzles. */
+function meinRating() {
+  try { const w = JSON.parse(localStorage.getItem('sc.ratings')).map(r => r.value).filter(Boolean); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null; }
+  catch (e) { return null; }
+}
+/** Gespeichertes Lichess-Puzzle (ohne Netz): das erste ungelöste, sonst irgendeines. */
+function gespeichertes(g, nicht) {
+  const alle = daten.puz[g].puzzles.filter(x => x[0] !== nicht), gel = new Set((sp.puz[g] && sp.puz[g].ids) || []);
+  return alle.find(x => !gel.has(x[0])) || alle[Math.floor(Math.random() * alle.length)];
+}
+async function nachladen(g, nicht) {
+  if (laedt[g] || vorrat[g]) return;
+  laedt[g] = true;
+  const gel = new Set((sp.puz[g] && sp.puz[g].ids) || []);
+  try {
+    let p = null;
+    for (let v = 0; v < 3; v++) { p = await holePuzzle(g, stufe(meinRating())); if (p[0] !== nicht && !gel.has(p[0])) break; }
+    vorrat[g] = { p, live: true };
+  } catch (e) {
+    vorrat[g] = { p: gespeichertes(g, nicht), live: false };
+  } finally {
+    laedt[g] = false;
+    if (A.schirm === 'puz' && A.id === g && !T) neu();
+  }
+}
+function puzzleSeite(g) {
   const d = daten.puz && daten.puz[g];
   if (!d) return daten.puz ? puzzleMenue() : kopf('Puzzles', '', ['puzzles', 'Puzzles']) + warte();
-  const gel = new Set((sp.puz[g] && sp.puz[g].ids) || []);
-  let p = wunschId ? d.puzzles.find(x => x[0] === wunschId) : null;
-  if (!p && T && T.art === 'puz' && T.gruppe === g) p = d.puzzles.find(x => x[0] === T.pid);
-  if (!p) p = d.puzzles.find(x => !gel.has(x[0])) || d.puzzles[0];
-  const [pid, fen, zuege, wertung] = p;
-  if (!T || T.art !== 'puz' || T.pid !== pid) {
+  const gel = ((sp.puz[g] && sp.puz[g].ids) || []).length;
+  if (!T || T.art !== 'puz' || T.gruppe !== g) {
+    const v = vorrat[g];
+    if (!v) { nachladen(g); return kopf(d.name, `${gel} gelöst`, ['puzzles', 'Puzzles']) + '<div class="card mute">Hole ein Puzzle von Lichess …</div>'; }
+    delete vorrat[g];
+    const [pid, fen, zuege, wertung] = v.p;
     stoppeTimer();
     const turn = fen.split(' ')[1];
     T = neuerTrainer({ fen, zuege: zuege.split(' '), mattGenuegt: true, spieler: turn === 'w' ? 'b' : 'w' });   // der erste Zug der Liste ist der des Gegners
-    T.art = 'puz'; T.gruppe = g; T.pid = pid;
+    T.art = 'puz'; T.gruppe = g; T.pid = pid; T.wertung = wertung; T.live = v.live;
     gegnerSpaeter(700);
+    nachladen(g, pid);
   }
-  const rest = d.puzzles.filter(x => !gel.has(x[0]) && x[0] !== pid).length;
-  let h = kopf(d.name, `Wertung ${wertung} · ${gel.size} von ${d.puzzles.length} gelöst`, ['puzzles', 'Puzzles']);
+  let h = kopf(d.name, `Wertung ${T.wertung} · ${gel} gelöst`, ['puzzles', 'Puzzles']);
   h += trainerAnsicht({
     umdrehen: T.spieler === 'b',
-    fertigHtml: () => `<div class="card tip"><b>${T.fehler ? 'Gelöst' : 'Sauber gelöst'}</b><span class="mute small"> ${T.fehler ? T.fehler + ' Fehler' : 'ohne Fehler'}</span></div>
-      <button class="bigbtn" data-ln="puz-weiter"${rest ? '' : ' disabled'}>${rest ? 'Nächstes Puzzle' : 'Alle gelöst'}</button>`,
+    fertigHtml: () => '<p class="ln-weiter">Nächstes Puzzle …</p>',
   });
+  h += `<p class="ln-quelle">${T.live ? 'Live von' : 'Gespeichertes Puzzle von'} <a href="https://lichess.org/training/${esc(T.pid)}" target="_blank" rel="noopener">Lichess #${esc(T.pid)}</a></p>`;
   return h;
 }
 
@@ -324,7 +389,7 @@ export function viewLernen() {
     if (schirm === 'end') return endspielSeite(id);
     if (schirm === 'stell') return stellungSeite(id);
     if (schirm === 'puzzles') return puzzleMenue();
-    if (schirm === 'puz') return puzzleSeite(id, A.pid);
+    if (schirm === 'puz') return puzzleSeite(id);
     return hub();
   } catch (e) { return `<div class="card warn">Lernen-Fehler: ${esc(e.message)}</div>`; }
 }
@@ -353,7 +418,6 @@ document.addEventListener('click', e => {
   else if (a === 'tipp') { if (T) { tipp(T); } }
   else if (a === 'loesung') { if (T && !T.fertig) T.nachricht = `Gesucht ist ${loesungSan(T)}.`; }
   else if (a === 'nochmal') { const alt = T; stoppeTimer(); T = null; if (alt && alt.art === 'oeff') A.modus = 'ueben'; }
-  else if (a === 'puz-weiter') { const alt = T; stoppeTimer(); T = null; A.pid = null; if (alt) A.id = alt.gruppe; }
   else return;
   neu();
 });
