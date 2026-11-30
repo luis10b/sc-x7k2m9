@@ -39,6 +39,12 @@ function engineErsatz() {
   };
 }
 
+/** Die gespeicherten Lichess-Puzzles für «Puzzle blind» und «Matt in 2» (dieselben wie im Reiter «Lernen»). */
+const puzzles = () => fetch(new URL('../lernen/puzzles.json', import.meta.url)).then(r => {
+  if (!r.ok) throw new Error('Konnte die Puzzles nicht laden');
+  return r.json();
+});
+
 /** Lädt die Cockpit-Module einmal; gibt {BrettUebungen, BrettBlindpartie, BrettKurs} zurück. */
 export function ladeBlindModule() {
   if (bereit) return bereit;
@@ -53,7 +59,7 @@ export function ladeBlindModule() {
     h.href = new URL('../blind/haut.css', import.meta.url).href;
     document.head.appendChild(h);
   }
-  bereit = SKRIPTE.reduce((p, s) => p.then(() => skript(s)), Promise.resolve())
+  bereit = SKRIPTE.reduce((p, s) => p.then(() => skript(s)), puzzles().then(d => { window.BlindPuzzles = d; }))
     .then(() => ({ BrettUebungen: window.BrettUebungen, BrettBlindpartie: window.BrettBlindpartie, BrettKurs: window.BrettKurs }))
     .catch(e => { bereit = null; throw e; });
   return bereit;

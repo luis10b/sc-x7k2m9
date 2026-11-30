@@ -30,7 +30,7 @@
    Bedienung: pointerdown (schnell), Mac-Tasten: Esc zurück · Leertaste Seite wechseln · ←/→ zwei Knöpfe · 1–4 Wahl ·
    0–9 Zahl · a–h + 1–8 Feld/Zug · K D T L S B (Weiss) / k d t l s b (Schwarz) / 0 leer · Enter Fertig/weiter ·
    Rücktaste löschen. Keine rAF-Schleife, nichts an :root, nur Klassen bu- (und vorhandene bt-).
-   Globale: window.Chess (chess.js 1.4), LearnChessData (Puzzles), LearnChessBoard.glyph (Figuren, sonst Unicode).
+   Globale: window.Chess (chess.js 1.4), BlindPuzzles (Lichess), LearnChessData (Matt in 1), LearnChessBoard.glyph (Figuren, sonst Unicode).
    ============================================================ */
 const BrettUebungen = (() => {
   const KEY = 'jait.uebungen.v1';
@@ -272,40 +272,6 @@ const BrettUebungen = (() => {
     ['Lewitzki gegen Marshall, Breslau 1912', 'd4 e6 e4 d5 Nc3 c5 Nf3 Nc6 exd5 exd5 Be2 Nf6 O-O Be7 Bg5 O-O dxc5 Be6 Nd4 Bxc5 Nxe6 fxe6 Bg4 Qd6 Bh3 Rae8 Qd2 Bb4 Bxf6 Rxf6 Rad1 Qc5 Qe2 Bxc3 bxc3 Qxc3 Rxd5 Nd4 Qh5 Ref8 Re5 Rh6 Qg5 Rxh3 Rc5 Qg3'],
     ['Rotlewi gegen Rubinstein, Lodz 1907', 'd4 d5 Nf3 e6 e3 c5 c4 Nc6 Nc3 Nf6 dxc5 Bxc5 a3 a6 b4 Bd6 Bb2 O-O Qd2 Qe7 Bd3 dxc4 Bxc4 b5 Bd3 Rd8 Qe2 Bb7 O-O Ne5 Nxe5 Bxe5 f4 Bc7 e4 Rac8 e5 Bb6+ Kh1 Ng4 Be4 Qh4 g3 Rxc3 gxh4 Rd2 Qxd2 Bxe4+ Qg2 Rh3'],
   ].map(([name, z]) => ({ name, zuege: z.split(' ') }));
-
-  /* Eigene Blind-Taktiken und Matt-in-2 (offline erzeugt mit einer 0x88-Suche, 3–4 Halbzüge + Schlagabtausch:
-     genau ein Zug gewinnt mind. 2 Bauerneinheiten, kein zweiter mehr als ½). Format „Brett Seite Zug“, | getrennt. */
-  const TAKTIK_ROH = [
-    'r1bqkb1r/p1pp1p1p/1p2pnp1/n7/1BPP4/4PNP1/PPQ1KP1P/RN3B1R b f8b4|rn1q1rk1/1p2bppp/p2p4/4p3/4P1n1/1PN1BP2/1PPQ2PP/2KR1B1R w f3g4|r3k2r/p1p1qpbp/2p3p1/4pb2/1Pn5/3PP1P1/P2Q1P1P/RNBRN1K1 w d3c4|r1q1kbnr/p3pp2/1pp3bp/8/3P4/2P2N2/PP2QPPR/1RB1KB2 b g6b1|3kb3/b1p3pB/8/2B1P3/5P1p/1PKP4/8/8 b a7c5|1r5k/p2r1pp1/6np/1B1p4/1P3P2/P1R1P1P1/1KQ4P/7b b b8b5',
-    'r1bq1br1/p1ppkp2/2p3p1/4N2p/1PnPp3/P6P/1BP2PP1/RN1Q1RK1 w e5c4|r3kb1r/1pqbpppp/n1p2n1B/p7/3P4/2NB1N2/PPP1QPPP/R4K1R b g7h6|8/3k4/p1p1B3/8/1P6/4b3/1K6/1B4b1 b d7e6|r1bqkb1r/pp3ppp/8/3pp3/2n2B2/1QP5/PP2NPPP/RN2K2R b e5f4|r1bqr1k1/ppp1npbp/3pn1p1/3P4/2P1PRP1/8/PP2B2P/RNBQN1K1 w d5e6|r3kr2/pbp2ppp/1pp5/n3P3/Pb6/1P3N2/R1PB1PPP/1N3R1K w d2b4',
-    '8/5k2/1B6/8/K2bp3/8/8/8 b d4b6|rnbqk2r/pp3pp1/4p3/2bpP2p/8/Q2P1N2/PP3PPP/R1B1K1NR b c5a3|r2q1k1r/ppp2ppp/2n2n2/b2p1b2/3PP3/2BB1N2/PP2QPPP/RN2K2R w e4f5|4r1k1/8/p3R3/8/8/4P3/2K5/8 w e6e8|2rq1rk1/4pp1p/ppbp3b/6p1/4BPP1/5N2/PPPQN2P/2K1R2R b c6e4|1rk2b2/p6r/1p1q2p1/2p2n1p/P3PPpP/3P4/1P1BQ3/R1K3NR w e4f5',
-    'rnbq3r/pp2kp1p/3p1npb/2pP4/4P3/2N1BN2/PP2BPPP/R2QK2R w e3h6|4k1n1/p7/3p1p1p/P1p2P2/R1P3Pb/1P3b1P/1K6/6N1 w g1f3|rn2kb2/pp3q1r/3p1B2/2pP2pp/8/PP2PNPb/4KPBP/R3Q2R b h3g2|r1b1kr2/1pqnppbp/p2p1np1/1N6/4P3/P3BP1P/NPP3P1/R2QKB1R b a6b5|rn2kbnr/1p2pp1p/p1p1b1p1/q7/2BP4/2N1QN2/PPPB1PPP/R3K2R b e6c4|rnqbk2r/7p/1p1PBpp1/p3p2P/Pn1p4/N4P1R/1PPK1P2/R1B4Q b c8e6',
-    'r1bq4/p1p2k2/2p2pr1/n2p2pp/PP1P4/1Q4P1/2P2P1P/RNB3RK w b4a5|r2qkb1r/p5pp/2p2p2/nB1np3/8/7P/PPPP1P1P/RNBQK2R b c6b5|rq2kbnr/pp1n1pp1/2p1p2p/7P/3P4/3Q1PN1/PPPN2P1/R1B1K2R b b8g3|8/6N1/2k3Nn/8/n7/7K/8/1r2R3 b b1e1|r3r3/p2k3p/2p2p2/3p4/P1p2P2/6KP/1PR2P2/4R3 b e8e1|rn1q1rk1/ppp3b1/5ppp/4p1n1/2Pp1P2/8/PP1NQ1PP/R1B1KRN1 w f4g5',
-    'r2qk2r/1pp2p1p/pnnPp3/4P1pb/8/3B4/PPP1QPPP/RNB1R2K b h5e2|r4r2/4b3/4p1B1/3p2P1/knp4P/P3BP1R/4K3/6N1 w a3b4|rq2k1nr/pp3pp1/4p2p/4n3/2Q5/4PN2/PPb3PP/RN2KBR1 b e5c4|r1bqkbnr/p1pp1ppp/2p5/6B1/4P3/8/PPP2PPP/RN1QKB1R w g5d8|1k6/r7/p5p1/P1p1PR2/b1Bp4/P7/1P6/4K3 b g6f5|2b1r3/2p2p1r/1k3p2/6b1/p3B3/P2N4/1P5P/RN3K1R b e8e4',
-    '2r4r/1p1b4/2p3kp/p3pp2/P6P/N5P1/n1BP1P2/2R2K1R b a2c1|3N1Bn1/4n2k/8/7N/8/5r2/3K4/1b5R w h5f4|rnbqkb1r/pQ3ppn/4p2p/2pp4/2PP1P2/4P1P1/PP4BP/RNB2KNR b c8b7|B2k4/7p/2p2pP1/1P6/5pP1/8/3K4/4b3 w d2e1|r1q2rk1/n2bbppp/p2p4/3np1N1/1pp1P3/1PPP2PP/P1B2P1K/RNBQR3 w e4d5|4r3/p5b1/1p1krp2/3p3P/1P5P/P4P2/8/1R1K1BR1 w g1g7',
-    'r2k2n1/pb3qpr/1p2p3/1P1pPp1p/3P1P1N/1nN3PP/Pb1B2BQ/3KR2R w a2b3|rnbq1rk1/pppp1ppp/4pn2/8/1bPP4/P1N5/1PQ1PPPP/R1BK1BNR w a3b4|r1b1k2r/1p1n1ppp/p1p1B3/8/3P3P/4PNP1/PP1K1P2/R6R b f7e6|r1bq1rk1/pp1n1pp1/1bp2n1p/3Np3/4P3/1B3N1P/PPP2PP1/1RBQR1K1 b c6d5|r7/p1B2kb1/2p2pp1/1r5p/P2P4/4K1P1/5P1P/4R2R w a4b5|8/3k4/8/4B2p/8/6b1/8/1K6 b g3e5',
-    'r3r2k/pb1pqp1p/npp1pnp1/6B1/P1PP2P1/Q4P1B/1P1KP2P/R5NR w a3e7|1rb2k1r/pp1q2b1/1n2p1n1/3p2Np/3P1P2/6P1/PPB1N2P/R1BQK2R w c2g6|r2qk2r/pp1n1pp1/4pn1p/1N3b2/PbBp4/1P2PN2/3Q1PPP/R1B1R1K1 w d2b4|rnbq1rk1/1pp1bppp/p3p3/2n5/2QP4/N4NP1/PP2PPBP/R1B2RK1 w d4c5|1r3br1/1p2pqpn/Q1p1p1k1/N6p/PP1PN3/6P1/2P2P1P/1R2KR2 b b7a6|2r1k1nr/q2n2p1/1pp2bbp/pN1Ppp2/P1P4P/3Q1PP1/1P1N3R/R1B1KB2 b c6b5',
-    'rn1q2k1/1p4pr/pnpbpp2/4N3/2PP4/1P2B3/P3QPPP/R4RK1 b f6e5|rn3q2/4rkb1/1p2p1p1/pb2Pp1p/3P3P/3B2P1/P2B1P2/R2Q1KNR b b5d3|r1bq1rk1/pppnppbp/3p1np1/4N3/1P1PPP2/2N5/P1P3PP/R1BQKB1R b d6e5|r3kbnr/1pqn2p1/p1p1p3/3pPp1p/2NP1B1P/2P5/PP3PP1/R2QKB1R b d5c4|rn2kb2/1pq1pppr/p1p4p/4P3/7P/N2Q1P2/PPP2P2/R1B1K2R w d3h7|1rbq1rk1/pp1nbppp/3p4/1PpP2B1/2Bp4/5N2/P1P2PPP/R2Q1RK1 b e7g5',
-    '1n3bnr/r2qkppp/1pp1p3/p1NpP3/P2P3P/4Q1P1/1PP2P2/R1B1KB1R b b6c5|rn2k1nr/2q3p1/2p1p2p/ppb2p1P/8/2PQB1N1/PP1K1PPR/1R3B2 w e3c5|rnb2rk1/pppppq1p/5npb/2P2pB1/3P4/N4NPP/PP2PPB1/R2Q1RK1 w g5h6|1q3r2/4k2p/r1np2p1/pp1P1p1n/B1Q2PbP/2R5/PP4P1/NN2KR2 b b5c4|8/1r1b1k2/7p/1pp1R3/5P2/5P1P/2r2B1K/7R b c2f2|7k/n3N3/8/1p4N1/8/8/4n3/5K2 w f1e2',
-    'r1bkq2r/pp4bp/B1n1p1p1/4Pp2/Q7/1Rp2N2/P3KPPP/2B4R b b7a6|rn5r/p2pkp2/2p1pn1p/1b4p1/3PN1P1/4P2B/1R3P1P/1N2K2R b f6e4|r1bqk2r/p1pp1ppp/1p6/3Pn3/2B1n3/2N5/PP1N1PPP/R2Q1K1R b e4d2|r2qkb1r/pp1n1ppp/2p1pn2/3pPb2/3P4/5N2/PPPNBPPP/R1BQK2R w e5f6|2r2kn1/pp3r2/7p/P1p2p1P/2P3p1/2R2NP1/5P2/3KR3 b g4f3|4k3/p7/2p5/p2n4/P7/1r1PB2P/4B1K1/8 b d5e3',
-    'r3qrk1/2p2p2/bpn1p3/p3Q2p/3P3P/P4PK1/4P1P1/R4BNR b c6e5|rnb1kb1r/pp1p1ppp/8/q1pn4/8/2N1B3/PP2PPPP/R2QKBNR w d1d5|rnq1k2r/pppnbpp1/3Pp3/7p/2PP1P2/P7/1P1Qb1PP/RNB1NRK1 b e2f1|r1b1kb1r/ppp2ppp/1nn5/3qp3/8/2N1PNP1/PP1P1PBP/R1BQ1RK1 w c3d5|rnbqk2r/1ppp3p/p1n4b/4N1B1/4p2P/P2P1PpK/1PP1B3/RN1Q3R b h6g5|rn1qkbnr/pp2pp1p/2p3p1/3P4/4b3/6N1/PPP2PPP/R1BQKBNR w g3e4',
-    '1k4N1/4r2n/8/8/2p5/8/8/1K5R w g8e7|3rkbnr/1p1b3p/p1q1p3/n1PpPpp1/3P2B1/P1P4P/2QN1PPN/R1B1K1R1 b f5g4|n7/3k4/4p3/8/P1K5/6nN/4N3/8 b g3e2|r1b3r1/p7/4p3/p1kpK3/8/5PR1/2P2RP1/6N1 w g3g8|7k/8/8/8/4P2p/1r3R2/7K/8 b b3f3|2kN1n2/6r1/7p/6bp/1P2Rp2/8/3R1N1P/5Kn1 b g5d8',
-    'r1bk1b1r/1pp2ppp/2p5/p3Pn2/7N/2P5/PP3PPP/RNB2RK1 b f5h4|8/1r6/1p6/4k2n/4N3/8/R7/4K3 b e5e4|r4k2/7p/6p1/P2P4/8/P4PP1/4r3/3R1K2 w f1e2|rnbq2kr/pp3p2/2p2p1p/3p4/1Q1PN3/2P5/P3PPPP/R3KB1R b d5e4|2nb1r2/1bpq1pk1/3p2p1/1P1Qp2p/1PP5/5P2/3P2PP/1NB1RK2 b b7d5|1r1k3r/1pp3p1/2p1bp1p/p3Pn2/P2bNB2/1PP3P1/5PKP/RN3R2 w c3d4',
-    'r1b2b1r/2pkqppp/p1n5/1p1p4/3P3P/NPn2N2/PBP1QPP1/R3KB1R b c3e2|r1bqkr2/ppp1bppp/1nn5/4p3/8/2N3PB/PP1PPP1P/R1BQNRK1 b c8h3|6k1/p2rR1N1/8/1P6/8/1K6/3P4/4n3 b d7e7|1r6/1kpr4/p4p2/1pP4p/8/P1PRBP1K/6P1/1N6 w d3d7|r2k1bnr/pp2qpp1/4p2p/2n4P/8/1Q4N1/PPPN1PP1/R1B1K2R b c5b3|rn1Bkb1r/6pp/3P1p2/p6n/N3p3/P1P3P1/1P3P1P/R2RK3 b e8d8',
-    'r1bq1rnk/7p/p1npp3/5p2/3P1P2/1p2BNPP/4P3/R1QK1BR1 w c1c6|4k3/2B4p/8/2P3p1/1P2P3/8/6K1/5b2 w g2f1|r1bqk1nr/pp3ppp/2n1p3/2ppP1B1/3P4/P1P5/2P2PPP/R2QKBNR b d8g5|r1bqk2r/pp1pbppp/2n2n2/2pP4/N7/8/PP2PPPP/R1BQKBNR w d5c6|r1bqk2r/p4pp1/2pb1n1p/4p3/P1n5/5N2/1PPPBPPP/RNBQK2R w e2c4|2b2k2/6pr/ppp2n2/7p/PP2rp1P/2PN4/1B2R1KP/2R5 b e4e2',
-    '2b1qrk1/r3bp1p/1p3Bp1/pNp3P1/P2Q4/1P1p1B2/2P2P1P/R3R1K1 b c5d4|1rb3k1/p2r1p2/1n2pp2/1P4N1/2pp1P2/P7/4P1PP/2RK1B1R b f6g5|r1b1k2r/1ppq1pbp/1n1p1np1/pN4N1/P1BPPB2/7P/RPP3PR/3QK3 b b6c4|rnbq2kb/pppr3p/3pp1p1/Q2n1p2/2PP1B2/5NP1/PP2PPBP/RN3RK1 w c4d5|rnbq1rk1/1pppp1bp/5npB/p4p2/3P4/5NP1/PPP1PPBP/RN1QR1K1 b g7h6|8/2pk4/1p6/p7/P1P2bP1/2PK4/8/2R5 b f4c1',
-    'rn1k4/p3bppr/1p2p3/5qPp/3pN3/P2K1N1P/1P3P2/RQB4R b f5f3|1k3b2/R7/3b4/2B1n3/1r4p1/2N5/2K5/2B5 b d6c5|rnbq1rk1/ppp2ppp/4pb2/3p4/2PPN3/4P3/PP3PPP/R2QKBNR b d5e4|rnb1kb1r/pppp1p1p/5q2/8/2B1npNP/8/PPPP2P1/RNBQK2R w g4f6|1nq3r1/3bk3/2p1p1p1/pP1B4/6P1/N1Q5/5P2/4R1K1 b c6d5|rn1qkb1r/pp2pppp/3p1n2/8/b2NP3/2N5/PPP1BPPP/R1BQK2R w c3a4',
-    'rn2qb1r/pp1kpppp/2p1bn1B/8/PPpP4/R1N2NP1/4PP1P/3QKB1R b g7h6|k4N2/q7/8/8/8/1K6/6n1/5Q2 w f1g2|rn1qkb1r/ppp1pppp/8/3np3/3P2bN/1P6/P1P2PPP/RNBQKB1R b g4d1|2R5/5p1k/5P1r/p3PK2/8/r1P5/8/R7 b a3a1|r2qkb1r/pp1nnppp/4p3/1BPpP3/3B4/5b2/PPP2PPP/RN1Q2RK b f3d1|rnbqkb1r/pp3ppp/3p4/2pP2B1/6n1/2N5/PP2PPPP/R2QKBNR b d8g5',
-    '8/8/Rp2k2p/5p2/1P5p/3Kb3/1P6/8 w d3e3|r2k4/p1pnq3/2n5/1P1QNP1r/b7/P7/3N4/1R2KBR1 b e7e5|r2q1rk1/pppbppbp/n2p1np1/8/N2PPP2/3B1N2/PPPK2PP/R1BQ3R b d7a4|r4bnr/1pk1q3/p1np1p1p/4p1p1/2P1P3/1N2B1Pb/PP1KNP1P/RQ3BR1 w f1h3|4r2q/pp5k/1n2R3/b2p2p1/1p1P4/2P1Q1PP/PBP1K3/1R6 w e6e8|6kr/8/8/7p/r6B/3R4/1R5K/8 b a4h4',
-    '2rk2r1/5p2/pp3q1p/6p1/b1PpP3/3B1P2/P1Q2K1P/R6R b a4c2|8/n1r5/8/8/8/2k1P3/2P1R3/4K1Rr b h1g1|rn1qk2r/pb1p1ppp/2p1pn2/1Pb5/3P3N/1PB3P1/P2NPP1P/R2QKB1R w d4c5|rnbqk1nr/p4ppp/1p2p3/3pP3/2BP1P2/P1P5/2PB2PP/R2QK1NR b d5c4|7k/8/8/4p1P1/1P6/1R6/8/K2b4 b d1b3|rn2kb1r/ppBbpppp/2p5/q7/P1BP2nP/2N2N2/1PP2PP1/R2QK1R1 b a5c7',
-    'r1bq1r1k/2p2pbp/n2pp1p1/p3P3/2BP1P1P/P1N1nN2/1PP3P1/R1BQK1R1 w c1e3|3k3r/rp2n1pp/2p2p2/p1P1P3/P3PP2/3B1Pn1/R6P/2BK3R w h2g3|1n1q3r/2Q2k2/rp3npp/p3Pp2/4b3/P7/1PPB1PBP/R3K1R1 b d8c7|8/3k4/5bR1/1p6/8/8/4K3/8 w g6f6|rn1qk1r1/ppp1ppbp/3p1np1/5b2/3PPP2/2N2N2/PPPK2PP/R1BQ1B1R w e4f5|r1b1k1n1/ppQ4r/8/5pqp/P7/2PKP3/6P1/RN3B1R w c7h7',
-    '1n6/3p4/4rk2/1rP1Rp1p/N7/1P4P1/P3RK2/8 b e6e5|k7/8/8/p7/8/8/2R5/n5K1 b a1c2|1nb1kbr1/rpqn1ppp/3p4/p3p3/4P2P/4B3/PPPN1PP1/RNQ1KB1R w e3a7|3nr2r/p2b1nk1/1p2p3/3p2Bp/P2P4/6P1/RP2NRKP/1B6 b f7g5',
-  ].join('|');
-  const MATT2_ROH = [
-    '7k/b1r5/8/2Q5/8/3K1B2/5P2/8 w c5f8|4R2Q/2nn1k2/8/5P2/8/8/7P/4K3 w h8h5,h8g8|1k6/5R2/3Rb3/8/P7/2P5/8/7K w d6e6|k7/p7/1RK1prr1/5p2/8/8/6Q1/8 w c6c7|2k5/8/1K5Q/8/2P5/8/8/8 w h6d2|6kb/1R6/5nK1/P3P3/8/8/6N1/8 w b7b8',
-    '6k1/8/5Q2/1PKp4/3N4/8/8/8 w d4e6,d4f5|k7/n1B5/Kb3R2/8/8/8/8/8 w f6f8|4k3/Np2ppb1/8/7p/PP6/6q1/1R2KPrn/1Q1R4 b g2f2,g3f2|5k2/p2Q1p2/3r1B2/2P5/8/8/2K2P2/8 w d7c8|k7/p7/K6N/3p3B/8/8/8/R7 w a1b1|rnb5/p4p1r/1pP3kp/4P1b1/2Bp4/q4PR1/1PPQNK2/1RB5 w g3g5',
-    '6k1/2p5/6p1/6K1/8/2P2R2/P7/4R3 w g5h6,g5g6|8/4k3/R7/4p3/8/8/1KQ5/8 w c2h7,c2c7',
-  ].join('|');
 
   /* ============================================================
      ÜBUNGEN — Erzeuger: (stufe 1–5, rnd, ctx{sicht, seite}) → Aufgabe
@@ -772,68 +738,67 @@ const BrettUebungen = (() => {
       brett: { sicht: zug }, loesung: `Matt: ${mz.san.map(sanDe).join(' oder ')}`, zeig: [mz.uci[0].slice(0, 2), mz.uci[0].slice(2, 4)] }] };
   };
 
-  /* Puzzle blind: eigene geprüfte Taktiken (eindeutiger Gewinnzug, Suche 3–4 Halbzüge) + LearnChessData, nach Figurenzahl */
+  /* Puzzle blind und Matt in 2: echte Lichess-Puzzles (window.BlindPuzzles = lernen/puzzles.json), nach Figurenzahl.
+     Bewertet wie bei Lichess: richtig ist der Zug der Lösung – oder jeder Zug, der sofort matt setzt. */
   const BAND = [[5, 11], [9, 15], [13, 19], [17, 24], [22, 32]];
   let taktikCache = null, matt2Cache = null;
+  const zugAus = (u) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+  /* [id, Stellung vor dem Gegnerzug, "Gegnerzug Lösung…"] → Aufgabe ab der Stellung, in der man selbst zieht */
+  function ausPuzzle([id, vorher, text], thema) {
+    const c = neu(vorher), [gegner, ...zuege] = text.split(' ');
+    const m = c.move(zugAus(gegner));
+    return { id, fen: c.fen(), zuege, u: zuege[0], zuletzt: m.san, thema, n: figurenZahl(c.fen()) };
+  }
+  const gruppen = () => (typeof window !== 'undefined' && window.BlindPuzzles) || {};
+  const nachFiguren = (a, b) => a.n - b.n || (a.id < b.id ? -1 : 1);
   function taktiken() {
     if (!taktikCache) {
-      taktikCache = TAKTIK_ROH.split('|').filter(Boolean).map((z, i) => { const [b, s, u] = z.split(' '); const fen = `${b} ${s} - - 0 1`; return { id: 't' + i, fen, u, n: figurenZahl(fen) }; });
-      const D = LCD();
-      if (D) D.puzzles().forEach((p) => taktikCache.push({ id: p.id, fen: p.fen, u: p.loesung[0].slice(0, 4), n: figurenZahl(p.fen), thema: D.themaLabel(p.themen[0]) }));
+      const da = new Map();                                   // manche Puzzles stehen in mehreren Themen
+      Object.values(gruppen()).forEach((g) => g.puzzles.forEach((p) => { if (!da.has(p[0])) da.set(p[0], ausPuzzle(p, g.name)); }));
+      taktikCache = Array.from(da.values()).sort(nachFiguren);
     }
     return taktikCache;
   }
   const puzzlePool = (s) => taktiken().filter((t) => t.n >= BAND[s - 1][0] && t.n <= BAND[s - 1][1]);
-  GEN.puzzle = (s, rnd) => {
-    const pool = puzzlePool(s);
-    if (!pool.length) return GEN.matt1(Math.min(5, s), rnd);
-    const p = zwahl(rnd, pool);
-    const c = neu(p.fen);
-    const m = c.move({ from: p.u.slice(0, 2), to: p.u.slice(2, 4), promotion: 'q' });
-    const zug = p.fen.split(' ')[1];
-    const th = p.thema ? p.thema.toLowerCase().replace(/^./, (x) => x.toUpperCase()) : m.san.endsWith('#') ? 'Matt' : 'Material gewinnen';
-    return { key: p.id, daten: { id: p.id, fen: p.fen, u: p.u }, fragen: [{ art: 'zug', liste: figurenListe(p.fen), frage: `${zug === 'w' ? 'Weiss' : 'Schwarz'} am Zug`,
-      gross: 'Bester Zug?', zusatz: s <= 2 ? `Thema: ${th}` : '', soll: [p.u], brett: { sicht: zug }, loesung: `Richtig: ${sanDe(m.san)}`, zeig: [p.u.slice(0, 2), p.u.slice(2, 4)] }] };
-  };
-
-  /* Matt in 2 (geprüft): erster Zug, dann antwortet der Gegner am zähesten, dann das Matt */
   function matt2Daten() {
-    if (!matt2Cache) {
-      matt2Cache = MATT2_ROH.split('|').filter(Boolean).map((z, i) => { const [b, s, u] = z.split(' '); const fen = `${b} ${s} - - 0 1`; return { id: 'm' + i, fen, u: u.split(','), n: figurenZahl(fen) }; })
-        .sort((a, b) => a.n - b.n || (a.id < b.id ? -1 : 1));
-    }
+    if (!matt2Cache) matt2Cache = ((gruppen().matt2 || {}).puzzles || []).map((p) => ausPuzzle(p, 'Matt in 2')).sort(nachFiguren);
     return matt2Cache;
   }
   const matt2Pool = (s) => { const d = matt2Daten(), k = d.length / 5; return d.slice(Math.floor((s - 1) * k), Math.floor(s * k)); };
-  function zaehesteAntwort(c) {
-    let best = null, bestN = 99;
-    c.moves({ verbose: true }).forEach((m) => { c.move(m); const mz = mattZuege(c.fen()); const k = mz ? mz.uci.length : 99; c.undo(); if (k >= 1 && k < bestN) { bestN = k; best = m; } });
-    return best;
-  }
-  GEN.matt2 = (s, rnd) => {
-    const pool = matt2Pool(s);
-    if (!pool.length) return GEN.matt1(s, rnd);
-    const p = zwahl(rnd, pool);
-    const c = neu(p.fen);
-    const zug = p.fen.split(' ')[1], wer = zug === 'w' ? 'Weiss' : 'Schwarz', geg = zug === 'w' ? 'Schwarz' : 'Weiss';
-    const erster = c.move({ from: p.u[0].slice(0, 2), to: p.u[0].slice(2, 4), promotion: 'q' }); c.undo();
-    const a = { key: p.id, daten: { id: p.id, fen: p.fen, u: p.u }, fragen: [{ art: 'zug', liste: figurenListe(p.fen), frage: `${wer} am Zug`, gross: 'Matt in 2', soll: p.u,
-      brett: { sicht: zug }, loesung: `Erster Zug: ${sanDe(erster.san)}`, zeig: [p.u[0].slice(0, 2), p.u[0].slice(2, 4)] }] };
+
+  /* Alle eigenen Züge einer Aufgabe: nach jedem richtigen Zug antwortet der Gegner wie in der Lösung. Falsch beendet sie. */
+  function lichessAufgabe(p, gross, zusatz) {
+    const c = neu(p.fen), zug = p.fen.split(' ')[1], wer = zug === 'w' ? 'Weiss' : 'Schwarz', geg = zug === 'w' ? 'Schwarz' : 'Weiss';
+    let i = 0;
+    function frage(extra) {
+      const soll = p.zuege[i];
+      const matt = c.moves({ verbose: true }).filter((m) => m.san.endsWith('#')).map((m) => m.from + m.to);
+      const probe = neu(c.fen()), m = probe.move(zugAus(soll));
+      return Object.assign({ art: 'zug', soll: Array.from(new Set([soll.slice(0, 4)].concat(matt))), brett: { sicht: zug },
+        loesung: `Richtig: ${sanDe(m.san)}`, zeig: [soll.slice(0, 2), soll.slice(2, 4)], daten: { fen: c.fen() } }, extra);
+    }
+    const a = { key: p.id, daten: { id: p.id, fen: p.fen, zuege: p.zuege }, fragen: [frage({ liste: figurenListe(p.fen), frage: `${wer} am Zug`, gross,
+      zusatz: [`Zuletzt: ${geg} ${sanDe(p.zuletzt)}`, zusatz].filter(Boolean).join(' · ') })] };
     a.naechste = (r, ist) => {
-      if (a.fragen.length >= 2) return null;
-      const u = r ? String(ist).slice(0, 4) : p.u[0];
-      const m1 = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: 'q' });
-      const antw = zaehesteAntwort(c);
-      if (!antw) return null;
-      c.move(antw);
-      const mz = mattZuege(c.fen());
-      if (!mz || !mz.uci.length) return null;
-      const f = { art: 'zug', frage: 'Jetzt das Matt', gross: `${geg}: ${sanDe(antw.san)}`, zugtext: `${sanDe(m1.san)} ${sanDe(antw.san)}`, soll: mz.uci, brett: { sicht: zug },
-        loesung: `Matt: ${mz.san.map(sanDe).join(' oder ')}`, zeig: [mz.uci[0].slice(0, 2), mz.uci[0].slice(2, 4)], vorlesen: antw.san, daten: { fen: c.fen() } };
+      if (!r || String(ist).slice(0, 4) !== p.zuege[i].slice(0, 4) || i + 2 >= p.zuege.length) return null;   // falsch, anderes Matt oder fertig
+      const mein = c.move(zugAus(p.zuege[i])), antw = c.move(zugAus(p.zuege[i + 1]));
+      i += 2;
+      const f = frage({ frage: 'Weiter', gross: `${geg}: ${sanDe(antw.san)}`, zugtext: `${sanDe(mein.san)} ${sanDe(antw.san)}`, vorlesen: antw.san });
       a.fragen.push(f);
       return f;
     };
     return a;
+  }
+  GEN.puzzle = (s, rnd) => {
+    const pool = puzzlePool(s);
+    if (!pool.length) return GEN.matt1(Math.min(5, s), rnd);
+    const p = zwahl(rnd, pool);
+    return lichessAufgabe(p, 'Bester Zug?', s <= 2 ? `Thema: ${p.thema}` : '');
+  };
+  GEN.matt2 = (s, rnd) => {
+    const pool = matt2Pool(s);
+    if (!pool.length) return GEN.matt1(s, rnd);
+    return lichessAufgabe(zwahl(rnd, pool), 'Matt in 2');
   };
 
   GEN.erkennen = (s, rnd) => {
@@ -918,7 +883,7 @@ const BrettUebungen = (() => {
     { id: 'eroeffnung', ue: 'eroeffnung', st: [1, 5], g: 'Eröffnungen', name: 'Eröffnung blind', satz: 'Deine Linie Zug um Zug, ohne Brett' },
     { id: 'nachbauen', ue: 'nachbauen', st: [1, 5], g: 'Visualisieren', name: 'Stellung nachbauen', satz: 'Nach den Zügen sechs Figuren finden' },
     { id: 'merken-viel', ue: 'merken', st: [3, 5], g: 'Visualisieren', name: 'Volle Stellung merken', satz: '8 bis 12 Figuren, kürzer sichtbar' },
-    { id: 'puzzle', ue: 'puzzle', st: [1, 5], g: 'Taktik blind', name: 'Puzzle blind', satz: 'Den einen Gewinnzug finden' },
+    { id: 'puzzle', ue: 'puzzle', st: [1, 5], g: 'Taktik blind', name: 'Puzzle blind', satz: 'Lichess-Puzzles im Kopf lösen' },
     { id: 'langpartie', ue: 'langpartie', st: [1, 5], g: 'Visualisieren', name: 'Lange Partie', satz: 'Meisterpartie im Kopf, Kontrollfragen' },
     { id: 'matt-dame', partie: { art: 'matt', figur: 'q', elo: 2000, spicken: false, zugGrenze: 25 }, g: 'Mattführung', name: 'Matt mit der Dame', satz: 'K+D gegen K, blind, in 25 Zügen' },
     { id: 'matt-turm', partie: { art: 'matt', figur: 'r', elo: 2000, spicken: false, zugGrenze: 35 }, g: 'Mattführung', name: 'Matt mit dem Turm', satz: 'K+T gegen K, blind, in 35 Zügen' },
@@ -1745,7 +1710,7 @@ const BrettUebungen = (() => {
     _frage: () => (R && R.phase === 'frage' ? R.f : null), _phase: () => (R ? R.phase : ''),
     _intern: { GEN, pruefe, wegStand, LINIEN, PARTIEN, linieZuege, eintragen, partieEintragen, partieZaehlt, naechstesLevel, erledigt,
       fenMap, figurenListe, sanDe, sprechText, mattZuege, legal, spiegeln, seed, kdist, ziele, figurenZahl, leerStand, taktiken, puzzlePool, matt2Daten, matt2Pool,
-      zaehesteAntwort, mattStartFen, mittelStartFen, IKON, FIGUR_IKON, BAND, FENSTER, GESCHAFFT_MIN, ZIEL_SEK, PARTIE_SEK, MIN_PARTIE_ZUEGE, MAX_BLICKE, RTEXT, stand },
+      mattStartFen, mittelStartFen, IKON, FIGUR_IKON, BAND, FENSTER, GESCHAFFT_MIN, ZIEL_SEK, PARTIE_SEK, MIN_PARTIE_ZUEGE, MAX_BLICKE, RTEXT, stand },
   };
 })();
 window.BrettUebungen = BrettUebungen;
