@@ -4,7 +4,7 @@ const read = (k, d) => { try { const v = localStorage.getItem(P + k); return v =
 const write = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
 export const DEFAULT_PROFILE = {
-  chesscom: [], lichess: '', lichessToken: '', minutes: 60, goal: null, depth: 12, maxGames: 10,
+  chesscom: [], lichess: '', lichessToken: '', minutes: 60, goal: null, depth: 12, maxGames: 10, timeClass: '',
 };
 
 export const store = {
@@ -20,6 +20,8 @@ export const store = {
   setDone: (id, v) => write('done:' + id, v),
   lastSync: () => read('lastSync', 0),
   setLastSync: v => write('lastSync', v),
+  get: (k, d) => read(k, d),
+  set: (k, v) => write(k, v),
   clear() {
     try { Object.keys(localStorage).filter(k => k.startsWith(P)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* egal */ }
   },

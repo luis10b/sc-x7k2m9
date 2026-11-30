@@ -257,6 +257,14 @@ export function lernenUebersicht() {
   };
 }
 
+/** Anzeigename zu einer Eröffnung, Puzzle-Gruppe oder Endspiel-Stellung; null, solange die Daten laden. */
+export function lernenName(art, id) {
+  if (art === 'oeff') { const o = oeffnung(id); return o ? o.name : null; }
+  if (art === 'puz') return daten.puz && daten.puz[id] ? daten.puz[id].name : null;
+  const s = daten.end && daten.end.find(x => x.id === id);
+  return s ? s.titel : null;
+}
+
 // ------------------------------------------------------------ Ansicht und Ereignisse
 export function viewLernen() {
   try {
@@ -277,9 +285,9 @@ export function viewLernen() {
 }
 
 function gehe(ziel) {
-  const [s, id] = String(ziel).split(':');
+  const [s, id, modus] = String(ziel).split(':');
   stoppeTimer(); T = null;
-  A = { schirm: s, id: id || null };
+  A = { schirm: s, id: id || null, modus: modus || undefined };
   window.scrollTo(0, 0);
 }
 

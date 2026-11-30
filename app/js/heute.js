@@ -1,10 +1,10 @@
-// Heute-Seite: ruhig und knapp. Oben der Verlauf (Genauigkeit der letzten Partien), darunter die Aufgaben des Tages aus dem ganzen System
-// (Kurs, Eröffnung, Puzzles, Endspiel, dazu der Plan aus den Partien) und der Fortschritt in allen Bereichen. Reine Ansicht: die Daten
-// kommen aus main.js (Partien, Plan) und den Übersichten von Kurs und Lernen.
+// Heute-Seite: zuerst die Aufgaben des Tages (abhaken, direkt hinspringen), darunter Rating, Kennzahlen und Trainingsstand.
+// Rechnung in js/heute-plan.js. Unten: der Langzeit-Verlauf in 5-Tage-Runden, der im Profil steht.
 import { kursUebersicht } from './blind-kurs.js';
-import { lernenUebersicht } from './lernen.js';
-import { figurSvg } from './blind-brett.js';
-import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert, kennzahlen, LINEALE, lage, zone } from './heute-core.js';
+import { lernenUebersicht, lernenName } from './lernen.js';
+import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
+import { ZEITFORMATE, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingVerlauf, kennzahl } from './heute-plan.js';
+import { nextGoal } from './plan.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LEITER_LEVELS = 29;
@@ -16,21 +16,58 @@ function leiterStand() {
     const d = JSON.parse(localStorage.getItem('jait.uebungen.v1')) || {};
     const l = d.l || {};
     const ids = Object.keys(l);
-    const heute = isoVon(new Date());
     return {
       geschafft: ids.filter(i => l[i].geschafft).length,
-      vorl: ids.filter(i => l[i].vorlaeufig && !l[i].geschafft).length,
-      sekHeute: ids.reduce((n, i) => n + ((l[i].tage && l[i].tage[heute]) || 0), 0),
       tage: Object.keys(d.fertigeTage || {}),
       proTag: ids.reduce((o, i) => { Object.keys(l[i].tage || {}).forEach(t => { o[t] = (o[t] || 0) + (l[i].tage[t] || 0); }); return o; }, {}),
     };
-  } catch (e) { return { geschafft: 0, vorl: 0, sekHeute: 0, tage: [], proTag: {} }; }
+  } catch (e) { return { geschafft: 0, tage: [], proTag: {} }; }
 }
 
-// ------------------------------------------------------------ Kurven
+/** Welche Übungen heute drankommen: einmal pro Tag gewählt, damit die Liste beim Abhaken nicht wechselt. */
+function auswahl(store, heute, l) {
+  let a = store.get('tag.auswahl', null);
+  if (!a || a.datum !== heute) a = { datum: heute };
+  ['puz', 'oeff', 'end'].forEach(k => { if (!a[k] && l.vorschlag[k]) a[k] = l.vorschlag[k].id; });
+  store.set('tag.auswahl', a);
+  const o = {};
+  ['puz', 'oeff', 'end'].forEach(k => { if (a[k]) o[k] = { id: a[k], name: lernenName(k, a[k]) || a[k] }; });
+  return o;
+}
+
+/** Aufgaben des Tages mit ihrem Stand; merkt sich «x von y erledigt» für die Wochenanzeige.
+ *  ctx: {profile, p (Plan), games (passende Partien), store} */
+export function tagesStand(ctx) {
+  const { profile, p, games, store } = ctx;
+  const heute = isoVon(new Date());
+  const k = kursUebersicht(), l = lernenUebersicht();
+  const gesehen = store.get('tag.fehler', {});
+  const partien = store.get('tag.partien', {});
+  const z = zeitformat(profile);
+  const pause = pauseFaellig(games, heute);
+  const fehlerZahl = games.slice(0, 6).reduce((n, g) => n + g.errors.filter(e => e.class !== 'Inaccuracy').length, 0);
+  const aufgaben = tagesAufgaben({
+    minuten: profile.minutes, z, pause, fehlerZahl, picks: auswahl(store, heute, l),
+    fokus: p.focus.main, lichessSpiel: !profile.chesscom.length,
+    stand: {
+      partien: partien.datum === heute && partien.z === z ? partien.n : 0,
+      fehler: gesehen.datum === heute ? gesehen.ids.length : 0,
+      puz: l.heute.puz, oeff: l.heute.oeff, end: l.heute.end, blind: k ? k.heute : 0,
+    },
+  }).map(a => {
+    const manuell = store.done(`${heute}:${a.key}`);
+    return { ...a, id: `${heute}:${a.key}`, manuell, fertig: istFertig(a, manuell) };
+  });
+  const log = store.get('tag.log', {});
+  log[heute] = { n: aufgaben.filter(a => a.fertig).length, von: aufgaben.length };
+  store.set('tag.log', log);
+  return { heute, aufgaben, pause, log, k, l };
+}
+
+// ------------------------------------------------------------ 5-Tage-Runden (für den Verlauf im Profil)
 const FARBE = { acc: '#c9a45f', lern: '#6fbf73', fehl: '#e0615a' };
-let serienAn = (() => { try { return JSON.parse(localStorage.getItem('sc.hz.serien')) || { acc: true, lern: true, fehl: true }; } catch (e) { return { acc: true, lern: true, fehl: true }; } })();
 let neuZeichnen = () => {};
+let ablage = null;
 const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const schreibe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* bleibt in dieser Sitzung */ } };
 /** Start der laufenden 5-Tage-Runde. Fertige Runden gehen ins Langzeit-Protokoll (Profil); nur wenn alle Daten da sind (bereit). */
@@ -48,7 +85,107 @@ function rundeStart(heute, games, lernProTag, bereit) {
   }
   return b.start;
 }
-export function startHeute(rerender) { neuZeichnen = rerender; }
+export function startHeute(rerender, store) { neuZeichnen = rerender; ablage = store; }
+
+// ------------------------------------------------------------ Bausteine
+const HAKEN = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5 8.5 14 15 6.5"/></svg>';
+const FLAMME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 2.5c.4 3-1.4 4.6-3 6.6-1.3 1.6-2.2 3.2-2.2 5.2a5.2 5.2 0 0 0 10.4 0c0-1.7-.7-3-1.6-4.2-.2 1.1-.8 1.9-1.6 2.2.5-3.6-.6-7.4-2-9.8z"/></svg>';
+/** Verlaufslinie; leer, solange es weniger als zwei Werte gibt. */
+function linie(werte, hoehe, klasse) {
+  if (werte.length < 2) return `<span class="h-linie ${klasse}" aria-hidden="true"></span>`;
+  const lo = Math.min(...werte), hi = Math.max(...werte), W = 100;
+  const pts = werte.map((v, i) => `${(W * i / (werte.length - 1)).toFixed(1)} ${(hi === lo ? hoehe / 2 : 3 + (hoehe - 6) * (1 - (v - lo) / (hi - lo))).toFixed(1)}`);
+  return `<svg class="h-linie ${klasse}" viewBox="0 0 ${W} ${hoehe}" preserveAspectRatio="none" aria-hidden="true"><path d="M${pts.join('L')}"/></svg>`;
+}
+const balken = anteil => `<span class="h-balken"><i style="width:${Math.max(0, Math.min(100, anteil * 100)).toFixed(1)}%"></i></span>`;
+const titel = (text, rechts = '') => `<div class="h-titel"><h2>${esc(text)}</h2><span>${esc(rechts)}</span></div>`;
+const aenderung = (delta, besser, zusatz = '') => `<span class="h-delta${besser ? ' gut' : ''}">${delta ? `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)}${esc(zusatz)}` : '&nbsp;'}</span>`;
+
+function aufgabeHtml(a, naechste) {
+  const extern = a.url.startsWith('http');
+  const data = a.ln ? `data-ln="nav" data-ziel="${esc(a.ln)}"` : a.bl ? `data-bl="${esc(a.bl)}"` : '';
+  const fest = a.fertig && !a.manuell;   // von der App erkannt: nicht von Hand zurücknehmen
+  const zaehler = !a.fertig && a.auto && a.soll > 1 ? `<span class="h-zaehl">${Math.min(a.ist, a.soll)}/${a.soll}</span>` : '';
+  return `<div class="h-aufgabe${a.fertig ? ' fertig' : ''}${naechste ? ' naechste' : ''}">
+    <button type="button" class="h-haken" data-haken="${esc(a.id)}" aria-pressed="${a.fertig}" aria-label="${esc(a.titel)} erledigt"${fest ? ' disabled' : ''}><i>${a.fertig ? HAKEN : ''}</i></button>
+    <a class="h-ziel" href="${esc(a.url)}" ${extern ? 'target="_blank" rel="noopener"' : data}><span class="t"><b>${esc(a.titel)}</b><small>${esc(a.info)} · ${a.min} Min.</small></span>${zaehler}<span class="h-pfeil" aria-hidden="true">${extern ? '↗' : '›'}</span></a></div>`;
+}
+
+// ------------------------------------------------------------ Seite
+/** ctx: {profile, p (Plan), games (passende Partien), allGames, ratings, store} */
+export function viewHeute(ctx) {
+  const { profile, games, allGames, ratings, store } = ctx;
+  const { heute, aufgaben, pause, log, k, l } = tagesStand(ctx);
+  const le = leiterStand(), now = new Date();
+
+  // 5-Tage-Runden für das Profil weiterführen
+  const lernProTag = {};
+  const plus = (t, n) => { lernProTag[t] = (lernProTag[t] || 0) + n; };
+  Object.entries(l.proTag || {}).forEach(([t, v]) => plus(t, (v.puz || 0) + 5 * (v.oeff || 0) + 5 * (v.end || 0)));   // Puzzle 1, Eröffnung und Endspiel je 5 Punkte
+  Object.entries(k ? k.proTag : {}).forEach(([t, n]) => plus(t, n * 0.4));                                          // Kurs-Karte 0,4
+  Object.entries(le.proTag || {}).forEach(([t, sek]) => plus(t, sek / 60));                                         // Leiter: 1 Punkt je Minute
+  rundeStart(heute, games, lernProTag, !!k);
+
+  // Kopf
+  const aktiv = [...(k ? k.tage : []), ...l.tage, ...le.tage, ...allGames.map(g => String(g.date || '').slice(0, 10)), ...Object.keys(log).filter(t => log[t].n > 0)].filter(Boolean);
+  const s = serie(aktiv);
+  const datum = now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+  let h = `<header class="h-kopf"><img src="icon.svg" alt=""><div><b>Heute</b><span>${esc(datum)}</span></div>
+    <span class="h-serie${s ? '' : ' aus'}" title="Tage in Folge">${FLAMME}${s}</span></header>`;
+
+  // Woche und Aufgaben
+  const offen = aufgaben.filter(a => !a.fertig);
+  const woche = wocheVon(heute).map((t, i) => {
+    const e = log[t], anteil = e && e.von ? e.n / e.von : 0;
+    return `<span class="h-tag${t === heute ? ' heute' : ''}${anteil >= 1 ? ' voll' : ''}"><small>${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i]}</small><i style="--p:${Math.round(anteil * 100)}%">${anteil >= 1 ? HAKEN : ''}</i></span>`;
+  }).join('');
+  h += `<section class="h-karte h-liste"><div class="h-woche" aria-label="Erledigte Aufgaben dieser Woche">${woche}</div>
+    <div class="h-stand"><b>${aufgaben.length - offen.length} von ${aufgaben.length}</b><span>${offen.length ? `noch ${offen.reduce((n, a) => n + a.min, 0)} Min.` : 'Alles erledigt'}</span></div>
+    ${balken(aufgaben.length ? (aufgaben.length - offen.length) / aufgaben.length : 0)}
+    ${pause ? '<p class="h-pause">2 Niederlagen in Folge: heute keine Partien mehr.</p>' : ''}
+    ${[...offen, ...aufgaben.filter(a => a.fertig)].map((a, i) => aufgabeHtml(a, i === 0 && !a.fertig)).join('')}</section>`;
+
+  // Rating
+  const z = zeitformat(profile);
+  const mit = ratings.filter(r => r.value != null);
+  const cc = mit.filter(r => r.source === 'chess.com');
+  const basis = cc.length ? cc : mit;
+  const schnitt = mittelRating(basis), verlauf = ratingVerlauf(basis);
+  const delta = verlauf.length > 1 && schnitt != null ? schnitt - verlauf[0] : null;
+  const ziel = profile.goal || nextGoal(schnitt);
+  const ersteTs = Math.min(...basis.filter(r => r.hist && r.hist.length).map(r => r.hist[0][0]));
+  const seit = Number.isFinite(ersteTs) ? new Date(ersteTs * 1000).toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric' }) : '';
+  const start = profile.goal ? Math.min(verlauf.length ? Math.min(...verlauf) : ziel - 200, ziel - 100) : ziel - 100;
+  h += titel(basis.length > 1 ? `Rating · Ø ${basis.length} Accounts` : 'Rating', ZEITFORMATE[z]);
+  h += `<section class="h-karte"><div class="h-rating"><div><b>${schnitt ?? '–'}</b>${aenderung(delta, delta > 0, delta && seit ? ` seit ${seit}` : '')}</div>${linie(verlauf, 44, 'gross')}</div>
+    ${schnitt != null ? `${balken((schnitt - start) / (ziel - start))}<div class="h-skala"><span>${schnitt < ziel ? `noch ${ziel - schnitt}` : 'erreicht'}</span><span>Ziel ${ziel}</span></div>` : `<p class="h-leer">Noch keine Wertung in ${esc(ZEITFORMATE[z])}.</p>`}
+    ${ratings.length > 1 ? `<div class="h-konten">${ratings.map(r => `<span><small>${esc(r.label)}${r.source === 'lichess' ? ' · Lichess' : ''}</small><b>${r.value ?? '–'}</b></span>`).join('')}</div>` : ''}</section>`;
+
+  // Kennzahlen
+  const n = Math.min(10, games.length);
+  h += titel('Deine Partien', n ? `letzte ${n}` : '');
+  h += `<div class="h-kacheln">${['acc', 'sieg', 'fehl'].map(art => {
+    const m = kennzahl(art, games);
+    return `<a class="h-kachel" href="${art === 'fehl' ? '#fehler' : '#partien'}"><small>${m.name}</small><b>${m.text}</b>${aenderung(m.delta, m.besser)}${linie(m.linie, 28, '')}</a>`;
+  }).join('')}</div>`;
+
+  // Training
+  const zeile = (name, wert, von, href, data = '') => `<a class="h-reihe" href="${href}" ${data}><span><b>${esc(name)}</b><small>${wert} / ${von}</small></span>${balken(wert / von)}</a>`;
+  h += titel('Training');
+  h += `<section class="h-karte">${k ? zeile('Blind-Kurs', k.gem, k.gesamt, '#blind', 'data-bl="kurs-auf"') : ''}
+    ${zeile('Blind-Leiter', le.geschafft, LEITER_LEVELS, '#blind', 'data-bl="menue"')}
+    ${zeile('Eröffnungen', l.oeffN, l.oeffGesamt, '#lernen', 'data-ln="nav" data-ziel="liste:weiss"')}
+    ${zeile('Endspiel', l.endN, l.endGesamt, '#lernen', 'data-ln="nav" data-ziel="endspiel"')}
+    ${zeile('Puzzles', l.puzN, 560, '#lernen', 'data-ln="nav" data-ziel="puzzles"')}</section>`;
+  return h;
+}
+
+document.addEventListener('click', ev => {
+  const t = ev.target.closest && ev.target.closest('[data-haken]');
+  if (!t || !ablage) return;
+  ablage.setDone(t.dataset.haken, t.getAttribute('aria-pressed') !== 'true');
+  neuZeichnen();
+});
 
 /** Weiche Linie durch alle vorhandenen Punkte einer Reihe; Pfad und letzter Punkt. */
 function pfad(werte, x, y) {
@@ -71,7 +208,6 @@ function kurven(r, n = BLOCK) {
   const hoehe = (art, v) => H - py - (H - 2 * py) * normiert(art, v);   // gemeinsame Skala: gleiche Höhe heisst gleich viel Fortschritt
   const ZEIGEN = ['acc', 'lern', 'fehl'];
   ZEIGEN.forEach(k => {
-    if (!serienAn[k]) return;
     const werte = r[k];
     const vorhanden = werte.filter(a => a != null).length;
     if (!vorhanden) return;
@@ -92,120 +228,6 @@ function kurven(r, n = BLOCK) {
   return `<svg class="hz-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurven der laufenden Runde">
     <defs><linearGradient id="hzf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a45f" stop-opacity=".22"/><stop offset="1" stop-color="#c9a45f" stop-opacity="0"/></linearGradient></defs>
     <line x1="0" x2="${W}" y1="${py}" y2="${py}" class="hz-raster"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="hz-raster"/><line x1="0" x2="${W}" y1="${H - py}" y2="${H - py}" class="hz-raster"/>${svg}</svg>`;
-}
-
-/** Drei Spalten unter den Kurven: Farbe, Name, Wert. Antippen schaltet die Kurve ein oder aus. */
-function schalter(wert) {
-  const e = (k, name, w) => `<button type="button" class="hz-sp${serienAn[k] ? ' an' : ''}" data-hz="${k}" aria-pressed="${serienAn[k] ? 'true' : 'false'}"><span class="k"><i style="background:${FARBE[k]}"></i>${name}</span><b>${esc(w.v)}</b><small>${esc(w.u)}</small></button>`;
-  return `<div class="hz-spalten">${e('acc', 'Genauigkeit', wert.acc)}${e('lern', 'Lernen', wert.lern)}${e('fehl', 'Fehler', wert.fehl)}</div>`;
-}
-
-document.addEventListener('click', ev => {
-  const t = ev.target.closest && ev.target.closest('[data-hz]');
-  if (!t) return;
-  serienAn[t.dataset.hz] = !serienAn[t.dataset.hz];
-  try { localStorage.setItem('sc.hz.serien', JSON.stringify(serienAn)); } catch (e) { /* egal */ }
-  neuZeichnen();
-});
-
-/** Letzte Ergebnisse als Punkte: Sand = Sieg, Grau = Remis, Rot = Niederlage (älteste links). */
-function ergebnisse(games) {
-  const l = games.slice(0, 12).reverse();
-  if (!l.length) return '';
-  const siege = l.filter(g => g.result === 'Sieg').length;
-  return `<div class="hz-ergebnis"><div class="hz-punkte" aria-label="Letzte Ergebnisse">${l.map(g => `<i class="${g.result === 'Sieg' ? 'w' : g.result === 'Niederlage' ? 'l' : 'r'}" title="${esc(g.result)}"></i>`).join('')}</div><span>${siege} von ${l.length} gewonnen</span></div>`;
-}
-
-// ------------------------------------------------------------ Bausteine
-const zeile = ({ titel, unter, fertig, href, data, check }) => {
-  const kopf = `<span class="hz-ring${fertig ? ' ok' : ''}" aria-hidden="true">${fertig ? '<svg viewBox="0 0 20 20"><path d="M5 10.5 8.5 14 15 6.5"/></svg>' : ''}</span><span class="hz-t"><b>${esc(titel)}</b><small>${esc(unter)}</small></span>`;
-  if (check) return `<label class="hz-zeile"><input type="checkbox" data-k="${esc(check)}"${fertig ? ' checked' : ''} aria-label="erledigt">${kopf}</label>`;
-  return `<a class="hz-zeile" href="${esc(href)}" ${data || ''}>${kopf}<span class="hz-pfeil" aria-hidden="true">›</span></a>`;
-};
-const balken = ({ titel, wert, anteil, vorl = 0, href, data }) => `<a class="hz-fort" href="${esc(href)}" ${data || ''}>
-  <span class="hz-fort-k"><b>${esc(titel)}</b><small>${esc(wert)}</small></span>
-  <span class="hz-bar"><i style="width:${Math.max(0, Math.min(100, anteil * 100)).toFixed(1)}%"></i>${vorl ? `<i class="v" style="width:${Math.max(0, Math.min(100, vorl * 100)).toFixed(1)}%"></i>` : ''}</span></a>`;
-
-// ------------------------------------------------------------ Kennzahlen der Runde
-const lineal = (art, name, wert, hinweis) => {
-  const L = LINEALE[art];
-  if (wert == null) return `<div class="hz-m leer"><div class="hz-m-k"><span>${esc(name)}</span><b>–</b></div><div class="hz-skala"><span class="hz-ticks">${L.ticks.map(() => '<i></i>').join('')}</span></div><div class="hz-m-t">${L.ticks.map(t => `<span>${esc(L.fmt(t))}</span>`).join('')}</div></div>`;
-  const pct = lage(art, wert), z = zone(pct);
-  return `<div class="hz-m"><div class="hz-m-k"><span>${esc(name)}${hinweis ? `<small>${esc(hinweis)}</small>` : ''}</span><b class="z${z}">${esc(L.fmt(wert))}</b></div>
-    <div class="hz-skala"><span class="hz-ticks">${L.ticks.map(() => '<i></i>').join('')}</span><i class="hz-mk ${z}" style="left:${pct.toFixed(1)}%"></i></div>
-    <div class="hz-m-t">${L.ticks.map(t => `<span>${esc(L.fmt(t))}</span>`).join('')}</div></div>`;
-};
-function kennzahlenHtml(kz, tagNr) {
-  return `<h2>Diese Runde · Tag ${tagNr || 1} von ${BLOCK}</h2><div class="hz-metriken">
-    ${lineal('elo', 'Wertung', kz.elo, kz.partien ? `${kz.partien} ${kz.partien === 1 ? 'Partie' : 'Partien'}` : '')}
-    ${lineal('acc', 'Genauigkeit', kz.acc)}
-    ${lineal('sieg', 'Siegquote', kz.sieg)}
-    ${lineal('fehl', 'Fehler je Partie', kz.fehl, 'weniger ist besser')}
-    ${lineal('lern', 'Lernen', kz.lern > 0 ? kz.lern : (kz.lern === 0 ? 0 : null))}</div>`;
-}
-
-// ------------------------------------------------------------ Seite
-/** ctx: {p (Plan), games, store, istErledigt(id)}. */
-export function viewHeute(ctx) {
-  const { p, games, store } = ctx;
-  const now = new Date(), idx = (now.getDay() + 6) % 7, today = p.days[idx];
-  const k = kursUebersicht(), l = lernenUebersicht(), le = leiterStand();
-  const st = p.stats, r = p.rating;
-
-  // --- Kopf mit Graph
-  const heuteIso = isoVon(now);
-  const lernProTag = {};
-  const plus = (t, n) => { lernProTag[t] = (lernProTag[t] || 0) + n; };
-  Object.entries(l.proTag || {}).forEach(([t, v]) => plus(t, (v.puz || 0) + 5 * (v.oeff || 0) + 5 * (v.end || 0)));   // Puzzle 1, Eröffnung und Endspiel je 5 Punkte
-  Object.entries(k ? k.proTag : {}).forEach(([t, n]) => plus(t, n * 0.4));                                          // Kurs-Karte 0,4
-  Object.entries(le.proTag || {}).forEach(([t, sek]) => plus(t, sek / 60));                                         // Leiter: 1 Punkt je Minute
-  const start = rundeStart(heuteIso, games, lernProTag, !!k);
-  const tage5 = blockTage(start);
-  const tagNr = tage5.indexOf(heuteIso) + 1;
-  const R = reihen(tage5, games, lernProTag);
-  R.lern = R.lern.map((v, i) => (tage5[i] > heuteIso ? null : v));
-  const letzte = a => { const v = a.filter(z => z != null); return v.length ? v[v.length - 1] : null; };
-  const wert = {
-    acc: { v: letzte(R.acc) != null ? Math.round(letzte(R.acc)) + ' %' : '–', u: 'zuletzt' },
-    lern: { v: '+' + Math.round(letzte(R.lern) || 0), u: 'Punkte' },
-    fehl: { v: letzte(R.fehl) != null ? String(Math.round(letzte(R.fehl) * 10) / 10) : '–', u: 'je Partie' },
-  };
-  const gross = r.average != null ? { v: r.average, t: 'Rating' } : (st.avg_accuracy != null ? { v: Math.round(st.avg_accuracy) + ' %', t: 'Genauigkeit' } : { v: '–', t: 'Noch keine Partien' });
-  const tage = [...(k ? k.tage : []), ...l.tage, ...le.tage, ...games.map(g => String(g.date || '').slice(0, 10))].filter(Boolean);
-  const s = serie(tage);
-  let h = `<div class="hz-top"><span></span><span class="hz-ritter" aria-hidden="true">${figurSvg('n', 'w')}</span><span class="hz-flamme${s ? '' : ' aus'}" title="Serie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 2.5c.4 3-1.4 4.6-3 6.6-1.3 1.6-2.2 3.2-2.2 5.2a5.2 5.2 0 0 0 10.4 0c0-1.7-.7-3-1.6-4.2-.2 1.1-.8 1.9-1.6 2.2.5-3.6-.6-7.4-2-9.8z"/></svg><b>${s}</b></span></div>`;
-  if (p.warning) h += `<div class="card warn"><b>Heute Pause</b><br>${esc(p.warning)}</div>`;
-  h += `<section class="hz-kopf"><div class="hz-zahl"><b>${esc(gross.v)}</b><span>${esc(gross.t)}${r.average != null && r.goal > r.average ? ` · noch ${r.goal - r.average} bis ${r.goal}` : ''}</span></div>
-    ${kurven(R)}<div class="hz-achse"><span>${String(tage5[0]).slice(8, 10)}.${String(tage5[0]).slice(5, 7)}.</span><span>Tag ${tagNr || 1} von ${BLOCK}</span></div>${schalter(wert)}${ergebnisse(games)}</section>${kennzahlenHtml(kennzahlen(tage5, games, letzte(R.lern) || 0), tagNr)}`;
-
-  // --- Aufgaben des Tages
-  const auto = [];
-  if (k) auto.push({ titel: k.akt ? `Blind: ${k.akt.id} ${k.akt.name}` : 'Blind: alle Schritte offen', unter: `${k.faellig ? k.faellig + ' Wiederholung' + (k.faellig > 1 ? 'en' : '') + ' fällig · ' : ''}5 Min. · ${k.heute} Karten heute`, fertig: k.heute >= 10, href: '#blind', data: 'data-bl="kurs-auf"' });
-  auto.push({ titel: `Eröffnung: ${l.vorschlag.oeff.name}`, unter: '5 Min. · Üben', fertig: l.heute.oeff >= 1, href: '#lernen', data: `data-ln="nav" data-ziel="oeff:${esc(l.vorschlag.oeff.id)}"` });
-  auto.push({ titel: `Puzzles: ${l.vorschlag.puz.name}`, unter: `10 Min. · ${l.heute.puz} von 3 gelöst`, fertig: l.heute.puz >= 3, href: '#lernen', data: `data-ln="nav" data-ziel="puz:${esc(l.vorschlag.puz.id)}"` });
-  if (l.vorschlag.end && idx % 2 === 0) auto.push({ titel: `Endspiel: ${l.vorschlag.end.name}`, unter: '5 Min. · Stellung lösen', fertig: l.heute.end >= 1, href: '#lernen', data: `data-ln="nav" data-ziel="stell:${esc(l.vorschlag.end.id)}"` });
-  const plan = today.tasks.filter(t => t.kind !== 'puzzle').map(t => ({ titel: t.title.replace(/\s*\(.*?\)\.?\s*$/, '').replace(/\.\s.*$/, ''), unter: `${t.minutes} Min.`, fertig: store.done(t.id), check: t.id }));
-  const alle = [...auto, ...plan];
-  const n = alle.filter(a => a.fertig).length;
-  h += `<h2>Heute · ${n} von ${alle.length}</h2><div class="hz-liste">${alle.map(zeile).join('')}</div>`;
-
-  // --- Fortschritt
-  h += `<h2>Fortschritt</h2><div class="hz-liste hz-fortschritt">`;
-  if (k) h += balken({ titel: 'Blind-Kurs', wert: `${k.gem} von ${k.gesamt} gemeistert`, anteil: k.gem / k.gesamt, vorl: (k.gem + k.vorl) / k.gesamt, href: '#blind', data: 'data-bl="kurs-auf"' });
-  h += balken({ titel: 'Blind-Leiter', wert: `${le.geschafft} von ${LEITER_LEVELS} Levels`, anteil: le.geschafft / LEITER_LEVELS, vorl: (le.geschafft + le.vorl) / LEITER_LEVELS, href: '#blind' });
-  h += balken({ titel: 'Eröffnungen', wert: `${l.oeffN} von ${l.oeffGesamt} geübt`, anteil: l.oeffN / l.oeffGesamt, href: '#lernen', data: 'data-ln="nav" data-ziel="liste:weiss"' });
-  h += balken({ titel: 'Endspiel', wert: `${l.endN} von ${l.endGesamt} gelöst`, anteil: l.endN / l.endGesamt, href: '#lernen', data: 'data-ln="nav" data-ziel="endspiel"' });
-  h += balken({ titel: 'Puzzles', wert: `${l.puzN} gelöst`, anteil: Math.min(1, l.puzN / 560), href: '#lernen', data: 'data-ln="nav" data-ziel="puzzles"' });
-  h += `</div>`;
-
-  // --- Fokus der Woche (aus den eigenen Partien)
-  const m = p.focus.main;
-  h += `<h2>Fokus der Woche</h2><div class="hz-fokus"><b>${esc(m.tag)}</b><p>${esc(m.advice)}</p></div>`;
-
-  h += `<h2>Mehr</h2><div class="card" style="padding:4px 14px"><details><summary>Vor jedem Zug</summary><div style="padding:0 4px 12px">${p.rules.map((x, i) => `<div style="display:flex;gap:12px;padding:6px 0"><b style="color:var(--accent)">${i + 1}</b><span>${esc(x)}</span></div>`).join('')}</div></details>
-    <details><summary>Ganze Woche</summary>${p.days.map((d, i) => `<details ${i === idx ? 'open' : ''} style="margin-left:6px"><summary>${esc(d.name)}</summary>${d.tasks.map(t => `<div class="small mute" style="padding:4px 0 8px 4px">${esc(t.title)} · ${t.minutes} Min.</div>`).join('')}</details>`).join('')}</details>
-    <details><summary>Als App installieren</summary><div style="padding:0 4px 14px" class="small mute">iPhone: Teilen → «Zum Home-Bildschirm». Android: Menü ⋮ → «App installieren».</div></details></div>`;
-  return h;
 }
 
 // ------------------------------------------------------------ Profil: Langzeit-Verlauf

@@ -24,8 +24,8 @@ function ccResult(r) {
   return 'Remis';
 }
 
-/** Lädt die neuesten Partien eines Chess.com-Accounts. */
-export async function fetchChessCom(user, { limit = 20, maxArchives = 3 } = {}) {
+/** Lädt die neuesten Partien eines Chess.com-Accounts in einem Zeitformat (rapid, blitz, bullet). */
+export async function fetchChessCom(user, { limit = 20, maxArchives = 6, timeClass = 'rapid' } = {}) {
   const u = user.trim();
   let archives;
   try {
@@ -40,7 +40,7 @@ export async function fetchChessCom(user, { limit = 20, maxArchives = 3 } = {}) 
     let month;
     try { month = await getJSON(url); } catch (e) { continue; }
     for (const g of (month.games || []).slice().reverse()) {
-      if (g.rules !== 'chess' || !g.pgn) continue;
+      if (g.rules !== 'chess' || !g.pgn || g.time_class !== timeClass) continue;
       const white = g.white.username.toLowerCase() === u.toLowerCase();
       const me = white ? g.white : g.black, opp = white ? g.black : g.white;
       games.push({
@@ -53,28 +53,24 @@ export async function fetchChessCom(user, { limit = 20, maxArchives = 3 } = {}) 
       if (games.length >= limit) break;
     }
   }
-  // Aktuelles Rating: der Zeitmodus, in dem du zuletzt am meisten gespielt hast
+  // Aktuelles Rating im gewählten Zeitformat
   let rating = null;
   try {
     const stats = await getJSON(`${CC}${encodeURIComponent(u)}/stats`);
-    const tally = {};
-    for (const g of games) tally[g.timeClass] = (tally[g.timeClass] || 0) + 1;
-    const order = Object.keys(tally).sort((a, b) => tally[b] - tally[a]);
-    for (const cls of order) {
-      const v = stats['chess_' + cls] && stats['chess_' + cls].last && stats['chess_' + cls].last.rating;
-      if (v) { rating = { value: v, cls }; break; }
-    }
+    const s = stats['chess_' + timeClass];
+    const v = s && s.last && s.last.rating;
+    if (v) rating = { value: v, cls: timeClass };
   } catch (e) { /* Rating aus der letzten Partie nehmen */ }
-  if (!rating && games.length) rating = { value: games[0].myRating, cls: games[0].timeClass };
+  if (!rating && games.length) rating = { value: games[0].myRating, cls: timeClass };
   return { games, rating };
 }
 
-/** Lädt die neuesten Partien eines Lichess-Accounts. */
-export async function fetchLichessGames(user, { limit = 20 } = {}) {
+/** Lädt die neuesten Partien eines Lichess-Accounts in einem Zeitformat. */
+export async function fetchLichessGames(user, { limit = 20, timeClass = 'rapid' } = {}) {
   const u = user.trim();
   let text;
   try {
-    const r = await fetch(`${LI}/api/games/user/${encodeURIComponent(u)}?max=${limit}&pgnInJson=true&opening=true&moves=false`,
+    const r = await fetch(`${LI}/api/games/user/${encodeURIComponent(u)}?max=${limit}&perfType=${timeClass}&pgnInJson=true&opening=true`,
       { headers: { Accept: 'application/x-ndjson' } });
     if (r.status === 404) throw new Error(`Lichess-Benutzer «${u}» nicht gefunden.`);
     if (!r.ok) throw new Error('Lichess ist gerade nicht erreichbar.');
@@ -104,15 +100,31 @@ export async function fetchLichessGames(user, { limit = 20 } = {}) {
   let rating = null;
   try {
     const info = await getJSON(`${LI}/api/user/${encodeURIComponent(u)}`);
-    const tally = {};
-    for (const g of games) tally[g.timeClass] = (tally[g.timeClass] || 0) + 1;
-    for (const cls of Object.keys(tally).sort((a, b) => tally[b] - tally[a])) {
-      const v = info.perfs && info.perfs[cls] && info.perfs[cls].rating;
-      if (v) { rating = { value: v, cls }; break; }
-    }
+    const perf = info.perfs && info.perfs[timeClass];
+    if (perf && perf.games && perf.rating) rating = { value: perf.rating, cls: timeClass };
   } catch (e) { /* egal */ }
-  if (!rating && games.length) rating = { value: games[0].myRating, cls: games[0].timeClass };
+  if (!rating && games.length) rating = { value: games[0].myRating, cls: timeClass };
   return { games, rating };
+}
+
+/** Zählt die seit «seit» (Sekunden) beendeten Partien im Zeitformat, über alle Accounts. Für den Haken «Partien spielen».
+ *  Wirft, wenn ein Account nicht abgefragt werden konnte (dann bleibt der alte Stand stehen). */
+export async function countGamesSince({ chesscom = [], lichess = '' }, timeClass, seit) {
+  let n = 0;
+  for (const u of chesscom) {
+    const archives = (await getJSON(`${CC}${encodeURIComponent(u.trim())}/games/archives`, { cache: 'no-cache' })).archives || [];
+    for (const url of archives.slice(-2)) {
+      const month = await getJSON(url, { cache: 'no-cache' });
+      n += (month.games || []).filter(g => g.rules === 'chess' && g.time_class === timeClass && g.end_time >= seit).length;
+    }
+  }
+  if (lichess) {
+    const r = await fetch(`${LI}/api/games/user/${encodeURIComponent(lichess)}?since=${seit * 1000}&max=50&perfType=${timeClass}&moves=false`,
+      { headers: { Accept: 'application/x-ndjson' } });
+    if (!r.ok) throw new Error('Lichess ist gerade nicht erreichbar.');
+    n += (await r.text()).split('\n').filter(l => l.trim()).length;
+  }
+  return n;
 }
 
 // ------------------------------------------------------------ Lichess Puzzle-Statistik (braucht Token)

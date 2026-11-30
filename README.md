@@ -14,7 +14,8 @@ Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
 
 ## Was die Basis-App macht
 
-1. **Anmeldung:** Man gibt den Chess.com-Benutzernamen ein (öffentliche API, kein Passwort). Optional Lichess-Name und
+1. **Anmeldung:** Man gibt einen oder mehrere Chess.com-Benutzernamen ein (öffentliche API, kein Passwort) und wählt das
+   Zeitformat (ohne Auswahl Schnellschach). Optional Lichess-Name und
    Lichess-Anmeldung (nur Lesezugriff auf Puzzle-Statistik, `puzzle:read`) oder ein eigener Token.
 2. **Partien laden:** neueste Partien von Chess.com (und Lichess), mehrere Accounts möglich.
 3. **Analyse im Browser:** Stockfish 17.1 (WASM, Lite) bewertet jede Stellung. Fehler werden nach Verlust an Gewinnchance
@@ -27,7 +28,8 @@ Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
    - das **Zeitbudget pro Tag** (30 bis 120 Minuten),
    - die Regel «nach 2 Niederlagen in Folge Pause».
 5. Anzeige in sechs Reitern:
-   - **Heute:** Rating, Kurven und Kennzahlen in 5-Tage-Runden, Aufgaben des Tages, Fortschritt, Fokus der Woche
+   - **Heute:** Aufgaben des Tages (direkt anklickbar, die meisten haken sich selbst ab) mit Wochenübersicht, Rating
+     (Durchschnitt aller Accounts), Kennzahlen der Partien, Trainingsstand
    - **Partien** und **Fehler** (mit Link zur Stellung auf Lichess)
    - **Lernen:** Eröffnungen, Verteidigungen, Strategien, Endspiel, Puzzles nach Thema
    - **Blind:** Schach ohne Brett (Kurs mit 64 Schritten, Leiter mit 29 Levels, freie Blindpartie)
@@ -57,7 +59,7 @@ Online (GitHub Pages, Stand von `main`): <https://luis10b.github.io/sc-x7k2m9/ap
 | `js/analyze.js` | Fehlererkennung und Muster (reine Logik) |
 | `js/plan.js` | Stufen, Wochenplan, Puzzle-Themen (reine Logik) |
 | `js/store.js` | Speicherung im Browser |
-| `js/heute.js`, `js/heute-core.js` | Seite «Heute»: Anzeige und Rechnung (reine Logik) |
+| `js/heute.js`, `js/heute-plan.js`, `js/heute-core.js` | Seite «Heute»: Anzeige; Aufgaben und Statistik, 5-Tage-Runden (reine Logik) |
 | `js/lernen*.js`, `lernen/` | Reiter «Lernen» und seine Daten |
 | `js/blind*.js`, `blind/` | Reiter «Blind» (Schach ohne Brett) |
 | `icon.svg`, `icon-*.png` | App-Icon (Vorlage als SVG, PNGs in 180, 192 und 512 px) |

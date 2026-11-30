@@ -52,9 +52,7 @@ Verlust an Gewinnchance: Inaccuracy ab 10, Mistake ab 20, Blunder ab 30 Prozentp
 Blunders besprechen.
 
 ## Offene Punkte
-- Fehler: Lichess-Partien werden nicht analysiert (`sources.js` fragt mit `moves=false` ab, die Züge fehlen).
 - Fehler: «Figur eingestellt» wird auch bei Abtauschen vergeben (`analyze.js` prüft nicht, ob man zurückschlägt).
-- Fehler: Ein falscher Benutzername im Profil löscht die analysierten Partien, bevor der Account geprüft ist.
 - Fehler: «Alle Daten löschen» entfernt nur `sc.*`, der Stand der Blind-Übungen (`jait.*`) bleibt.
 - Live-Test auf dem Handy und Lichess-Anmeldung (OAuth) fehlen noch.
 - Brillante Züge (!!) und gute Züge erkennen und anzeigen.
