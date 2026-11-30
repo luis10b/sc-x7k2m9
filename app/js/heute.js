@@ -1,6 +1,7 @@
 // Heute-Seite: zuerst die Aufgaben des Tages (abhaken, direkt hinspringen), darunter Rating, Kennzahlen und Trainingsstand.
 // Rechnung in js/heute-plan.js. Unten: der Langzeit-Verlauf in 5-Tage-Runden, der im Profil steht.
 import { kursUebersicht } from './blind-kurs.js';
+import { figurSvg } from './blind-brett.js';
 import { eroeffStand } from './blind-eroeffnung.js';
 import { lernenUebersicht, lernenName } from './lernen.js';
 import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
@@ -156,6 +157,8 @@ export function viewHeute(ctx) {
     return `<span class="h-tag${t === heute ? ' heute' : ''}${anteil >= 1 ? ' voll' : ''}"><small>${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i]}</small><i style="--p:${Math.round(anteil * 100)}%">${anteil >= 1 ? HAKEN : ''}</i></span>`;
   }).join('');
   h += '<div class="spalten"><div>';   // auf dem Laptop nebeneinander: links die Aufgaben, rechts die Zahlen
+  const sp = ctx.spiel || {};
+  h += `<a class="h-spielen" href="#spielen">${figurSvg('n', 'b')}<span><b>${sp.laufend ? 'Partie fortsetzen' : 'Partie spielen'}</b><small>${sp.laufend ? `gegen ${esc(sp.laufend)}` : `App-Wertung ${sp.wertung ?? '–'}`}</small></span><i aria-hidden="true">›</i></a>`;
   h += `<section class="h-karte h-liste"><div class="h-woche" aria-label="Erledigte Aufgaben dieser Woche">${woche}</div>
     <div class="h-stand"><b>${aufgaben.length - offen.length} von ${aufgaben.length}</b><span>${offen.length ? `noch ${offen.reduce((n, a) => n + a.min, 0)} Min.` : 'Alles erledigt'}</span></div>
     ${balken(aufgaben.length ? (aufgaben.length - offen.length) / aufgaben.length : 0)}

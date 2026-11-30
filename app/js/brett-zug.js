@@ -1,10 +1,12 @@
 // Bedienung wie bei Chess.com: Figur ziehen oder antippen, Premoves, Auswahl bei der Umwandlung, gleitende Züge.
-// Kennt keine Übung: Die Seite beschreibt über `holen()`, was gerade geht. Gilt für alle Bretter mit data-zug.
+// Kennt keine Übung: Jede Seite beschreibt über steuern(), was gerade geht. Gilt für alle Bretter mit data-zug.
 import { figurSvg } from './blind-brett.js';
 import { brauchtUmwandlung } from './brett-logik.js';
 
 const ZIEH_AB = 6;   // Pixel, ab denen aus einem Tippen ein Ziehen wird
-let holen = () => null, zug = null, wahlFenster = null;
+const quellen = [];   // mehrere Seiten können ein Brett bedienen (Lernen, Spielen); zuständig ist, wer etwas zurückgibt
+const holen = () => { for (const q of quellen) { const k = q(); if (k) return k; } return null; };
+let zug = null, wahlFenster = null;
 
 /** Feld, von dem gerade gezogen wird (dort wird die Figur blass gezeichnet). */
 export const zieht = () => (zug && zug.gezogen ? zug.von : null);
@@ -69,7 +71,8 @@ function aufraeumen() {
 }
 
 export function steuern(holeKontext) {
-  holen = holeKontext;
+  quellen.push(holeKontext);
+  if (quellen.length > 1) return;   // die Ereignisse hängen schon
   document.addEventListener('pointerdown', e => {
     if (e.button !== 0 || !e.isPrimary) return;
     const q = e.target.closest && e.target.closest('.bl-brett[data-zug] [data-sq]');

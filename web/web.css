@@ -23,7 +23,7 @@
   h1{font-size:34px}
   body[data-tab="start"] #view,body[data-tab="profil"] #view{max-width:720px}
   body[data-tab="freunde"] #view:not(:has(.spalten)){max-width:640px}
-  body[data-tab="partien"] .umschalter,body[data-tab="fehler"] .umschalter{max-width:360px}
+  body[data-tab="spielen"] #view>.umschalter,body[data-tab="partien"] #view>.umschalter,body[data-tab="fehler"] #view>.umschalter{max-width:420px}
 
   /* Zwei Spalten und Gitter */
   .spalten{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
@@ -41,6 +41,16 @@
   #view:has(> .card > .bl-brett)>.card:has(> .bl-brett){grid-column:1;grid-row:1/-1;align-self:start;margin:0}
   .card:has(> .bl-brett) .bl-brett{border-radius:14px}
   .bl-f s{font-size:11px;left:4px;top:4px}
+
+  /* Spielen: Namen und Uhren über und unter dem Brett, Züge und Knöpfe rechts daneben */
+  #view:has(> .card > .bl-brett):has(> .sp-spieler){grid-template-columns:minmax(0,min(calc(100vh - 190px),660px)) minmax(280px,380px);grid-template-rows:auto auto auto 1fr}
+  #view:has(> .sp-spieler)>.sp-spieler{grid-column:1;grid-row:1}
+  #view:has(> .sp-spieler)>.card+.sp-spieler{grid-row:3}
+  #view:has(> .sp-spieler)>.card.card:has(> .bl-brett){grid-column:1;grid-row:2;margin:0 0 8px}
+  #view:has(> .sp-spieler)>.sp-seite{grid-column:2;grid-row:1/span 4;padding-top:46px}
+  .sp-zuege{max-height:calc(100vh - 340px)}
+  .bl-f[class*=" kl-"]::after{width:24px;height:24px;font-size:12px;right:3px;top:3px}
+  .sp-gegner:hover{background:var(--card2)}
 
   /* Blind: Menü in zwei Spalten, Übungen und Analyse neben der Leiste statt darüber */
   #view:has(> #bl-leiter){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}

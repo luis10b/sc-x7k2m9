@@ -8,6 +8,7 @@ import { viewBlind, startBlind } from './blind.js';
 import { scrollStand, scrolleZu, startRest } from './seite.js';
 import { blindProfilHtml } from './blind-analyse.js';
 import { viewLernen, startLernen } from './lernen.js';
+import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung } from './spiel.js';
 import { viewFreunde, startFreunde } from './freunde.js';
 import { QUELLEN, schluessel, eigeneKonten, forderungsKonto } from './freunde-daten.js';
 import { viewHeute as heuteSeite, startHeute, langzeitHtml, tagesStand, gesamtHtml } from './heute.js';
@@ -118,7 +119,7 @@ async function sync() {
 // ------------------------------------------------------------ Hilfen
 const currentTab = () => { const t = (location.hash || '#heute').slice(1); return VIEWS[t] ? t : 'heute'; };
 const plan = () => buildPlan({ profile: S.profile, ratings: primaryRatings(), games: meine(), puzzles: S.puzzles });
-const heuteDaten = () => ({ profile: S.profile, p: plan(), games: meine(), allGames: S.games, ratings: S.ratings, store });
+const heuteDaten = () => ({ spiel: { laufend: laufendePartie(), wertung: appWertung().r }, profile: S.profile, p: plan(), games: meine(), allGames: S.games, ratings: S.ratings, store });
 
 // ------------------------------------------------------------ Anmeldung / Profil
 function formState() {
@@ -202,9 +203,9 @@ function saveForm() {
 // ------------------------------------------------------------ Ansichten
 function viewHeute() { return heuteSeite(heuteDaten()); }
 
-/** Kopf von «Partien»: Spiele und Fehler teilen sich einen Reiter, hier wird umgeschaltet. */
+/** Kopf von «Partien»: Spielen, Verlauf und Fehler teilen sich einen Reiter, hier wird umgeschaltet. */
 const partienKopf = (aktiv, unter = '') => `<h1>Partien</h1>${unter ? `<p class="sub">${unter}</p>` : ''}
-  <div class="umschalter">${[['partien', 'Spiele'], ['fehler', 'Fehler']].map(([k, n]) => `<a href="#${k}" class="${k === aktiv ? 'on' : ''}"${k === aktiv ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</div>`;
+  <div class="umschalter">${[['spielen', 'Spielen'], ['partien', 'Verlauf'], ['fehler', 'Fehler']].map(([k, n]) => `<a href="#${k}" class="${k === aktiv ? 'on' : ''}"${k === aktiv ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</div>`;
 
 function viewPartien() {
   const all = meine();
@@ -281,14 +282,14 @@ function viewPuzzles() {
   return h;
 }
 
-const VIEWS = { heute: viewHeute, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => viewFreunde(S.profile), profil: () => viewForm(false) + blindProfilHtml() + langzeitHtml() };
+const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => viewFreunde(S.profile), profil: () => viewForm(false) + blindProfilHtml() + langzeitHtml() };
 
 function render(keepScroll) {
   const y = scrollStand();
   const first = !S.profile;
   const tab = first ? 'start' : currentTab();
   document.body.dataset.tab = tab;   // für das Aussehen auf dem Laptop (web/web.css)
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (tab === 'fehler' ? 'partien' : tab)));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (tab === 'fehler' || tab === 'spielen' ? 'partien' : tab)));
   $('#nav').style.display = first ? 'none' : '';
   try {
     $('#view').innerHTML = first ? viewForm(true) : VIEWS[tab]();
@@ -350,6 +351,8 @@ window.addEventListener('hashchange', () => { S.form = null; render(false); });
 
 startBlind(() => render(true));
 startLernen(() => render(true));
+startSpiel(() => { if (currentTab() === 'spielen') render(true); }, store);
+navigator.storage?.persist?.();   // bittet den Browser, die gespeicherten Daten nicht von selbst zu löschen
 startHeute(() => render(true), store);
 startFreunde(() => { if (currentTab() === 'freunde') render(true); }, store);
 
