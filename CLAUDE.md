@@ -1,0 +1,40 @@
+# Schach-Coach: Projektanleitung für Claude Code
+
+## Wer arbeitet daran
+- **Luis** (Schweiz, Deutsch) und **Justin** arbeiten gemeinsam an diesem Repo. Beide bauen die Basis-App aus.
+- Sprache: Deutsch (Oberfläche, Kommentare, Commit-Texte). Antworten kurz halten. Beim Erklären lieber ein Beispiel
+  Schritt für Schritt als lange Theorie.
+- Beide sind Schüler und lernen dabei. Erkläre Änderungen kurz und verständlich.
+
+## Ziel
+Eine Handy-Web-App für **alle** Schach-Spieler: Benutzername eingeben (Chess.com, optional Lichess), Partien werden im
+Browser mit Stockfish analysiert, und die App baut einen Trainingsplan, der zu Rating, eigenen Fehlern, Puzzle-Schwächen
+und Zeitbudget des Spielers passt. Es gibt keinen Server, alle Daten bleiben im `localStorage` des Geräts.
+
+## Aufbau
+- `app/` ist die Basis-App (hier wird gearbeitet). Details stehen in `README.md`.
+  - `js/analyze.js` Fehlererkennung und Muster, `js/plan.js` Stufen und Wochenplan (beide reine Logik, mit Tests)
+  - `js/sources.js` Chess.com/Lichess, `js/engine.js` Stockfish-Worker, `js/main.js` Oberfläche, `js/store.js` Speicher
+  - `vendor/` chess.js und Stockfish.js lokal, nicht verändern
+- Der Hauptordner (`index.html`, `data/`) ist eine persönliche Beispiel-Version und gehört nicht zur Basis-App.
+
+## Regeln für die Arbeit
+1. Kleine, klare Schritte. Eine Änderung pro Commit mit verständlicher Nachricht.
+2. Vor jedem Push: `node --test app/tests/core.test.mjs` muss grün sein. Neue Logik bekommt einen Test.
+3. Teamarbeit: eigener Branch pro Aufgabe (`git switch -c <name>`), danach Pull Request. Nicht direkt auf `main` pushen,
+   ausser bei Kleinigkeiten, die der andere kennt. Vor dem Arbeiten `git pull`.
+4. UI immer im Handy-Format testen (Breite ca. 390 px) und ohne Fehler in der Konsole.
+5. Keine Tokens, Passwörter oder persönliche Daten ins Repo. Das Repo ist **öffentlich**. Lichess-Token nur im Browser des
+   Nutzers.
+6. Nur gratis Dienste (Chess.com-API, Lichess-API, Stockfish im Browser). Nichts hinzufügen, das Geld kostet.
+7. Lizenz: Stockfish.js ist GPLv3. Das Projekt muss GPL-kompatibel bleiben.
+
+## Fehlerstufen (wie chesskit/Lichess)
+Verlust an Gewinnchance: Inaccuracy ab 10, Mistake ab 20, Blunder ab 30 Prozentpunkte. Im Training nur Mistakes und
+Blunders besprechen.
+
+## Offene Punkte
+- Live-Test auf dem Handy: Chess.com-/Lichess-Aufrufe aus dem Browser (CORS) und Lichess-Anmeldung (OAuth) sind nur mit
+  gemockten Daten getestet.
+- Brillante Züge (!!) und gute Züge erkennen und anzeigen.
+- Ideen: Eröffnungs-Training, Verlauf über Wochen, Export/Import, Englisch.
