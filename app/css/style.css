@@ -75,7 +75,7 @@ label small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
 .seg button{white-space:nowrap;padding:12px 2px;font-size:15px}
 
 /* Blindschach */
-.bl-brett{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;margin:8px 0 12px;touch-action:manipulation}
+.bl-brett{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;margin:0;touch-action:manipulation}
 .bl-brett.stumm{opacity:.95}
 .bl-f{border:0;margin:0;padding:0;font:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:0}
 .bl-f.l{background:#eeeed2}.bl-f.d{background:#769656}

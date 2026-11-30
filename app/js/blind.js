@@ -22,13 +22,13 @@ export function startBlind(rerender) { neuZeichnen = rerender; }
 function brett({ figuren = null, wahl = null, umdrehen = false, klick = true, markiert = {} } = {}) {
   const reihen = umdrehen ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
   const linien = umdrehen ? [...c.FILES].reverse() : [...c.FILES];
-  let h = `<div class="bl-brett${klick ? '' : ' stumm'}" role="group" aria-label="Brett">`;
+  let h = `<div class="card"><div class="bl-brett${klick ? '' : ' stumm'}" role="group" aria-label="Brett">`;
   for (const r of reihen) for (const f of linien) {
     const sq = f + r, p = figuren && figuren[sq];
     const dunkel = c.feldFarbe(sq) === 'dunkel';
     h += `<button type="button" class="bl-f ${dunkel ? 'd' : 'l'}${wahl === sq ? ' sel' : ''}${markiert[sq] ? ' ' + markiert[sq] : ''}" data-bl="feld" data-sq="${sq}" aria-label="Feld"${klick ? '' : ' disabled'}>${p ? `<i class="${p.c}">${GLYPHE[p.t]}</i>` : ''}</button>`;
   }
-  return h + '</div>';
+  return h + '</div></div>';
 }
 
 function neuStartWerte() { zeiger++; if (engine) { engine.terminate(); engine = null; } B.uebung = null; B.partie = null; }
@@ -93,7 +93,7 @@ function uebungEnde() {
 }
 function uebungHtml() {
   const u = B.uebung;
-  const kopf = (titel) => `<div class="row"><button class="go ghost" data-bl="menue">‹ Zurück</button><span class="mute small">${esc(titel)}</span></div>`;
+  const kopf = (titel) => `<h1>${esc(titel)}</h1><p class="sub"><a class="chip" href="#blind" data-bl="menue">‹ Menü</a></p>`;
   if (u.fertig) {
     const n = u.art === 'merken' ? u.gesamt : u.n;
     return `${kopf('Fertig')}<div class="card" style="margin-top:12px"><div class="big">${u.richtig}<span class="mute" style="font-size:24px"> / ${n}</span></div>
@@ -117,8 +117,7 @@ function uebungHtml() {
 function partieSetup() {
   const e = B.einst;
   const seg = (feld, werte) => `<div class="seg">${werte.map(([w, t]) => `<button class="${e[feld] === w ? 'on' : ''}" data-bl="einst" data-f="${feld}" data-w="${w}">${t}</button>`).join('')}</div>`;
-  return `<div class="row"><button class="go ghost" data-bl="menue">‹ Zurück</button><span class="mute small">Blindpartie</span></div>
-    <h1 style="margin-top:14px">Partie einrichten</h1>
+  return `<h1>Blindpartie</h1><p class="sub"><a class="chip" href="#blind" data-bl="menue">‹ Menü</a></p>
     <label>Deine Farbe</label>${seg('farbe', [['w', 'Weiss'], ['b', 'Schwarz'], ['zufall', 'Zufall']])}
     <label>Gegner<small>Stockfish mit begrenzter Spielstärke (ungefähre Elo)</small></label>${seg('elo', [[1320, '1320'], [1500, '1500'], [1700, '1700'], [1900, '1900']])}
     <label>Zug ansagen<small>Der Zug des Gegners wird vorgelesen (Ton am Gerät an)</small></label>${seg('ansage', [[true, 'An'], [false, 'Aus']])}
@@ -221,8 +220,8 @@ function partieHtml() {
     mitte = `<div class="card bl-frage"><span class="mute">Kontrollfrage</span><div class="bl-gross" style="font-size:34px">Was steht auf ${p.frage.sq}?</div></div>
       <div class="seg" style="flex-wrap:wrap">${[...ARTEN, 'leer'].map(a => `<button data-bl="frage" data-w="${a}">${a === 'leer' ? 'Leer' : c.FIG_NAME[a]}</button>`).join('')}</div>`;
   } else mitte = brett({ figuren, wahl: p.wahl, umdrehen, klick: !p.peek });
-  return `<div class="row"><button class="go ghost" data-bl="aufgeben">Aufgeben</button><span class="mute small">Du: ${p.farbe === 'w' ? 'Weiss' : 'Schwarz'} · Gegner ${B.einst.elo}</span></div>
-    <div class="card bl-frage" style="margin-top:12px"><span class="mute small">${p.letzteGegner ? 'Gegner: ' + esc(p.letzteGegner) : '&nbsp;'}${p.letzteEigen ? ' · Du: ' + esc(p.letzteEigen) : ''}</span><div class="bl-gross" style="font-size:${p.ansageText.length > 22 ? 24 : 30}px">${esc(gross)}</div></div>
+  return `<h1>Blindpartie</h1><p class="sub">Du: ${p.farbe === 'w' ? 'Weiss' : 'Schwarz'} · Gegner ${B.einst.elo} · <a class="chip" href="#blind" data-bl="aufgeben" style="margin:0">Aufgeben</a></p>
+    <div class="card bl-frage"><span class="mute small">${p.letzteGegner ? 'Gegner: ' + esc(p.letzteGegner) : '&nbsp;'}${p.letzteEigen ? ' · Du: ' + esc(p.letzteEigen) : ''}</span><div class="bl-gross" style="font-size:${p.ansageText.length > 22 ? 24 : 30}px">${esc(gross)}</div></div>
     <p class="mute small" style="text-align:center;min-height:20px">${esc(p.hinweis)}</p>${mitte}
     ${B.einst.blicke && !p.frage ? `<button class="bigbtn ghost" data-bl="blick"${p.peek ? ' disabled' : ''}>Brett zeigen (3 s, ${p.blicke} bisher)</button>` : ''}`;
 }
@@ -241,6 +240,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('[data-bl]');
   if (!t) return;
   const a = t.dataset.bl;
+  if (t.tagName === 'A') e.preventDefault();
   if (a === 'menue') { neuStartWerte(); B.schirm = 'menue'; }
   else if (a === 'start') uebungStart(t.dataset.art);
   else if (a === 'partie-setup') { neuStartWerte(); B.schirm = 'setup'; }
