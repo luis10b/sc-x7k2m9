@@ -9,7 +9,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<':
 const lese = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const sichere = () => { try { localStorage.setItem(KEY, JSON.stringify(sp)); } catch (e) { /* bleibt in dieser Sitzung */ } };
 let sp = lese();                                    // {oeff:{id:{mal,best}}, puz:{gruppe:{ids:[]}}, end:{id:mal}}
-sp.oeff = sp.oeff || {}; sp.puz = sp.puz || {}; sp.end = sp.end || {};
+sp.oeff = sp.oeff || {}; sp.puz = sp.puz || {}; sp.end = sp.end || {}; sp.tage = sp.tage || {};
+const heuteIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
 let neu = () => {};
 let daten = { puz: null, end: null, fehler: '' };
@@ -17,7 +18,7 @@ let A = { schirm: 'hub' };                          // aktueller Bildschirm: {sc
 let T = null;                                       // laufender Trainer
 let timer = null;
 
-export function startLernen(rerender) { neu = rerender; }
+export function startLernen(rerender) { neu = rerender; ladeDaten(); }
 
 function ladeDaten() {
   if (daten.puz || daten.fehler) return;
@@ -123,6 +124,8 @@ function gegnerSpaeter(ms = 550) {
   }, ms);
 }
 function beendet(t) {
+  const tag = sp.tage[heuteIso()] = sp.tage[heuteIso()] || { puz: 0, oeff: 0, end: 0 };
+  tag[t.art === 'oeff' ? 'oeff' : t.art === 'puz' ? 'puz' : 'end']++;
   if (t.art === 'oeff') { const e = sp.oeff[t.id] = sp.oeff[t.id] || { mal: 0, best: null }; e.mal++; e.best = e.best == null ? t.fehler : Math.min(e.best, t.fehler); }
   else if (t.art === 'puz') { const g = sp.puz[t.gruppe] = sp.puz[t.gruppe] || { ids: [] }; if (!g.ids.includes(t.pid)) g.ids.push(t.pid); }
   else if (t.art === 'end') sp.end[t.id] = (sp.end[t.id] || 0) + 1;
@@ -239,6 +242,21 @@ function puzzleSeite(g, wunschId) {
   return h;
 }
 
+// ------------------------------------------------------------ Stand für die Heute-Seite
+const PUZ_WOCHE = ['matt2', 'gabel', 'fesselung', 'ablenkung', 'grundreihe', 'opfer', 'abzug'];
+export function lernenUebersicht() {
+  const heute = sp.tage[heuteIso()] || { puz: 0, oeff: 0, end: 0 };
+  const o = OEFFNUNGEN.slice().sort((a, b) => geuebt(a.id) - geuebt(b.id))[0];
+  const g = PUZ_WOCHE[(new Date().getDay() + 6) % 7];
+  const stell = daten.end ? daten.end.find(x => !sp.end[x.id]) : null;
+  return {
+    oeffN: OEFFNUNGEN.filter(x => geuebt(x.id) > 0).length, oeffGesamt: OEFFNUNGEN.length,
+    puzN: Object.keys(sp.puz).reduce((n, k) => n + geloest(k), 0), endN: Object.keys(sp.end).length, endGesamt: daten.end ? daten.end.length : 10,
+    heute, tage: Object.keys(sp.tage), proTag: sp.tage,
+    vorschlag: { oeff: { id: o.id, name: o.name }, puz: { id: g, name: daten.puz && daten.puz[g] ? daten.puz[g].name : g }, end: stell ? { id: stell.id, name: stell.titel } : null },
+  };
+}
+
 // ------------------------------------------------------------ Ansicht und Ereignisse
 export function viewLernen() {
   try {
@@ -273,7 +291,7 @@ document.addEventListener('click', e => {
   if (!t) return;
   const a = t.dataset.ln;
   if (t.tagName === 'A') e.preventDefault();
-  if (a === 'nav') gehe(t.dataset.ziel === 'hub' ? 'hub' : t.dataset.ziel);
+  if (a === 'nav') { gehe(t.dataset.ziel === 'hub' ? 'hub' : t.dataset.ziel); if (location.hash !== '#lernen') { location.hash = '#lernen'; return; } }
   else if (a === 'modus') { A.modus = t.dataset.m; stoppeTimer(); T = null; }
   else if (a === 'schritt') { const o = oeffnung(A.id); const z = linie(A.falle && o.falle ? o.falle.zuege : o.zuege); A.n = Math.max(0, Math.min(z.length, (A.n ?? 0) + Number(t.dataset.d))); }
   else if (a === 'gehe') A.n = Number(t.dataset.n);
