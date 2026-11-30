@@ -24,8 +24,12 @@ Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
    - die **schwächsten Puzzle-Themen** (wenn Lichess verbunden),
    - das **Zeitbudget pro Tag** (30 bis 120 Minuten),
    - die Regel «nach 2 Niederlagen in Folge Pause».
-5. Anzeige: Heute (Aufgaben abhaken), Partien, Fehler (mit Link zur Stellung auf Lichess), Lernen (Eröffnungen,
-   Verteidigungen, Strategien, Endspiel, Puzzles nach Thema), Blind (Schach ohne Brett), Profil.
+5. Anzeige in sechs Reitern:
+   - **Heute:** Rating, Kurven und Kennzahlen in 5-Tage-Runden, Aufgaben des Tages, Fortschritt, Fokus der Woche
+   - **Partien** und **Fehler** (mit Link zur Stellung auf Lichess)
+   - **Lernen:** Eröffnungen, Verteidigungen, Strategien, Endspiel, Puzzles nach Thema
+   - **Blind:** Schach ohne Brett (Kurs mit 64 Schritten, Leiter mit 29 Levels, freie Blindpartie)
+   - **Profil:** Einstellungen und Langzeit-Verlauf
 
 Alle Daten (Profil, Partien, Analyse, Token) liegen nur im `localStorage` des Geräts.
 
@@ -51,6 +55,7 @@ Online (GitHub Pages, Stand von `main`): <https://luis10b.github.io/sc-x7k2m9/ap
 | `js/analyze.js` | Fehlererkennung und Muster (reine Logik) |
 | `js/plan.js` | Stufen, Wochenplan, Puzzle-Themen (reine Logik) |
 | `js/store.js` | Speicherung im Browser |
+| `js/heute.js`, `js/heute-core.js` | Seite «Heute»: Anzeige und Rechnung (reine Logik) |
 | `js/lernen*.js`, `lernen/` | Reiter «Lernen» und seine Daten |
 | `js/blind*.js`, `blind/` | Reiter «Blind» (Schach ohne Brett) |
 | `icon.svg`, `icon-*.png` | App-Icon (Vorlage als SVG, PNGs in 180, 192 und 512 px) |
@@ -59,9 +64,9 @@ Online (GitHub Pages, Stand von `main`): <https://luis10b.github.io/sc-x7k2m9/ap
 
 ## Bekannte Grenzen (ehrlich)
 
-- Getestet mit gemockten Antworten von Chess.com/Lichess und echter Stockfish-Analyse im Browser. **Noch nicht live
-  getestet:** die direkten Aufrufe von `api.chess.com` und `lichess.org` aus dem Browser (CORS) und die Lichess-Anmeldung
-  (OAuth). Das ist der erste Test auf dem echten Handy.
+- Chess.com ist am PC im Browser live getestet. **Noch nicht live getestet:** die Lichess-Anmeldung (OAuth), die
+  Puzzle-Statistik und die App auf einem echten Handy.
+- Bekannte Fehler stehen in `CLAUDE.md` unter «Offene Punkte».
 - Die Analyse läuft mit einem Thread (GitHub Pages erlaubt keine Spezial-Header). 10 Partien dauern etwa eine Minute.
 - Nur Standard-Schach. Partien ohne Zug-Daten werden übersprungen.
 - Der Plan ist regelbasiert. Die Texte zu den Stufen sind ein Anfang und sollten mit echten Spielern verbessert werden.

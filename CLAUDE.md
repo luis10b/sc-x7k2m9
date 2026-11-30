@@ -13,6 +13,8 @@ und Zeitbudget des Spielers passt. Es gibt keinen Server, alle Daten bleiben im 
 
 ## Aufbau
 - `app/` ist die Basis-App (hier wird gearbeitet). Details stehen in `README.md`.
+  - `main` ist der gemeinsame Stand und online: <https://luis10b.github.io/sc-x7k2m9/app/>
+  - `js/heute*.js` Seite «Heute», `js/lernen*.js` + `lernen/` Reiter «Lernen», `js/blind*.js` + `blind/` Reiter «Blind»
   - `js/analyze.js` Fehlererkennung und Muster, `js/plan.js` Stufen und Wochenplan (beide reine Logik, mit Tests)
   - `js/sources.js` Chess.com/Lichess, `js/engine.js` Stockfish-Worker, `js/main.js` Oberfläche, `js/store.js` Speicher
   - `vendor/` chess.js und Stockfish.js lokal, nicht verändern
@@ -20,7 +22,7 @@ und Zeitbudget des Spielers passt. Es gibt keinen Server, alle Daten bleiben im 
 
 ## Regeln für die Arbeit
 1. Kleine, klare Schritte. Eine Änderung pro Commit mit verständlicher Nachricht.
-2. Vor jedem Push: `node --test app/tests/core.test.mjs` muss grün sein. Neue Logik bekommt einen Test.
+2. Vor jedem Push: `node --test app/tests/*.test.mjs` muss grün sein. Neue Logik bekommt einen Test.
 3. Teamarbeit: eigener Branch pro Aufgabe (`git switch -c <name>`), danach Pull Request. Nicht direkt auf `main` pushen,
    ausser bei Kleinigkeiten, die der andere kennt. Vor dem Arbeiten `git pull`.
 4. UI immer im Handy-Format testen (Breite ca. 390 px) und ohne Fehler in der Konsole.
@@ -34,7 +36,10 @@ Verlust an Gewinnchance: Inaccuracy ab 10, Mistake ab 20, Blunder ab 30 Prozentp
 Blunders besprechen.
 
 ## Offene Punkte
-- Live-Test auf dem Handy: Chess.com-/Lichess-Aufrufe aus dem Browser (CORS) und Lichess-Anmeldung (OAuth) sind nur mit
-  gemockten Daten getestet.
+- Fehler: Lichess-Partien werden nicht analysiert (`sources.js` fragt mit `moves=false` ab, die Züge fehlen).
+- Fehler: «Figur eingestellt» wird auch bei Abtauschen vergeben (`analyze.js` prüft nicht, ob man zurückschlägt).
+- Fehler: Ein falscher Benutzername im Profil löscht die analysierten Partien, bevor der Account geprüft ist.
+- Fehler: «Alle Daten löschen» entfernt nur `sc.*`, der Stand der Blind-Übungen (`jait.*`) bleibt.
+- Live-Test auf dem Handy und Lichess-Anmeldung (OAuth) fehlen noch.
 - Brillante Züge (!!) und gute Züge erkennen und anzeigen.
 - Ideen: Eröffnungs-Training, Verlauf über Wochen, Export/Import, Englisch.
