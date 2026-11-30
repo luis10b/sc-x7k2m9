@@ -290,4 +290,16 @@ export function kursKlick(t, e) {
   else if (a === 'k-fertig') { if (S.auswahl.length === Math.max(1, Number(S.t.anzahl) || 1)) antwort(S.auswahl.slice()); }
   return true;
 }
+/** Stand für die Heute-Seite; null, solange das Kurs-Modul noch lädt. */
+export function kursUebersicht() {
+  if (!K) return null;
+  try {
+    const L = lage();
+    const h0 = new Date(); h0.setHours(0, 0, 0, 0);
+    let heuteN = 0; const proTag = {};
+    Object.values(st.schritte).forEach(sc => (sc.antworten || []).forEach(a => { if (a.t >= h0.getTime()) heuteN++; if (a.t) { const d = isoVonMs(a.t); proTag[d] = (proTag[d] || 0) + 1; } }));
+    return { gem: L.gem, vorl: L.vorl, gesamt: K.SCHRITTE.length, akt: L.akt ? { id: L.akt.s.id, name: L.akt.s.name } : null, faellig: L.faellig.length, heute: heuteN, tage: Object.keys(proTag), proTag };
+  } catch (e) { return null; }
+}
+const isoVonMs = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 export const kursOffen = () => ansicht === 'spiel' && !!S;

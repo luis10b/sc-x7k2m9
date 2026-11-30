@@ -38,7 +38,7 @@ export function brett({ figuren = null, wahl = null, umdrehen = false, klick = t
   for (const r of reihen) for (const f of linien) {
     const sq = f + r, p = figuren && figuren[sq];
     const dunkel = feldFarbe(sq) === 'dunkel';
-    const rand = koord ? `${f === linien[0] ? `<s class="r">${r}</s>` : ''}${r === reihen[reihen.length - 1] ? `<s class="f">${f}</s>` : ''}` : '';
+    const rand = koord ? `<s class="q">${sq}</s>` : '';   // Feldname in der Ecke jedes Feldes
     h += `<button type="button" class="bl-f ${dunkel ? 'd' : 'l'}${wahl === sq ? ' sel' : ''}${markiert[sq] ? ' ' + markiert[sq] : ''}" data-${attr}="feld" data-sq="${sq}" aria-label="Feld"${klick ? '' : ' disabled'}>${rand}${p ? figurSvg(p.t, p.c) : ''}</button>`;
   }
   return h + '</div></div>';
