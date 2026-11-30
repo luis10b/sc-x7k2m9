@@ -66,12 +66,22 @@ export function wocheVon(heute) {
 const mittel = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
 export const mittelRating = ratings => { const m = mittel(ratings.map(r => r.value).filter(v => v != null)); return m == null ? null : Math.round(m); };
 
+/** Auf «Heute» zählt nur dieser Zeitraum; alles zusammen steht im Profil. */
+export const TAGE_STATISTIK = 7;
+
 /** Verlauf des Durchschnitts-Ratings über alle Accounts. Jeder Account zählt ab Beginn mit seinem ersten bekannten Wert. */
-export function ratingVerlauf(ratings) {
+export function ratingPunkte(ratings) {
   const mit = ratings.filter(r => r.hist && r.hist.length);
   const stand = mit.map(r => r.hist[0][1]);
   const ereignisse = mit.flatMap((r, i) => r.hist.map(([ts, v]) => ({ ts, v, i }))).sort((a, b) => a.ts - b.ts);
-  return ereignisse.map(e => { stand[e.i] = e.v; return Math.round(mittel(stand)); });
+  return ereignisse.map(e => { stand[e.i] = e.v; return { ts: e.ts, v: Math.round(mittel(stand)) }; });
+}
+/** Werte seit «ab»; der letzte Wert davor ist der Startwert. Leer, wenn seit «ab» nicht gespielt wurde. */
+export function ratingFenster(punkte, ab) {
+  const neu = punkte.filter(p => p.ts >= ab);
+  if (!neu.length) return [];
+  const davor = punkte.filter(p => p.ts < ab).pop();
+  return (davor ? [davor, ...neu] : neu).map(p => p.v);
 }
 
 /** Gleitendes Mittel über n Werte (älteste zuerst), Lücken werden übersprungen. */
@@ -81,17 +91,36 @@ export function gleitend(werte, n = 5) {
 }
 
 export const KENNZAHLEN = {
-  acc: { name: 'Genauigkeit', wert: g => g.accuracy, text: v => Math.round(v) + ' %', stellen: 0, hochIstGut: true },
-  sieg: { name: 'Siege', wert: g => (g.result === 'Sieg' ? 100 : 0), text: v => Math.round(v) + ' %', stellen: 0, hochIstGut: true },
-  fehl: { name: 'Fehler', wert: g => (g.counts ? g.counts.Blunder + g.counts.Mistake : null), text: v => (Math.round(v * 10) / 10).toFixed(1), stellen: 1, hochIstGut: false },
+  acc: { name: 'Genauigkeit', text: v => Math.round(v) + ' %', stellen: 0, hochIstGut: true },
+  sieg: { name: 'Siege', text: v => Math.round(v) + ' %', stellen: 0, hochIstGut: true },
+  fehl: { name: 'Fehler', text: v => (Math.round(v * 10) / 10).toFixed(1), stellen: 1, hochIstGut: false },
 };
-/** games: neueste zuerst. Wert der letzten 10, Änderung gegenüber den 10 davor (null ohne Vergleich) und Verlaufslinie. */
-export function kennzahl(art, games) {
+/** Messwerte {ts, v} je Kennzahl. Genauigkeit und Fehler gibt es nur für analysierte Partien, Siege für alle geladenen. */
+export const messwerte = {
+  acc: games => games.filter(g => g.accuracy != null).map(g => ({ ts: g.ts || 0, v: g.accuracy })),
+  fehl: games => games.filter(g => g.counts).map(g => ({ ts: g.ts || 0, v: g.counts.Blunder + g.counts.Mistake })),
+  sieg: ratings => ratings.flatMap(r => (r.hist || []).filter(h => h[2]).map(h => ({ ts: h[0], v: h[2] === 'Sieg' ? 100 : 0 }))),
+};
+/** Mittel der letzten «tage» Tage vor «jetzt» (Sekunden), ohne «tage» über alles. delta vergleicht mit dem gleich langen
+ *  Zeitraum davor und bleibt null, wenn dort weniger als 5 Werte liegen. */
+export function kennzahl(art, punkte, jetzt = 0, tage = null) {
   const k = KENNZAHLEN[art];
-  const m = l => mittel(l.map(k.wert).filter(v => v != null));
-  const jetzt = m(games.slice(0, 10)), vorher = games.length >= 15 ? m(games.slice(10, 20)) : null;
+  const alle = punkte.slice().sort((a, b) => a.ts - b.ts);
+  const ab = tage ? jetzt - tage * 86400 : -Infinity;
+  const hier = alle.filter(p => p.ts >= ab);
+  const davor = tage ? alle.filter(p => p.ts >= ab - tage * 86400 && p.ts < ab) : [];
+  const wert = mittel(hier.map(p => p.v)), vorher = davor.length >= 5 ? mittel(davor.map(p => p.v)) : null;
   const f = 10 ** k.stellen;
-  const delta = jetzt != null && vorher != null ? Math.round((jetzt - vorher) * f) / f : null;
-  return { name: k.name, text: jetzt == null ? '–' : k.text(jetzt), delta, besser: delta == null || delta === 0 ? null : (delta > 0) === k.hochIstGut,
-    linie: gleitend(games.slice(0, 20).map(k.wert).reverse()) };
+  const delta = wert != null && vorher != null ? Math.round((wert - vorher) * f) / f : null;
+  return { name: k.name, text: wert == null ? '–' : k.text(wert), n: hier.length, delta,
+    besser: delta == null || delta === 0 ? null : (delta > 0) === k.hochIstGut, linie: gleitend(hier.map(p => p.v), Math.max(5, Math.ceil(hier.length / 4))) };   // viele Werte = stärker geglättet
+}
+
+/** Gesamtbilanz laut Chess.com (alle je gespielten Partien im Zeitformat); Lichess zählt nur bei der Anzahl mit. */
+export function bilanz(ratings) {
+  const g = ratings.map(r => r.gesamt).filter(Boolean);
+  const summe = k => g.reduce((s, x) => s + (x[k] || 0), 0);
+  const mitErgebnis = summe('siege') + summe('niederlagen') + summe('remis');
+  const best = g.map(x => x.best).filter(Boolean);
+  return { partien: mitErgebnis + summe('partien'), siegQuote: mitErgebnis ? Math.round(100 * summe('siege') / mitErgebnis) : null, best: best.length ? Math.max(...best) : null };
 }

@@ -29,11 +29,11 @@ Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
    - die Regel «nach 2 Niederlagen in Folge Pause».
 5. Anzeige in sechs Reitern:
    - **Heute:** Aufgaben des Tages (direkt anklickbar, die meisten haken sich selbst ab) mit Wochenübersicht, Rating
-     (Durchschnitt aller Accounts), Kennzahlen der Partien, Trainingsstand
+     (Durchschnitt aller Accounts) und Kennzahlen der letzten 7 Tage, Trainingsstand
    - **Partien** und **Fehler** (mit Link zur Stellung auf Lichess)
    - **Lernen:** Eröffnungen, Verteidigungen, Strategien, Endspiel, Puzzles nach Thema
    - **Blind:** Schach ohne Brett (Kurs mit 64 Schritten, Leiter mit 29 Levels, freie Blindpartie)
-   - **Profil:** Einstellungen und Langzeit-Verlauf
+   - **Profil:** Gesamt-Statistik, Einstellungen und Langzeit-Verlauf
 
 Alle Daten (Profil, Partien, Analyse, Token) liegen nur im `localStorage` des Geräts.
 

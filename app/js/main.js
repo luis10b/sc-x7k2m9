@@ -6,11 +6,12 @@ import { buildPlan, nextGoal } from './plan.js';
 import { store, DEFAULT_PROFILE } from './store.js';
 import { viewBlind, startBlind } from './blind.js';
 import { viewLernen, startLernen } from './lernen.js';
-import { viewHeute as heuteSeite, startHeute, langzeitHtml, tagesStand } from './heute.js';
+import { viewHeute as heuteSeite, startHeute, langzeitHtml, tagesStand, gesamtHtml } from './heute.js';
 import { ZEITFORMATE, zeitformat, passendeSpiele } from './heute-plan.js';
 import { isoVon } from './heute-core.js';
 
 const $ = s => document.querySelector(s);
+const STAND = 2;   // Form der gespeicherten Ratings; ältere werden neu geladen
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDate = d => { if (!d) return ''; const p = String(d).slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}.${p[1]}.` : d; };
 
@@ -65,10 +66,10 @@ async function sync() {
     const quellen = [...p.chesscom.map(u => ['chess.com', u]), ...(p.lichess ? [['lichess', p.lichess]] : [])];
     for (const [source, u] of quellen) {
       try {
-        const r = source === 'lichess' ? await src.fetchLichessGames(u, { limit: 50, timeClass: z }) : await src.fetchChessCom(u, { limit: 100, timeClass: z });
+        const r = source === 'lichess' ? await src.fetchLichessGames(u, { limit: 100, timeClass: z }) : await src.fetchChessCom(u, { limit: 300, timeClass: z });
         lists.push(...r.games.slice(0, p.maxGames));
-        const hist = r.games.filter(g => g.myRating != null).map(g => [g.ts, g.myRating]).sort((a, b) => a[0] - b[0]);
-        ratings.push({ label: u, source, cls: z, value: r.rating ? r.rating.value : null, hist });
+        const hist = r.games.filter(g => g.myRating != null).map(g => [g.ts, g.myRating, g.result]).sort((a, b) => a[0] - b[0]);
+        ratings.push({ v: STAND, label: u, source, cls: z, value: r.rating ? r.rating.value : null, hist, gesamt: r.gesamt });
       } catch (e) { fehler.push(e.message); }
     }
     if (!ratings.length) throw new Error(fehler[0] || 'Unbekannter Fehler.');
@@ -128,7 +129,7 @@ function viewForm(first) {
   const seg = (name, values, fmt = v => v) => `<div class="seg">${values.map(v => `<button type="button" data-seg="${name}" data-v="${v}" class="${String(f[name]) === String(v) ? 'on' : ''}">${fmt(v)}</button>`).join('')}</div>`;
   let h = first
     ? `<h1>Dein Schach-Coach</h1><p class="sub">Gib deinen Benutzernamen ein. Die App holt deine Partien, analysiert sie auf deinem Gerät und baut dir einen Plan nur für dich. Kein Passwort nötig.</p>`
-    : `<h1>Profil</h1><p class="sub">Alle Daten bleiben auf diesem Gerät.</p>`;
+    : `<h1>Profil</h1><p class="sub">Alle Daten bleiben auf diesem Gerät.</p>${gesamtHtml(heuteDaten())}<div class="h-titel"><h2>Einstellungen</h2></div>`;
   if (S.error && first) h += `<div class="err-msg">${esc(S.error)}</div>`;
   h += `<div class="card">
     <label for="f-cc0">Chess.com-Accounts<small>Kein Passwort nötig. Bei mehreren zählt der Durchschnitt.</small></label>
@@ -339,7 +340,7 @@ startHeute(() => render(true), store);
   render(false); banner();
   if (S.profile) {
     const stale = Date.now() - store.lastSync() > 60 * 60 * 1000;
-    const anders = !S.ratings.length || S.ratings.some(r => r.cls !== zeitformat(S.profile) || !r.hist);
+    const anders = !S.ratings.length || S.ratings.some(r => r.cls !== zeitformat(S.profile) || r.v !== STAND);
     if (stale || anders || !meine().length) sync(); else zaehleHeute();
   }
 })();

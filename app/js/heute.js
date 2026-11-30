@@ -3,7 +3,7 @@
 import { kursUebersicht } from './blind-kurs.js';
 import { lernenUebersicht, lernenName } from './lernen.js';
 import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
-import { ZEITFORMATE, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingVerlauf, kennzahl } from './heute-plan.js';
+import { ZEITFORMATE, TAGE_STATISTIK, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, messwerte, kennzahl, bilanz } from './heute-plan.js';
 import { nextGoal } from './plan.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -111,6 +111,20 @@ function aufgabeHtml(a, naechste) {
     <a class="h-ziel" href="${esc(a.url)}" ${extern ? 'target="_blank" rel="noopener"' : data}><span class="t"><b>${esc(a.titel)}</b><small>${esc(a.info)} · ${a.min} Min.</small></span>${zaehler}<span class="h-pfeil" aria-hidden="true">${extern ? '↗' : '›'}</span></a></div>`;
 }
 
+/** Accounts, aus denen der Durchschnitt gebildet wird: Chess.com, sonst Lichess (die Skalen sind verschieden). */
+function wertungsBasis(ratings) {
+  const mit = ratings.filter(r => r.value != null);
+  const cc = mit.filter(r => r.source === 'chess.com');
+  return cc.length ? cc : mit;
+}
+const ratingTitel = basis => (basis.length > 1 ? `Rating · Ø ${basis.length} Accounts` : 'Rating');
+/** Eine Kachel: Wert, Änderung, Verlaufslinie und worauf er beruht. Mit href ist sie anklickbar. */
+function kachel(name, text, { delta = null, besser = null, verlauf = [], unter = '', href = '' } = {}) {
+  const tag = href ? 'a' : 'div';
+  return `<${tag} class="h-kachel"${href ? ` href="${href}"` : ''}><small>${esc(name)}</small><b>${esc(text)}</b>${verlauf.length ? aenderung(delta, besser) + linie(verlauf, 28, '') : ''}<em>${esc(unter)}</em></${tag}>`;
+}
+const partienText = n => `${n} ${n === 1 ? 'Partie' : 'Partien'}`;
+
 // ------------------------------------------------------------ Seite
 /** ctx: {profile, p (Plan), games (passende Partien), allGames, ratings, store} */
 export function viewHeute(ctx) {
@@ -145,28 +159,25 @@ export function viewHeute(ctx) {
     ${pause ? '<p class="h-pause">2 Niederlagen in Folge: heute keine Partien mehr.</p>' : ''}
     ${[...offen, ...aufgaben.filter(a => a.fertig)].map((a, i) => aufgabeHtml(a, i === 0 && !a.fertig)).join('')}</section>`;
 
-  // Rating
-  const z = zeitformat(profile);
-  const mit = ratings.filter(r => r.value != null);
-  const cc = mit.filter(r => r.source === 'chess.com');
-  const basis = cc.length ? cc : mit;
-  const schnitt = mittelRating(basis), verlauf = ratingVerlauf(basis);
+  // Rating und Partien: nur die letzten Tage, siehe TAGE_STATISTIK (alles zusammen steht im Profil)
+  const z = zeitformat(profile), jetzt = Math.floor(Date.now() / 1000), ab = jetzt - TAGE_STATISTIK * 86400;
+  const basis = wertungsBasis(ratings);
+  const schnitt = mittelRating(basis), punkte = ratingPunkte(basis), verlauf = ratingFenster(punkte, ab);
   const delta = verlauf.length > 1 && schnitt != null ? schnitt - verlauf[0] : null;
   const ziel = profile.goal || nextGoal(schnitt);
-  const ersteTs = Math.min(...basis.filter(r => r.hist && r.hist.length).map(r => r.hist[0][0]));
-  const seit = Number.isFinite(ersteTs) ? new Date(ersteTs * 1000).toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric' }) : '';
-  const start = profile.goal ? Math.min(verlauf.length ? Math.min(...verlauf) : ziel - 200, ziel - 100) : ziel - 100;
-  h += titel(basis.length > 1 ? `Rating · Ø ${basis.length} Accounts` : 'Rating', ZEITFORMATE[z]);
-  h += `<section class="h-karte"><div class="h-rating"><div><b>${schnitt ?? '–'}</b>${aenderung(delta, delta > 0, delta && seit ? ` seit ${seit}` : '')}</div>${linie(verlauf, 44, 'gross')}</div>
+  const start = profile.goal ? Math.min(punkte.length ? Math.min(...punkte.map(x => x.v)) : ziel - 200, ziel - 100) : ziel - 100;
+  const ruhig = schnitt != null && punkte.length && !verlauf.length;
+  h += titel(ratingTitel(basis), `${ZEITFORMATE[z]} · ${TAGE_STATISTIK} Tage`);
+  h += `<section class="h-karte"><div class="h-rating"><div><b>${schnitt ?? '–'}</b>${ruhig ? '<span class="h-delta">keine Partie</span>' : aenderung(delta, delta > 0)}</div>${linie(verlauf, 44, 'gross')}</div>
     ${schnitt != null ? `${balken((schnitt - start) / (ziel - start))}<div class="h-skala"><span>${schnitt < ziel ? `noch ${ziel - schnitt}` : 'erreicht'}</span><span>Ziel ${ziel}</span></div>` : `<p class="h-leer">Noch keine Wertung in ${esc(ZEITFORMATE[z])}.</p>`}
     ${ratings.length > 1 ? `<div class="h-konten">${ratings.map(r => `<span><small>${esc(r.label)}${r.source === 'lichess' ? ' · Lichess' : ''}</small><b>${r.value ?? '–'}</b></span>`).join('')}</div>` : ''}</section>`;
 
   // Kennzahlen
-  const n = Math.min(10, games.length);
-  h += titel('Deine Partien', n ? `letzte ${n}` : '');
+  h += titel('Deine Partien', `letzte ${TAGE_STATISTIK} Tage`);
   h += `<div class="h-kacheln">${['acc', 'sieg', 'fehl'].map(art => {
-    const m = kennzahl(art, games);
-    return `<a class="h-kachel" href="${art === 'fehl' ? '#fehler' : '#partien'}"><small>${m.name}</small><b>${m.text}</b>${aenderung(m.delta, m.besser)}${linie(m.linie, 28, '')}</a>`;
+    const m = kennzahl(art, messwerte[art](art === 'sieg' ? ratings : games), jetzt, TAGE_STATISTIK);
+    return kachel(m.name, m.text, { delta: m.delta, besser: m.besser, verlauf: m.linie, href: art === 'fehl' ? '#fehler' : '#partien',
+      unter: art === 'sieg' ? partienText(m.n) : `${m.n} analysiert` });
   }).join('')}</div>`;
 
   // Training
@@ -178,6 +189,24 @@ export function viewHeute(ctx) {
     ${zeile('Endspiel', l.endN, l.endGesamt, '#lernen', 'data-ln="nav" data-ziel="endspiel"')}
     ${zeile('Puzzles', l.puzN, 560, '#lernen', 'data-ln="nav" data-ziel="puzzles"')}</section>`;
   return h;
+}
+
+// ------------------------------------------------------------ Profil: Gesamt
+/** Alles zusammen: ganzer geladener Rating-Verlauf, Bilanz aller Partien und Mittel aller analysierten. */
+export function gesamtHtml({ profile, games, ratings }) {
+  const basis = wertungsBasis(ratings);
+  const schnitt = mittelRating(basis), punkte = ratingPunkte(basis), b = bilanz(ratings);
+  const delta = punkte.length > 1 && schnitt != null ? schnitt - punkte[0].v : null;
+  const seit = punkte.length ? new Date(punkte[0].ts * 1000).toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '';
+  const acc = kennzahl('acc', messwerte.acc(games)), fehl = kennzahl('fehl', messwerte.fehl(games));
+  return `${titel('Gesamt', ZEITFORMATE[zeitformat(profile)])}
+    <section class="h-karte"><small class="h-ueber">${esc(ratingTitel(basis))}</small><div class="h-rating"><div><b>${schnitt ?? '–'}</b>${aenderung(delta, delta > 0)}</div>${linie(punkte.map(x => x.v), 44, 'gross')}</div>
+      <div class="h-skala"><span>${seit ? `seit ${esc(seit)}` : 'Noch keine Partien geladen'}</span><span>heute</span></div></section>
+    <div class="h-kacheln h-zweite">${kachel('Partien', b.partien ? b.partien.toLocaleString('de-CH') : '–', { unter: 'insgesamt' })}
+      ${kachel('Siege', b.siegQuote == null ? '–' : b.siegQuote + ' %', { unter: 'insgesamt' })}
+      ${kachel('Bestwert', String(b.best ?? '–'), { unter: 'je erreicht' })}</div>
+    <div class="h-kacheln h-zwei h-zweite">${kachel(acc.name, acc.text, { verlauf: acc.linie, unter: `${acc.n} analysierte Partien` })}
+      ${kachel(fehl.name, fehl.text, { verlauf: fehl.linie, unter: 'je analysierte Partie' })}</div>`;
 }
 
 document.addEventListener('click', ev => {

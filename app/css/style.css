@@ -198,6 +198,9 @@ nav a{font-size:10px}
 .h-kachel small{display:block;font-size:12px;color:var(--mute);white-space:nowrap}
 .h-kachel b{display:block;font-size:23px;letter-spacing:-.5px;margin-top:4px}
 .h-kachel .h-delta{margin:0 0 8px}
+.h-kachel em{display:block;margin-top:8px;font-style:normal;font-size:11px;color:var(--mute)}
+.h-zweite{margin-top:8px}.h-kacheln.h-zwei{grid-template-columns:repeat(2,1fr)}
+.h-ueber{display:block;font-size:12px;color:var(--mute);margin-bottom:10px}
 .h-reihe{display:block;padding:11px 0;color:var(--text);text-decoration:none}
 .h-reihe+.h-reihe{border-top:1px solid var(--line)}
 .h-reihe:first-child{padding-top:0}.h-reihe:last-child{padding-bottom:2px}

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isoVon } from '../js/heute-core.js';
-import { zeitformat, passendeSpiele, partienZiel, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingVerlauf, gleitend, kennzahl } from '../js/heute-plan.js';
+import { zeitformat, passendeSpiele, partienZiel, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, gleitend, kennzahl, messwerte, bilanz } from '../js/heute-plan.js';
 
 test('Zeitformat: ohne Auswahl immer Schnellschach', () => {
   assert.equal(zeitformat({ timeClass: '' }), 'rapid');
@@ -56,15 +56,30 @@ test('Woche: Montag bis Sonntag, auch über den Monatswechsel', () => {
 test('Rating: Durchschnitt über die Accounts, fehlende Werte zählen nicht', () => {
   assert.equal(mittelRating([{ value: 1148 }, { value: 900 }, { value: null }]), 1024);
   assert.equal(mittelRating([{ value: null }]), null);
-  const v = ratingVerlauf([{ hist: [[1, 1000], [3, 1100]] }, { hist: [[2, 800], [4, 840]] }, { hist: [] }]);
-  assert.deepEqual(v, [900, 900, 950, 970]);
+  const p = ratingPunkte([{ hist: [[1, 1000], [3, 1100]] }, { hist: [[2, 800], [4, 840]] }, { hist: [] }]);
+  assert.deepEqual(p.map(x => x.v), [900, 900, 950, 970]);
+  assert.deepEqual(ratingFenster(p, 3), [900, 950, 970], 'Startwert ist der letzte davor');
+  assert.deepEqual(ratingFenster(p, 0), [900, 900, 950, 970]);
+  assert.deepEqual(ratingFenster(p, 99), [], 'ohne Partie im Zeitraum nichts');
 });
-test('Kennzahlen: letzte 10 gegen die 10 davor; bei Fehlern ist weniger besser', () => {
-  const g = (acc, b, result) => ({ accuracy: acc, result, counts: { Blunder: b, Mistake: 0 } });
-  const games = [...Array(10).fill(g(90, 1, 'Sieg')), ...Array(10).fill(g(80, 2, 'Niederlage'))];
-  assert.deepEqual([kennzahl('acc', games).text, kennzahl('acc', games).delta, kennzahl('acc', games).besser], ['90 %', 10, true]);
-  assert.deepEqual([kennzahl('fehl', games).text, kennzahl('fehl', games).delta, kennzahl('fehl', games).besser], ['1.0', -1, true]);
-  assert.equal(kennzahl('sieg', games.slice(0, 10)).delta, null);
-  assert.equal(kennzahl('acc', []).text, '–');
+const TAG = 86400, JETZT = 100 * TAG;
+const spiel = (vorTagen, acc, b, result) => ({ ts: JETZT - vorTagen * TAG, accuracy: acc, result, counts: { Blunder: b, Mistake: 0 } });
+test('Kennzahlen: nur die letzten 30 Tage, verglichen mit den 30 davor; bei Fehlern ist weniger besser', () => {
+  const games = [...[1, 2, 3, 4, 5].map(d => spiel(d, 90, 1, 'Sieg')), ...[40, 41, 42, 43, 44].map(d => spiel(d, 80, 2, 'Niederlage')), spiel(90, 10, 9, 'Niederlage')];
+  const acc = kennzahl('acc', messwerte.acc(games), JETZT, 30), fehl = kennzahl('fehl', messwerte.fehl(games), JETZT, 30);
+  assert.deepEqual([acc.text, acc.n, acc.delta, acc.besser], ['90 %', 5, 10, true]);
+  assert.deepEqual([fehl.text, fehl.delta, fehl.besser], ['1.0', -1, true]);
+  assert.equal(kennzahl('acc', messwerte.acc(games.slice(0, 7)), JETZT, 30).delta, null, 'zu wenig zum Vergleichen');
+  assert.equal(kennzahl('acc', messwerte.acc([spiel(60, 70, 0, 'Sieg')]), JETZT, 30).text, '–');
+  const alles = kennzahl('acc', messwerte.acc(games));
+  assert.deepEqual([alles.n, alles.delta], [11, null], 'ohne Zeitraum zählt alles');
   assert.deepEqual(gleitend([2, null, 4, 6], 2), [2, 3, 5]);
+});
+test('Siege zählen aus allen geladenen Partien, die Bilanz aus den Gesamtzahlen', () => {
+  const ratings = [{ hist: [[JETZT - TAG, 900, 'Sieg'], [JETZT - 2 * TAG, 890, 'Remis']], gesamt: { siege: 60, niederlagen: 30, remis: 10, best: 1200 } },
+    { hist: [[JETZT - 50 * TAG, 800, 'Sieg']], gesamt: { siege: 40, niederlagen: 50, remis: 10, best: 1100 } }, { hist: [], gesamt: { partien: 7 } }];
+  const sieg = kennzahl('sieg', messwerte.sieg(ratings), JETZT, 30);
+  assert.deepEqual([sieg.text, sieg.n], ['50 %', 2]);
+  assert.deepEqual(bilanz(ratings), { partien: 207, siegQuote: 50, best: 1200 });
+  assert.deepEqual(bilanz([]), { partien: 0, siegQuote: null, best: null });
 });

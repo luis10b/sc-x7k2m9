@@ -54,15 +54,16 @@ export async function fetchChessCom(user, { limit = 20, maxArchives = 6, timeCla
     }
   }
   // Aktuelles Rating im gewählten Zeitformat
-  let rating = null;
+  let rating = null, gesamt = null;
   try {
     const stats = await getJSON(`${CC}${encodeURIComponent(u)}/stats`);
     const s = stats['chess_' + timeClass];
     const v = s && s.last && s.last.rating;
     if (v) rating = { value: v, cls: timeClass };
+    if (s && s.record) gesamt = { siege: s.record.win || 0, niederlagen: s.record.loss || 0, remis: s.record.draw || 0, best: (s.best && s.best.rating) || null };
   } catch (e) { /* Rating aus der letzten Partie nehmen */ }
   if (!rating && games.length) rating = { value: games[0].myRating, cls: timeClass };
-  return { games, rating };
+  return { games, rating, gesamt };
 }
 
 /** Lädt die neuesten Partien eines Lichess-Accounts in einem Zeitformat. */
@@ -97,14 +98,14 @@ export async function fetchLichessGames(user, { limit = 20, timeClass = 'rapid' 
       myRating: me.rating, oppRating: opp.rating, opening: g.opening ? g.opening.name : null,
     });
   }
-  let rating = null;
+  let rating = null, gesamt = null;
   try {
     const info = await getJSON(`${LI}/api/user/${encodeURIComponent(u)}`);
     const perf = info.perfs && info.perfs[timeClass];
-    if (perf && perf.games && perf.rating) rating = { value: perf.rating, cls: timeClass };
+    if (perf && perf.games && perf.rating) { rating = { value: perf.rating, cls: timeClass }; gesamt = { partien: perf.games }; }
   } catch (e) { /* egal */ }
   if (!rating && games.length) rating = { value: games[0].myRating, cls: timeClass };
-  return { games, rating };
+  return { games, rating, gesamt };
 }
 
 /** Zählt die seit «seit» (Sekunden) beendeten Partien im Zeitformat, über alle Accounts. Für den Haken «Partien spielen».
