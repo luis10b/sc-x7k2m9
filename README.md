@@ -51,7 +51,8 @@ Es braucht keinen Build-Schritt. Die Seite besteht aus ES-Modulen.
 Online (GitHub Pages, Stand von `main`):
 
 - Handy: <https://luis10b.github.io/sc-x7k2m9/app/>
-- Laptop: <https://luis10b.github.io/sc-x7k2m9/web/> (gleiche App, für breite Bildschirme angeordnet; Daten bleiben je Gerät)
+- Laptop: <https://luis10b.github.io/sc-x7k2m9/web/> (gleiche App, für breite Bildschirme angeordnet; Daten bleiben je Gerät). Als installierte App lässt sich die
+  Titelleiste oben mit dem kleinen Pfeil ausblenden.
 
 ## Dateien in `app/`
 

@@ -61,3 +61,12 @@
   #start svg{width:140px;height:140px}
   #start i{width:150px}
 }
+
+/* Als installierte App ohne Titelleiste: Die App geht bis ganz oben, nur die Fensterknöpfe bleiben oben rechts.
+   Oben bleibt ein schwarzer Streifen so hoch wie die Knöpfe, an ihm lässt sich das Fenster verschieben. */
+@media (display-mode:window-controls-overlay){
+  body::before{content:"";position:fixed;top:0;left:var(--seitenleiste,0px);right:0;height:env(titlebar-area-height,33px);-webkit-app-region:drag;app-region:drag}
+  .marke{-webkit-app-region:drag;app-region:drag}
+  #seite{margin-top:env(titlebar-area-height,33px);padding-top:4px}
+  .bt,.ba{padding-top:calc(env(titlebar-area-height,33px) + 6px)!important}   /* Übungen und Analyse beginnen unter dem Streifen */
+}

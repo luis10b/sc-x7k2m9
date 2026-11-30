@@ -21,6 +21,12 @@ test('Jede Datei, auf die die Laptop-Fassung zeigt, gibt es', () => {
   assert.ok(ziele.includes('../app/js/main.js'));
   for (const z of ziele) assert.ok(existsSync(new URL('../../web/' + z, import.meta.url)), z);
 });
+test('Als installierte App geht es ohne Titelleiste, mit einem Streifen zum Verschieben', () => {
+  assert.equal(JSON.parse(lies('web/manifest.webmanifest')).display_override[0], 'window-controls-overlay');
+  const css = lies('web/web.css');
+  assert.match(css, /@media \(display-mode:window-controls-overlay\)/);
+  assert.match(css, /app-region:drag/);
+});
 test('Der Startbildschirm bleibt mindestens 3 Sekunden', () => {
   assert.equal(START_MS, 3000);
   assert.deepEqual([startRest(100, 100), startRest(600, 100), startRest(3100, 100), startRest(9000, 100)], [3000, 2500, 0, 0]);
