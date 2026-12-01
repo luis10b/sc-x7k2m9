@@ -7,7 +7,6 @@ export const ZEITFORMATE = { rapid: 'Schnellschach', blitz: 'Blitz', bullet: 'Bu
 export const zeitformat = profile => (profile && ZEITFORMATE[profile.timeClass] ? profile.timeClass : 'rapid');
 
 /** Begrüssung oben auf «Heute», mit dem Namen aus dem Profil, falls einer eingetragen ist. */
-export const gruss = profile => (profile && profile.name ? `Hallo ${profile.name}` : 'Hallo');
 
 const klein = s => String(s || '').trim().toLowerCase();
 /** Partien der eingetragenen Accounts im gewählten Zeitformat (Reihenfolge bleibt). */

@@ -5,12 +5,11 @@ import { figurSvg } from './blind-brett.js';
 import { eroeffStand } from './blind-eroeffnung.js';
 import { lernenUebersicht, lernenName } from './lernen.js';
 import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
-import { ZEITFORMATE, TAGE_STATISTIK, gruss, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, messwerte, kennzahl, bilanz } from './heute-plan.js';
+import { ZEITFORMATE, TAGE_STATISTIK, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, messwerte, kennzahl, bilanz } from './heute-plan.js';
 import { nextGoal } from './plan.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LEITER_LEVELS = 29;
-const ICON_URL = new URL('../icon.svg', import.meta.url).href;   // gilt auch von web/ aus
 
 // ------------------------------------------------------------ Daten
 /** Leiter (29 Levels): aus dem Speicher des Cockpit-Moduls, ohne das Modul zu laden. */
@@ -147,7 +146,7 @@ export function viewHeute(ctx) {
   const aktiv = [...(k ? k.tage : []), ...l.tage, ...le.tage, ...allGames.map(g => String(g.date || '').slice(0, 10)), ...Object.keys(log).filter(t => log[t].n > 0)].filter(Boolean);
   const s = serie(aktiv);
   const datum = now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
-  let h = `<header class="h-kopf"><img src="${ICON_URL}" alt=""><div><b>${esc(gruss(profile))}</b><span>${esc(datum)}</span></div>
+  let h = `<header class="h-kopf"><div><b>${esc(datum)}</b></div>
     <span class="h-serie${s ? '' : ' aus'}" title="Tage in Folge">${FLAMME}${s}</span></header>`;
 
   // Woche und Aufgaben

@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ccWerte, liWerte, zusammen, rangliste, zuletzt, herausfordernUrl, nameGueltig, schluessel, ladePerson, eigeneKonten, forderungsKonto } from '../js/freunde-daten.js';
-import { gruss } from '../js/heute-plan.js';
 
 const JETZT = Date.UTC(2026, 10, 30, 12) / 1000, TAG = 86400;
 const partie = (alter, rating, result, extra = {}) => ({ rules: 'chess', time_class: 'rapid', end_time: JETZT - alter * TAG,
@@ -46,9 +45,6 @@ test('Zuletzt online, Links und Namen', () => {
   assert.equal(herausfordernUrl('chess.com', 'Anna'), 'https://www.chess.com/play/online/new?opponent=Anna');
   assert.ok(nameGueltig(' luis_10-b ') && !nameGueltig('a b') && !nameGueltig('../x') && !nameGueltig(''));
   assert.equal(schluessel('chess.com', ' Anna '), 'chess.com:anna');
-});
-test('Begrüssung mit dem Namen aus dem Profil, sonst nur «Hallo»', () => {
-  assert.deepEqual([gruss({ name: 'Alex' }), gruss({ name: '' }), gruss(null)], ['Hallo Alex', 'Hallo', 'Hallo']);
 });
 test('Konto für Herausforderungen: die Wahl, solange es den Account gibt, sonst der erste', () => {
   const p = { chesscom: ['Anna', 'anna2'], lichess: 'AnnaL', forderung: 'lichess:annal' };
