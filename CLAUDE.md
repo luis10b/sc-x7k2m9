@@ -30,6 +30,8 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
 - `supabase/` Datenbank (SQL-Migrationen) und Funktion `benachrichtige`. Änderungen an der Datenbank immer als neue
   Datei in `supabase/migrations/` ablegen. Neue Schlüssel unter `sc.*`, die nur auf einem Gerät gelten sollen, in
   `NUR_HIER` (`js/abgleich-core.js`) eintragen, sonst werden sie hochgeladen.
+- «Matt setzen» gegen den König allein: Es verteidigt die Lichess-Endspieltafel, ohne Netz eine einfache Verteidigung.
+  Neue Mattbilder in `js/lernen-matt-daten.js`; der Test prüft, dass jedes Matt erzwungen ist.
 - Puzzles (Lernen und Blind) stammen von Lichess und werden wie dort bewertet: Zug der Lösung oder sofortiges Matt.
 
 ## Regeln für die Arbeit
@@ -63,7 +65,6 @@ Blunders besprechen.
 
 ## Offene Punkte
 - Fehler: «Figur eingestellt» wird auch bei Abtauschen vergeben (`analyze.js` prüft nicht, ob man zurückschlägt).
-- Fehler: «Alle Daten löschen» entfernt nur `sc.*`, der Stand der Blind-Übungen (`jait.*`) bleibt.
 - Live-Test auf dem Handy und Lichess-Anmeldung (OAuth) fehlen noch.
 - Online: Test mit zwei echten Konten und echten Benachrichtigungen fehlt; «Passwort vergessen» gibt es nicht.
 - «Alle Daten löschen» meldet ab, löscht aber das Konto auf dem Server nicht.

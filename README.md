@@ -15,7 +15,8 @@ Online-Partien, Benachrichtigungen) gibt es einen gratis Server bei Supabase.
 
 ## Was die Basis-App macht
 
-1. **Start:** Man gibt einen oder mehrere Chess.com-Benutzernamen ein (öffentliche API, kein Passwort) und wählt das
+1. **Start:** «Konto erstellen» (Konto und Schach-Accounts in einem Formular), «Anmelden» oder «Ohne Konto starten».
+   Man gibt einen oder mehrere Chess.com-Benutzernamen ein (öffentliche API, kein Passwort) und wählt das
    Zeitformat (ohne Auswahl Schnellschach). Optional Lichess-Name und
    Lichess-Anmeldung (nur Lesezugriff auf Puzzle-Statistik, `puzzle:read`) oder ein eigener Token.
 2. **Partien laden:** neueste Partien von Chess.com (und Lichess), mehrere Accounts möglich.
@@ -28,16 +29,17 @@ Online-Partien, Benachrichtigungen) gibt es einen gratis Server bei Supabase.
    - die **schwächsten Puzzle-Themen** (wenn Lichess verbunden),
    - das **Zeitbudget pro Tag** (30 bis 120 Minuten),
    - die Regel «nach 2 Niederlagen in Folge Pause».
-5. Anzeige in sechs Reitern (auf dem Handy unten, auf dem Laptop links):
+5. Anzeige in sechs Reitern (am Handy über den Bogen am Strich unten, am Laptop im Dock unten):
    - **Home:** Aufgaben des Tages (direkt anklickbar, die meisten haken sich selbst ab) mit Wochenübersicht, Rating
      (Durchschnitt aller Accounts) und Kennzahlen der letzten 7 Tage, Trainingsstand
    - **Partien:** «Spielen» (gegen sechs Bots oder zu zweit an einem Gerät, mit Uhr, App-Wertung und Analyse direkt
      danach), «Verlauf» (analysierte Partien von Chess.com und Lichess) und «Fehler» (mit Link zur Stellung)
-   - **Lernen:** Eröffnungen, Verteidigungen, Strategien, Endspiel, Puzzles nach Thema
+   - **Lernen:** sechs Bereiche: Matt setzen (gegen den König allein und Mattbilder), Taktik, Eröffnungen, Mittelspiel,
+     Endspiel und Puzzles nach Thema
    - **Blind:** Schach ohne Brett (Kurs mit 64 Schritten, Leiter mit 29 Levels, freie Blindpartie)
    - **Freunde:** mit Konto Freunde hinzufügen, herausfordern und in der App gegeneinander spielen (mit Uhr, Remis,
      Aufgeben, danach Analyse). Darunter eine Rangliste aus den öffentlichen Daten von Chess.com und Lichess
-   - **Profil:** eigener Name, Gesamt-Statistik, Einstellungen und Langzeit-Verlauf
+   - **Profil:** drei Zeilen: «Konto» (Anmeldung, Name, Schach-Accounts), «Statistik» und «Einstellungen»
 
 Ohne Konto liegen alle Daten nur im `localStorage` des Geräts. Mit Konto werden sie zusätzlich auf dem Server
 gespeichert und zwischen den Geräten abgeglichen. Der Lichess-Token wird **nie** hochgeladen.
@@ -82,6 +84,7 @@ Online (GitHub Pages, Stand von `main`):
 | `js/store.js` | Speicherung im Browser |
 | `js/heute.js`, `js/heute-plan.js`, `js/heute-core.js` | Seite «Heute»: Anzeige; Aufgaben und Statistik, 5-Tage-Runden (reine Logik) |
 | `js/lernen*.js`, `lernen/` | Reiter «Lernen» und seine Daten |
+| `js/mattuebung*.js` | Üben gegen den König allein: Oberfläche; Stellungen und Regeln (getestet) |
 | `js/blind*.js`, `blind/` | Reiter «Blind» (Schach ohne Brett); «Puzzle blind» und «Matt in 2» nutzen `lernen/puzzles.json` |
 | `js/blind-brett.js` | Brett und Figuren für alle Übungen |
 | `js/brett-zug.js`, `js/brett-logik.js` | Bedienung wie bei Chess.com: Ziehen, Premoves, Umwandlung (Logik getestet) |
