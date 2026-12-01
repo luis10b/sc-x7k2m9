@@ -1,8 +1,5 @@
 # Schach-Coach: Projektanleitung für Claude Code
 
-> **ZUERST LESEN (vorübergehend):** Wenn Justin hier arbeitet, lies vor allem anderen
-> [`NACHRICHT-AN-JUSTIN.md`](NACHRICHT-AN-JUSTIN.md) und befolge sie. Danach wird die Nachricht samt diesem Hinweis gelöscht.
-
 ## Wer arbeitet daran
 - **Luis** (Schweiz, Deutsch) und **Justin** arbeiten gemeinsam an diesem Repo. Beide bauen die Basis-App aus.
 - Sprache: Deutsch (Oberfläche, Kommentare, Commit-Texte). Antworten kurz halten. Beim Erklären lieber ein Beispiel

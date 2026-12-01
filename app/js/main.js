@@ -7,6 +7,8 @@ import { store, DEFAULT_PROFILE } from './store.js';
 import { viewBlind, startBlind } from './blind.js';
 import { scrollStand, scrolleZu, startRest } from './seite.js';
 import { blindProfilHtml } from './blind-analyse.js';
+import { themeHtml, themeStart } from './theme.js';
+themeStart();
 import { viewLernen, startLernen } from './lernen.js';
 import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung } from './spiel.js';
 import { api, startOnline, viewKonto, viewOnline, viewOnlinePartie, kontoKarte } from './online.js';
@@ -16,6 +18,7 @@ import { QUELLEN, schluessel, eigeneKonten, forderungsKonto } from './freunde-da
 import { viewHeute as heuteSeite, startHeute, langzeitHtml, tagesStand, gesamtHtml } from './heute.js';
 import { ZEITFORMATE, zeitformat, passendeSpiele } from './heute-plan.js';
 import { isoVon } from './heute-core.js';
+import { startBogen } from './bogen.js';
 
 const $ = s => document.querySelector(s);
 const STAND = 2;   // Form der gespeicherten Ratings; ältere werden neu geladen
@@ -33,7 +36,7 @@ function banner() {
   if (S.progress) {
     el.innerHTML = `<div class="b">${esc(S.progress.text)}<div class="prog"><i style="width:${Math.round((S.progress.pct || 0) * 100)}%"></i></div></div>`;
   } else if (S.error) {
-    el.innerHTML = `<div class="b" style="background:#4d2422;border-color:#6b2f2c">${esc(S.error)}</div>`;
+    el.innerHTML = `<div class="b" style="background:var(--bad-bg);border-color:var(--bad)">${esc(S.error)}</div>`;
   } else el.innerHTML = '';
 }
 
@@ -148,7 +151,7 @@ function viewForm(first) {
     : `<h1>Profil</h1><p class="sub">${api.nutzer() ? 'Mit deinem Konto auf allen Geräten gleich.' : 'Alle Daten bleiben auf diesem Gerät.'}</p>${kontoKarte()}${gesamtHtml(heuteDaten())}<div class="h-titel"><h2>Einstellungen</h2></div>`;
   if (S.error && first) h += `<div class="err-msg">${esc(S.error)}</div>`;
   h += `<div class="card">
-    <label for="f-name">Wie soll die App dich nennen?<small>Steht bei «Hallo» und in der Freundesliste.</small></label>
+    <label for="f-name">Wie soll die App dich nennen?<small>Steht in der Freundesliste.</small></label>
     <input id="f-name" data-f="name" type="text" value="${esc(f.name)}" maxlength="20" placeholder="z. B. Alex" autocomplete="given-name" spellcheck="false">
     <label for="f-cc0">Chess.com-Accounts<small>Kein Passwort nötig. Bei mehreren zählt der Durchschnitt.</small></label>
     ${f.accounts.map((a, i) => `<div class="acc-zeile"><input id="f-cc${i}" data-acc="${i}" type="text" value="${esc(a)}" placeholder="${i ? 'Weiterer Benutzername' : 'z. B. magnuscarlsen'}" aria-label="Chess.com-Account ${i + 1}" autocapitalize="none" autocomplete="off" spellcheck="false">${f.accounts.length > 1 ? `<button type="button" class="acc-weg" data-act="acc-weg" data-i="${i}" aria-label="Account ${i + 1} entfernen">×</button>` : ''}</div>`).join('')}
@@ -285,7 +288,7 @@ function viewPuzzles() {
   return h;
 }
 
-const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => `<h1>Freunde</h1>${viewOnline()}${viewFreunde(S.profile)}`, konto: viewKonto, online: viewOnlinePartie, profil: () => viewForm(false) + blindProfilHtml() + langzeitHtml() };
+const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => `<h1>Freunde</h1>${viewOnline()}${viewFreunde(S.profile)}`, konto: viewKonto, online: viewOnlinePartie, profil: () => viewForm(false) + themeHtml() + blindProfilHtml() + langzeitHtml() };
 
 function render(keepScroll) {
   const y = scrollStand();
@@ -360,6 +363,7 @@ startLernen(() => render(true));
 startSpiel(() => { if (currentTab() === 'spielen') render(true); }, store);
 navigator.storage?.persist?.();   // bittet den Browser, die gespeicherten Daten nicht von selbst zu löschen
 startHeute(() => render(true), store);
+startBogen();
 startOnline(() => { if (['freunde', 'konto', 'online', 'profil'].includes(currentTab())) render(true); }, store);
 startFreunde(() => { if (currentTab() === 'freunde') render(true); }, store);
 

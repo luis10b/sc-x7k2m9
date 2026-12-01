@@ -4,11 +4,11 @@ import { Chess } from '../vendor/chess.js';
 import { winPercent, moveAccuracy, classify } from './analyze.js';
 
 export const KLASSEN = {
-  bester: { name: 'Bester Zug', farbe: '#9cc65b' },
-  gut: { name: 'Gut', farbe: '#6fbf73' },
-  ungenau: { name: 'Ungenau', farbe: '#e8c24a' },
-  fehler: { name: 'Fehler', farbe: '#e8a33d' },
-  patzer: { name: 'Patzer', farbe: '#e0615a' },
+  bester: { name: 'Bester Zug', farbe: 'var(--k-bester)' },
+  gut: { name: 'Gut', farbe: 'var(--k-gut)' },
+  ungenau: { name: 'Ungenau', farbe: 'var(--k-ungenau)' },
+  fehler: { name: 'Fehler', farbe: 'var(--k-fehler)' },
+  patzer: { name: 'Patzer', farbe: 'var(--k-patzer)' },
 };
 const MATT = 10000;
 

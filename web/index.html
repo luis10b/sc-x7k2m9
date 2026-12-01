@@ -15,12 +15,14 @@
 <meta name="apple-mobile-web-app-title" content="Schach">
 <link rel="apple-touch-icon" href="../app/icon-180.png">
 <link rel="icon" href="../app/icon-192.png">
+<script>try{var w=localStorage.getItem('sc.theme');var h=w==='hell'||(w!=='dunkel'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);document.documentElement.dataset.theme=h?'light':'dark'}catch(e){}</script>
 <style>
 /* Startbildschirm: steht schon da, bevor Stile und Skripte geladen sind. js/main.js blendet ihn aus. */
 html{background:#000}
-#start{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;transition:opacity .3s;animation:start-notfall 0s linear 9s forwards}
+html[data-theme=light]{background:#f5f2ea;--sbg:#f5f2ea;--sbar:#e2dccd}
+#start{position:fixed;inset:0;z-index:100;background:var(--sbg,#000);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;transition:opacity .3s;animation:start-notfall 0s linear 9s forwards}
 #start svg{width:108px;height:108px;animation:start-rein .5s cubic-bezier(.2,.8,.2,1) both}
-#start i{display:block;width:120px;height:4px;border-radius:99px;background:#262522;overflow:hidden}
+#start i{display:block;width:120px;height:4px;border-radius:99px;background:var(--sbar,#262522);overflow:hidden}
 #start i::after{content:"";display:block;width:42%;height:100%;border-radius:inherit;background:#c9a45f;animation:start-lauf 1s ease-in-out infinite}
 #start.weg{opacity:0;pointer-events:none}
 @keyframes start-rein{from{opacity:0;transform:scale(.88)}}
@@ -29,6 +31,7 @@ html{background:#000}
 @media (prefers-reduced-motion:reduce){#start svg,#start i::after{animation:none}}
 </style>
 <link rel="stylesheet" href="../app/css/style.css">
+<link rel="stylesheet" href="../app/css/bogen.css">
 <link rel="stylesheet" href="web.css">
 </head>
 <body>
@@ -39,7 +42,6 @@ html{background:#000}
 <main id="view"></main>
 </div>
 <nav id="nav">
-  <div class="marke"><img src="../app/icon.svg" alt=""><b>Schach-Coach</b></div>
   <a href="#heute" data-t="heute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4 21.3 10v7.9h-6.5v-4.6a1 1 0 0 0-1-1h-3.6a1 1 0 0 0-1 1v4.6H2.7V10z"/><rect x="2.7" y="19.4" width="18.6" height="2.4" rx=".8"/></svg>Home</a>
   <a href="#partien" data-t="partien"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 2.6h12A3.4 3.4 0 0 1 21.4 6v12a3.4 3.4 0 0 1-3.4 3.4H6A3.4 3.4 0 0 1 2.6 18V6A3.4 3.4 0 0 1 6 2.6zm-.4 2.2a.8.8 0 0 0-.8.8V12H12V4.8zM12 12v7.2h6.4a.8.8 0 0 0 .8-.8V12z"/></svg>Partien</a>
   <a href="#lernen" data-t="lernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 4.6C5.6 3.2 8.7 3.6 11.1 5.5v14.9c-2.4-1.5-5.5-1.8-8.7-.6zM21.6 4.6c-3.2-1.4-6.3-1-8.7.9v14.9c2.4-1.5 5.5-1.8 8.7-.6z"/></svg>Lernen</a>
@@ -47,6 +49,7 @@ html{background:#000}
   <a href="#freunde" data-t="freunde"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.6" cy="7.6" r="4"/><path d="M1.6 20.6c0-4.5 3.1-7.2 7-7.2s7 2.7 7 7.2a.8.8 0 0 1-.8.8H2.4a.8.8 0 0 1-.8-.8z"/><circle cx="17.2" cy="8.4" r="3"/><path d="M15.7 13.5c.5-.1 1-.2 1.5-.2 3 0 5.2 2.2 5.2 5.6a.8.8 0 0 1-.8.8h-4.4c-.2-2.5-1.3-4.6-3-5.9z"/></svg>Freunde</a>
   <a href="#profil" data-t="profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.4" r="4.8"/><path d="M3.4 20.6c0-4.6 3.9-6.9 8.6-6.9s8.6 2.3 8.6 6.9a.8.8 0 0 1-.8.8H4.2a.8.8 0 0 1-.8-.8z"/></svg>Profil</a>
 </nav>
+<div class="marke"><img src="../app/icon.svg" alt=""><b>Schach-Coach</b></div>
 <script type="module" src="../app/js/main.js"></script>
 </body>
 </html>

@@ -5,12 +5,11 @@ import { figurSvg } from './blind-brett.js';
 import { eroeffStand } from './blind-eroeffnung.js';
 import { lernenUebersicht, lernenName } from './lernen.js';
 import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
-import { ZEITFORMATE, TAGE_STATISTIK, gruss, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, messwerte, kennzahl, bilanz } from './heute-plan.js';
+import { ZEITFORMATE, TAGE_STATISTIK, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, messwerte, kennzahl, bilanz } from './heute-plan.js';
 import { nextGoal } from './plan.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LEITER_LEVELS = 29;
-const ICON_URL = new URL('../icon.svg', import.meta.url).href;   // gilt auch von web/ aus
 
 // ------------------------------------------------------------ Daten
 /** Leiter (29 Levels): aus dem Speicher des Cockpit-Moduls, ohne das Modul zu laden. */
@@ -68,7 +67,7 @@ export function tagesStand(ctx) {
 }
 
 // ------------------------------------------------------------ 5-Tage-Runden (für den Verlauf im Profil)
-const FARBE = { acc: '#c9a45f', lern: '#6fbf73', fehl: '#e0615a' };
+const FARBE = { acc: 'var(--k-acc)', lern: 'var(--k-lern)', fehl: 'var(--k-fehl)' };
 let neuZeichnen = () => {};
 let ablage = null;
 const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
@@ -147,7 +146,7 @@ export function viewHeute(ctx) {
   const aktiv = [...(k ? k.tage : []), ...l.tage, ...le.tage, ...allGames.map(g => String(g.date || '').slice(0, 10)), ...Object.keys(log).filter(t => log[t].n > 0)].filter(Boolean);
   const s = serie(aktiv);
   const datum = now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
-  let h = `<header class="h-kopf"><img src="${ICON_URL}" alt=""><div><b>${esc(gruss(profile))}</b><span>${esc(datum)}</span></div>
+  let h = `<header class="h-kopf"><div><b>${esc(datum)}</b></div>
     <span class="h-serie${s ? '' : ' aus'}" title="Tage in Folge">${FLAMME}${s}</span></header>`;
 
   // Woche und Aufgaben
@@ -253,18 +252,18 @@ function kurven(r, n = BLOCK) {
     if (vorhanden === 1) {   // ein einzelner Punkt: nur der Punkt, die Linie folgt am nächsten Tag
       const i = werte.findIndex(a => a != null);
       hatLinie = true;
-      svg += `<circle cx="${x(i).toFixed(1)}" cy="${hoehe(k, werte[i]).toFixed(1)}" r="4.2" fill="#000" stroke="${FARBE[k]}" stroke-width="2.4"/>`;
+      svg += `<circle cx="${x(i).toFixed(1)}" cy="${hoehe(k, werte[i]).toFixed(1)}" r="4.2" style="fill:var(--bg);stroke:${FARBE[k]}" stroke-width="2.4"/>`;
       return;
     }
     const f = pfad(werte, x, v => hoehe(k, v));
     if (!f) return;
     hatLinie = true;
     if (k === 'acc') svg += `<path d="${f.d}L${f.letzter[0].toFixed(1)} ${H}L${f.erster[0].toFixed(1)} ${H}Z" fill="url(#hzf)"/>`;
-    svg += `<path d="${f.d}" fill="none" stroke="${FARBE[k]}" stroke-width="${k === 'acc' ? 2.6 : 2.2}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f.letzter[0].toFixed(1)}" cy="${f.letzter[1].toFixed(1)}" r="4.2" fill="#000" stroke="${FARBE[k]}" stroke-width="2.4"/>`;
+    svg += `<path d="${f.d}" fill="none" style="stroke:${FARBE[k]}" stroke-width="${k === 'acc' ? 2.6 : 2.2}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f.letzter[0].toFixed(1)}" cy="${f.letzter[1].toFixed(1)}" r="4.2" style="fill:var(--bg);stroke:${FARBE[k]}" stroke-width="2.4"/>`;
   });
   if (!hatLinie) return `<div class="hz-leer">Sobald du heute etwas gespielt oder geübt hast, wächst hier deine Kurve. Alle 5 Tage beginnt eine neue Runde.</div>`;
   return `<svg class="hz-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurven der laufenden Runde">
-    <defs><linearGradient id="hzf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a45f" stop-opacity=".22"/><stop offset="1" stop-color="#c9a45f" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="hzf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--k-acc)" stop-opacity=".22"/><stop offset="1" style="stop-color:var(--k-acc)" stop-opacity="0"/></linearGradient></defs>
     <line x1="0" x2="${W}" y1="${py}" y2="${py}" class="hz-raster"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="hz-raster"/><line x1="0" x2="${W}" y1="${H - py}" y2="${H - py}" class="hz-raster"/>${svg}</svg>`;
 }
 

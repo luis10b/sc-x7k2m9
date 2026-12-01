@@ -1,0 +1,116 @@
+/* Bogen: die Navigation am Handy (Präfix bg-). Logik: js/bogen.js, Rechnung: js/bogen-logik.js.
+   Aussehen und Aufbau wie im JAIT-Cockpit (css/bogen.css dort), mit den Farben dieser App (Sand als Akzent, dunkel und hell).
+   Aktiv nur mit html[data-nav="bogen"]; das setzt js/bogen.js am Handy. WebKit: nur transform und opacity werden animiert,
+   die Unschärfe liegt nur auf der Scheibe, nichts läuft im Dauerbetrieb, zugeklappt ruht alles. */
+:root{--bg-e:cubic-bezier(.2,.8,.2,1);--bg-i1:var(--text);--bg-i2:color-mix(in srgb,var(--text) 72%,transparent);--bg-i3:color-mix(in srgb,var(--text) 56%,transparent);--bg-i4:color-mix(in srgb,var(--text) 34%,transparent);--bg-ak:var(--accent);
+  --bg-glas1:rgba(44,41,36,.76);--bg-glas2:rgba(28,26,23,.78);--bg-glas3:rgba(16,15,13,.86);--bg-rand:rgba(255,255,255,.17);--bg-hell:rgba(255,255,255,.14);--bg-schleier:rgba(0,0,0,.56);--bg-kapsel:rgba(14,13,11,.84);--bg-schatten:rgba(0,0,0,.9);--bg-strich:rgba(245,242,234,.42)}
+:root[data-theme=light]{--bg-glas1:rgba(255,255,255,.88);--bg-glas2:rgba(251,249,243,.86);--bg-glas3:rgba(243,239,229,.9);--bg-rand:rgba(0,0,0,.09);--bg-hell:rgba(0,0,0,.05);--bg-schleier:rgba(40,34,20,.18);--bg-kapsel:rgba(255,255,255,.92);--bg-schatten:rgba(60,48,20,.3);--bg-strich:rgba(28,26,22,.32)}
+
+#bogen{display:none}
+html[data-nav="bogen"] #bogen{display:contents}
+html[data-nav="bogen"]{--bg-unten:max(0px,calc(env(safe-area-inset-bottom,0px) - 8px));--bg-mitte:calc(var(--bg-unten) + 46px)}
+/* Die Leiste tritt ab, der Inhalt bekommt den Platz zurück (unten bleibt Raum für den Strich) */
+html[data-nav="bogen"] #nav{display:none!important}
+html[data-nav="bogen"] #seite{padding-bottom:calc(var(--bg-unten) + 64px)}
+/* Tastatur offen: kein Strich */
+@media (pointer:coarse){body:has(input[type=text]:focus,input[type=email]:focus,input[type=number]:focus,input[type=password]:focus) #bogen{display:none!important}}
+
+/* ---------- Strich (zugeklappt) ---------- */
+.bg-griff{position:fixed;z-index:20;left:50%;bottom:var(--bg-unten,0px);width:176px;height:44px;margin:0 0 0 -88px;padding:0 0 12px;display:flex;align-items:flex-end;justify-content:center;border:0;background:none;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:opacity 220ms var(--bg-e) 110ms}
+.bg-griff:focus-visible{outline:none}
+.bg-griff:focus-visible .bg-strich{box-shadow:0 0 0 2px var(--bg-ak)}
+/* eine kleine Glas-Kapsel hinter dem Strich: er liegt sonst quer über Überschriften */
+.bg-griff::before{content:'';position:absolute;left:50%;bottom:5px;width:150px;height:17px;margin-left:-75px;border-radius:9px;background:var(--bg-kapsel);box-shadow:inset 0 0 0 .5px var(--bg-rand),0 4px 14px color-mix(in srgb,var(--bg-schatten) 50%,transparent);pointer-events:none}
+.bg-strich{position:relative;z-index:1;display:block;width:124px;height:5px;border-radius:3px;overflow:hidden;background:var(--bg-strich);transition:width 260ms var(--bg-e),transform 320ms var(--bg-e) 80ms}
+/* das Segment = wo du bist (die sechs Ziele flach nebeneinander) */
+.bg-strich i{position:absolute;left:0;top:0;bottom:0;width:calc(100%/6);border-radius:3px;background:var(--bg-ak);transition:transform 460ms var(--bg-e)}
+.bg-griff:active .bg-strich{width:132px}
+/* offen: der Strich ist zur Nabe geworden */
+.bg.offen .bg-griff{opacity:0;transition:opacity 120ms ease}
+.bg.offen .bg-strich{transform:translateY(-14px) scaleX(.5);transition:width 260ms var(--bg-e),transform 240ms var(--bg-e)}
+.bg.offen:not(.drueckt) .bg-griff{pointer-events:none}
+
+/* ---------- Schleier ---------- */
+.bg-schleier{position:fixed;inset:0;z-index:18;background:var(--bg-schleier);opacity:0;visibility:hidden;pointer-events:auto;touch-action:none;transition:opacity 260ms var(--bg-e),visibility 0s 300ms}
+.bg.offen .bg-schleier{opacity:1;visibility:visible;transition:opacity 300ms var(--bg-e),visibility 0s}
+/* Messpunkt: Mitte der Nabe, ohne Transform */
+.bg-anker{position:fixed;left:50%;bottom:var(--bg-mitte,46px);width:0;height:0;pointer-events:none;visibility:hidden}
+
+/* ---------- Bogen (offen) ---------- */
+.bg-bogen{--r:176px;position:fixed;z-index:19;left:calc(50% - var(--r));bottom:calc(var(--bg-mitte,46px) - var(--r));width:calc(var(--r)*2);height:calc(var(--r)*2);pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;visibility:hidden;transform:translateY(26px) scale(.14);transform-origin:50% 50%;transition:transform 280ms var(--bg-e),visibility 0s 300ms}
+.bg.offen .bg-bogen{visibility:visible;transform:none;transition:transform 360ms var(--bg-e),visibility 0s}
+/* Glasscheibe: der Teil unter der Bildkante wird einfach nicht gezeigt */
+.bg-scheibe{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--bg-glas1) 0,var(--bg-glas2) 55%,var(--bg-glas3) 100%);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 var(--bg-rand),inset 0 0 0 .5px var(--bg-rand),inset 0 18px 40px -26px var(--bg-hell),0 -26px 70px -22px var(--bg-schatten);opacity:0;transition:opacity 160ms ease 40ms}
+.bg.offen .bg-scheibe{opacity:1;transition:opacity 140ms ease}
+/* Skala: Lünetten-Striche */
+.bg-skala,.bg-keil{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.bg-skala{opacity:0;transition:opacity 200ms ease}
+.bg.offen .bg-skala{opacity:1;transition:opacity 260ms ease 90ms}
+.bg-skala line{stroke:var(--bg-i4);stroke-width:1;stroke-linecap:round}
+.bg-skala line.g{stroke:var(--bg-i3);stroke-width:1.3}
+.bg-skala .ring{fill:color-mix(in srgb,var(--text) 6%,transparent);stroke:none}
+/* Keil: Sektor unter dem Daumen mit beleuchtetem Stück Lünette */
+.bg-keil{opacity:0;transform-origin:50% 50%;transition:transform 150ms var(--bg-e),opacity 120ms ease}
+.bg.keil .bg-keil{opacity:1}
+.bg-keil stop{stop-color:var(--bg-ak)}
+.bg-keil .f{stroke:none}
+.bg-keil .k{fill:none;stroke:var(--bg-ak);stroke-width:2.6;stroke-linecap:round}
+/* Zeiger: folgt dem Daumen (ein transform pro Bewegung, keine Transition) */
+.bg-zeiger{position:absolute;left:calc(var(--r) - 1px);top:calc(var(--r) - var(--zi,84px) - var(--zl,16px));width:2px;height:var(--zl,16px);border-radius:1px;background:linear-gradient(0deg,transparent,var(--bg-ak));transform-origin:50% calc(100% + var(--zi,84px));opacity:0;transition:opacity 120ms ease;pointer-events:none}
+.bg-zeiger::before{content:'';position:absolute;left:-2px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--bg-ak)}
+.bg.zieht:not(.mitte) .bg-zeiger{opacity:1}
+
+/* ---------- Ziele ---------- */
+.bg-ziel{position:absolute;left:var(--x,50%);top:var(--y,50%);width:58px;height:58px;margin:-29px 0 0 -29px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-radius:50%;background:none;cursor:pointer;color:var(--bg-i2);font:600 10.5px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;letter-spacing:.01em;-webkit-tap-highlight-color:transparent;opacity:0;transform:translate(var(--dx,0px),var(--dy,0px)) scale(.3);transition:transform 200ms var(--bg-e),opacity 140ms ease,color 120ms ease}
+.bg.offen .bg-ziel{opacity:1;transform:none;transition:transform 380ms var(--bg-e) var(--d,0ms),opacity 200ms ease var(--d,0ms),color 120ms ease}
+.bg-ziel svg{display:block;width:25px;height:25px;flex:0 0 auto;fill:currentColor}
+.bg-ziel span{white-space:nowrap}
+/* hier = aktueller Bereich: Akzent und ein Punkt unter dem Namen */
+.bg-ziel.hier{color:var(--bg-ak)}
+.bg-ziel.hier::after{content:'';width:4px;height:4px;margin-top:-1px;border-radius:50%;background:currentColor}
+/* unter dem Daumen: hebt sich nach aussen */
+.bg.offen .bg-ziel.hot{color:var(--bg-ak);transform:translate(var(--ox,0px),var(--oy,0px)) scale(1.16);transition:transform 170ms var(--bg-e),opacity 120ms ease,color 80ms ease}
+.bg-ziel:focus-visible{outline:1.5px solid var(--bg-i2);outline-offset:-2px}
+/* gewählt: fliegt beim Zuklappen als letztes in die Nabe */
+.bg-ziel.gewaehlt{color:var(--bg-ak);transition:transform 300ms var(--bg-e) 40ms,opacity 220ms ease 60ms}
+
+/* ---------- Nabe: ruhiger Mittelpunkt mit Halte-Ring ---------- */
+.bg-nabe{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 28%,var(--bg-hell),color-mix(in srgb,var(--bg-hell) 40%,transparent) 72%);box-shadow:inset 0 1px 0 var(--bg-rand),inset 0 0 0 .5px var(--bg-rand),0 10px 24px -10px var(--bg-schatten);opacity:0;transform:scale(.55);pointer-events:none;transition:transform 220ms var(--bg-e),opacity 140ms ease}
+.bg-nabe>i{width:8px;height:8px;border-radius:50%;background:var(--bg-ak);opacity:.9}
+.bg.offen .bg-nabe{opacity:1;transform:none;transition:transform 320ms var(--bg-e),opacity 160ms ease}
+.bg.mitte .bg-nabe{transform:scale(.94)}
+/* Halte-Ring: 1,5 s auf den Strich = zurück zur Leiste */
+.bg-halte{position:absolute;inset:-9px;width:80px;height:80px;transform:rotate(-90deg);pointer-events:none;overflow:visible}
+.bg-halte circle{fill:none;stroke:var(--bg-ak);stroke-width:2;stroke-linecap:round;stroke-dasharray:232.5;stroke-dashoffset:232.5;opacity:0;transition:stroke-dashoffset 150ms ease,opacity 150ms ease}
+.bg.halten .bg-halte circle{stroke-dashoffset:0;opacity:1;transition:stroke-dashoffset 1050ms linear,opacity 120ms ease}
+
+/* ---------- Anzeige im Zifferblatt (über der Nabe) ---------- */
+.bg-anzeige{position:absolute;left:50%;bottom:calc(50% + 38px);width:156px;margin-left:-78px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;text-align:center;opacity:0;transform:translateY(8px);transition:opacity 140ms ease,transform 200ms var(--bg-e)}
+.bg.offen .bg-anzeige{opacity:1;transform:none;transition:opacity 220ms ease 120ms,transform 360ms var(--bg-e) 80ms}
+.bg-anzeige b{font:650 24px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;letter-spacing:-.4px;white-space:nowrap;color:var(--bg-i2);transition:color 120ms ease}
+.bg.hot .bg-anzeige b,.bg.halten .bg-anzeige b{color:var(--bg-i1)}
+.bg-anzeige small{font:600 10px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--bg-i3);white-space:nowrap}
+
+/* sofort zu (Umschalten, Drehen): ohne Bewegung */
+.bg.still .bg-bogen,.bg.still .bg-schleier,.bg.still .bg-ziel,.bg.still .bg-nabe,.bg.still .bg-scheibe,.bg.still .bg-anzeige,.bg.still .bg-griff{transition:none!important}
+
+/* ---------- Bewegung reduzieren: nur blenden ---------- */
+@media (prefers-reduced-motion:reduce){
+  .bg-bogen,.bg.offen .bg-bogen,.bg-ziel,.bg.offen .bg-ziel,.bg-nabe,.bg.offen .bg-nabe,.bg.offen .bg-ziel.hot,.bg-strich,.bg.offen .bg-strich{transform:none!important}
+  .bg-bogen,.bg.offen .bg-bogen{transition:visibility 0s 120ms!important}
+  .bg.offen .bg-bogen{transition:visibility 0s!important}
+  .bg-ziel,.bg-nabe,.bg-scheibe,.bg-anzeige,.bg-skala{transition:opacity 120ms ease!important}
+}
+
+/* ---------- Meldung beim Umschalten ---------- */
+.bg-toast{position:fixed;z-index:64;left:0;right:0;bottom:calc(var(--bg-unten,0px) + 64px);width:max-content;max-width:calc(100% - 32px);margin-inline:auto;padding:12px 16px;border-radius:22px;font:600 11px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;letter-spacing:.04em;text-align:center;color:var(--text);background:var(--bg-kapsel);box-shadow:inset 0 0 0 .5px var(--bg-rand),0 18px 38px -14px var(--bg-schatten);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity 220ms ease,transform 320ms var(--bg-e)}
+.bg-toast.an{opacity:1;transform:none}
+
+/* ---------- Schlicht: nur Scheibe, Symbole mit Namen und der aktuelle Bereich in Sand ----------
+   Skala, Keil, Zeiger, Nabe mit Ring, Zeile «Loslassen» und die Kapsel hinter dem Strich entfallen. Die Gesten bleiben gleich. */
+.bg-skala,.bg-keil,.bg-zeiger,.bg-nabe,.bg-anzeige small,.bg-griff::before{display:none!important}
+.bg-scheibe{box-shadow:0 -22px 60px -26px var(--bg-schatten)}
+.bg-anzeige{bottom:calc(50% + 16px)}
+.bg-anzeige b{font-size:19px;font-weight:600;letter-spacing:-.2px}
+.bg-strich{width:112px;height:4px;background:var(--bg-strich)}
+.bg-ziel.hier::after{display:none}
