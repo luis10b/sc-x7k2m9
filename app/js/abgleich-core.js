@@ -67,7 +67,12 @@ export function vereine(k, lokalText, serverText) {
     Object.entries(s.v || {}).forEach(([f, w]) => { if (!(w === '' || w == null || (Array.isArray(w) && !w.length))) o[f] = w; });
     return JSON.stringify(o);
   }
-  return JSON.stringify(misch(l.v, s.v));
+  const o = misch(l.v, s.v);
+  if (k === 'sc.lernen') Object.entries(o.matt || {}).forEach(([art, e]) => {   // beim Matt zählt die kleinste Zugzahl
+    const werte = [l.v?.matt?.[art]?.best, s.v?.matt?.[art]?.best].filter(Number.isFinite);
+    if (werte.length) e.best = Math.min(...werte);
+  });
+  return JSON.stringify(o);
 }
 
 /** lokal: {schluessel: text}, server: [{schluessel, geaendert}], merker: {schluessel: {p, s}} vom letzten Abgleich.

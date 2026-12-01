@@ -7,6 +7,10 @@ export const WINKEL = {
   matt1: 'mateIn1', matt2: 'mateIn2', matt3: 'mateIn3', gabel: 'fork', fesselung: 'pin', spiess: 'skewer', abzug: 'discoveredAttack',
   ablenkung: 'deflection', opfer: 'sacrifice', koenig: 'exposedKing', grundreihe: 'backRankMate', haengend: 'hangingPiece',
   mittelspiel: 'middlegame', endspiel: 'endgame', freibauer: 'advancedPawn', zugzwang: 'zugzwang', eroeffnung: 'opening',
+  // nur live (ohne gespeicherte Aufgaben)
+  ersticktes: 'smotheredMate', arabisch: 'arabianMate', anastasia: 'anastasiaMate', boden: 'bodenMate', laeuferpaar: 'doubleBishopMate',
+  taubenschwanz: 'dovetailMate', haken: 'hookMate', doppelschach: 'doubleCheck', eingesperrt: 'trappedPiece', roentgen: 'xRayAttack',
+  zwischenzug: 'intermezzo', sperren: 'interference', raeumung: 'clearance', verteidiger: 'capturingDefender', stillerzug: 'quietMove', anziehung: 'attraction',
 };
 /** Schwierigkeit passend zum Rating (Lichess rechnet von etwa 1500 aus). */
 export const stufe = r => (r == null ? 'easier' : r < 900 ? 'easiest' : r < 1300 ? 'easier' : r < 1700 ? 'normal' : 'harder');
@@ -37,5 +41,5 @@ export async function tafel(fen) {
   const r = await fetch(`https://tablebase.lichess.ovh/standard?fen=${encodeURIComponent(fen)}`, { signal: AbortSignal.timeout(7000) });
   if (!r.ok) throw new Error('Endspieltafel antwortet mit ' + r.status);
   const j = await r.json();
-  return { ergebnis: j.category, bester: j.moves && j.moves[0] ? j.moves[0].uci : null };
+  return { ergebnis: j.category, bester: j.moves && j.moves[0] ? j.moves[0].uci : null, matt: j.dtm };   // dtm: Halbzüge bis Matt (bis 5 Steine)
 }

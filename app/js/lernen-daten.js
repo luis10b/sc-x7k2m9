@@ -76,6 +76,36 @@ export const OEFFNUNGEN = [
       8: 'Du tauschst im Zentrum und bekommst offene Linien.',
     } },
 
+  { id: 'schottisch', gruppe: 'weiss', fuer: 'w', name: 'Schottische Partie', eco: 'C45',
+    idee: 'Du öffnest das Zentrum sofort mit d4. Klare Stellungen, viel Platz für deine Figuren.',
+    zuege: 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7 Qe2 Nd5 c4 Ba6',
+    plan: ['Den Bauern e5 als Stütze für den Angriff halten.', 'Mit b3 und Lb2 den Damenläufer entwickeln.', 'Die schwarzen Doppelbauern auf der c-Linie angreifen.'],
+    kommentare: {
+      4: 'd4 öffnet das Zentrum schon im dritten Zug.',
+      8: 'Der Tausch gibt Schwarz Doppelbauern.',
+      10: 'e5 vertreibt den Springer und nimmt Platz.',
+      14: 'c4 greift den Springer auf d5 an.',
+    } },
+  { id: 'wiener', gruppe: 'weiss', fuer: 'w', name: 'Wiener Partie', eco: 'C29',
+    idee: 'Erst den Damenspringer entwickeln, dann mit f4 angreifen. Aktiv und wenig bekannt.',
+    zuege: 'e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3 Be7 d4 O-O Bd3 f5 exf6 Bxf6 O-O Nc6',
+    plan: ['Mit dem Bauernzentrum d4 und e5 Platz gewinnen.', 'Den Springer auf e4 mit Ld3 befragen.', 'Die offene f-Linie mit dem Turm nutzen.'],
+    kommentare: {
+      2: 'Der Springer deckt e4 und lässt den f-Bauern frei.',
+      4: 'f4 greift e5 an: der Kern der Eröffnung.',
+      12: 'Ld3 greift den vorgeschobenen Springer an.',
+    } },
+  { id: 'koenigsgambit', gruppe: 'weiss', fuer: 'w', name: 'Königsgambit', eco: 'C39',
+    idee: 'Du opferst früh den f-Bauern für Zentrum und Angriff. Scharf und lehrreich.',
+    zuege: 'e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5 Nf6 Bc4 d5 exd5 Bd6',
+    plan: ['Schnell entwickeln, der König wird oft nicht rochieren.', 'Die f-Linie und den Punkt f7 angreifen.', 'Mit d4 den Bauern f4 zurückholen.'],
+    kommentare: {
+      2: 'Das Gambit: Nach exf4 gehört dir das Zentrum.',
+      4: 'Sf3 verhindert das Damenschach auf h4.',
+      6: 'h4 bricht die schwarze Bauernkette auf.',
+      10: 'Der Läufer zielt auf f7.',
+    } },
+
   // ---------------------------------------------------------------- Schwarz gegen 1.e4
   { id: 'caro', gruppe: 'e4', fuer: 'b', name: 'Caro-Kann', eco: 'B18',
     idee: 'Die solideste Antwort auf 1.e4: Du baust eine feste Bauernkette und bringst den Läufer vor dem Zug e6 heraus.',
@@ -135,6 +165,16 @@ export const OEFFNUNGEN = [
       15: 'Nb4 greift den Läufer d3 an und bereitet das Gegenspiel vor.',
     } },
 
+  { id: 'pirc', gruppe: 'e4', fuer: 'b', name: 'Pirc-Verteidigung', eco: 'B08',
+    idee: 'Du lässt Weiss das Zentrum bauen und greifst es danach von der Seite an.',
+    zuege: 'e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6 a4 Nbd7',
+    plan: ['Den Läufer g7 auf die lange Diagonale stellen.', 'Mit ...e5 oder ...c5 das Zentrum angreifen.', 'Nach der Rochade den Damenflügel mit ...b5 vorbereiten.'],
+    kommentare: {
+      1: 'd6 hält e5 im Auge und lässt Platz für den Aufbau.',
+      5: 'g6 bereitet den Läufer auf g7 vor.',
+      11: 'c6 stützt die Felder d5 und b5.',
+    } },
+
   // ---------------------------------------------------------------- Schwarz gegen 1.d4
   { id: 'dga', gruppe: 'd4', fuer: 'b', name: 'Damengambit abgelehnt', eco: 'D37',
     idee: 'Du lehnst das Gambit ab, hältst d5 fest und baust eine feste Stellung. Der klassische Weg gegen 1.d4.',
@@ -184,9 +224,25 @@ export const OEFFNUNGEN = [
       15: 'Du tauschst den Läufer gegen den Springer und zwingst Weiss zu Doppelbauern.',
       17: 'Du schlägst auf c4 und stehst solide.',
     } },
+
+  { id: 'hollaendisch', gruppe: 'd4', fuer: 'b', name: 'Holländische Verteidigung', eco: 'A84',
+    idee: 'Mit f5 kämpfst du sofort um das Feld e4 und spielst am Königsflügel auf Angriff.',
+    zuege: 'd4 f5 g3 Nf6 Bg2 e6 Nf3 Be7 O-O O-O c4 d6 Nc3 Qe8',
+    plan: ['Das Feld e4 kontrollieren.', 'Die Dame über e8 nach h5 bringen.', 'Mit ...e5 das Zentrum öffnen, wenn alles bereit ist.'],
+    kommentare: {
+      1: 'f5 nimmt Weiss das Feld e4.',
+      5: 'e6 stützt f5 und öffnet den Läufer.',
+      13: 'Die Dame will nach h5 oder g6.',
+    } },
 ];
 
 // ------------------------------------------------------------------ Mittelspiel
+export const STRATEGIE_GRUPPEN = [
+  { titel: 'Gut aufbauen', ids: ['zentrum', 'entwicklung'] },
+  { titel: 'Bauern und Felder', ids: ['bauern', 'vorposten', 'linien'] },
+  { titel: 'Figuren und Angriff', ids: ['laeufer', 'angriff', 'tausch'] },
+  { titel: 'Richtig denken', ids: ['prophylaxe', 'plan'] },
+];
 /** puzzles: Gruppen-Schlüssel aus lernen/puzzles.json, die zum Thema passen. */
 export const STRATEGIEN = [
   { id: 'zentrum', titel: 'Das Zentrum', kurz: 'Wer die Mitte hält, hat Platz.',
@@ -221,31 +277,80 @@ export const STRATEGIEN = [
     merke: 'Hast du keinen Plan, verbessere deine schlechteste Figur.', puzzles: ['mittelspiel'] },
 ];
 
+// ------------------------------------------------------------------ Taktik
+/** Themen, die es nur live von Lichess gibt (Schlüssel wie in js/lichess-puzzle.js). */
+export const LIVE_THEMEN = {
+  ersticktes: 'Ersticktes Matt', arabisch: 'Arabisches Matt', anastasia: 'Anastasias Matt', boden: 'Bodens Matt', laeuferpaar: 'Läuferpaar-Matt',
+  taubenschwanz: 'Taubenschwanzmatt', haken: 'Hakenmatt', doppelschach: 'Doppelschach', eingesperrt: 'Eingesperrte Figur', roentgen: 'Röntgenangriff',
+  zwischenzug: 'Zwischenzug', sperren: 'Linie sperren', raeumung: 'Räumung', verteidiger: 'Verteidiger schlagen', stillerzug: 'Stiller Zug', anziehung: 'Anziehung',
+};
+export const TAKTIK_GRUPPEN = [
+  { titel: 'Zwei Ziele auf einmal', ids: ['gabel', 'doppelschach', 'abzug', 'spiess', 'fesselung', 'roentgen'] },
+  { titel: 'Verteidiger ausschalten', ids: ['ablenkung', 'anziehung', 'verteidiger', 'sperren', 'raeumung'] },
+  { titel: 'Material und Überraschungen', ids: ['haengend', 'eingesperrt', 'zwischenzug', 'opfer', 'stillerzug'] },
+];
+/** id = Puzzle-Thema. */
+export const TAKTIK = [
+  { id: 'gabel', titel: 'Gabel', kurz: 'Eine Figur greift zwei an.', text: 'Eine Figur greift zwei Ziele gleichzeitig an. Der Gegner kann nur eines retten. Springer sind dafür besonders gefährlich.', merke: 'Suche ungedeckte Figuren und den König auf Feldern, die du mit einem Zug zusammen erreichst.' },
+  { id: 'doppelschach', titel: 'Doppelschach', kurz: 'Zwei Figuren geben Schach.', text: 'Eine Figur zieht weg und gibt Schach, dahinter wird eine zweite Linie frei. Gegen zwei Schachs hilft nur ein Königszug.', merke: 'Beim Doppelschach darf der Gegner weder schlagen noch dazwischenziehen.' },
+  { id: 'abzug', titel: 'Abzug', kurz: 'Wegziehen und die Linie öffnen.', text: 'Du ziehst eine Figur weg, und die Figur dahinter greift plötzlich an. Die ziehende Figur darf dabei fast alles, weil der Gegner zuerst reagieren muss.', merke: 'Steht deine Figur zwischen einem Läufer, Turm oder der Dame und einem Ziel, ist ein Abzug möglich.' },
+  { id: 'spiess', titel: 'Spiess', kurz: 'Vorne weg, hinten verloren.', text: 'Du greifst eine wertvolle Figur an. Weicht sie aus, fällt die Figur dahinter.', merke: 'König, Dame oder Turm auf einer Linie sind eine Einladung.' },
+  { id: 'fesselung', titel: 'Fesselung', kurz: 'Die Figur darf nicht weg.', text: 'Eine Figur kann nicht ziehen, weil dahinter der König oder etwas Wertvolleres steht. Greife die gefesselte Figur nochmals an.', merke: 'Eine gefesselte Figur ist ein schlechter Verteidiger.' },
+  { id: 'roentgen', titel: 'Röntgenangriff', kurz: 'Wirkung durch eine Figur hindurch.', text: 'Eine Figur wirkt durch eine andere hindurch auf ein Feld dahinter, oft beim Abtausch auf einer Linie.', merke: 'Zähle auch die Figuren, die erst nach dem ersten Schlagen mitwirken.' },
+  { id: 'ablenkung', titel: 'Ablenkung', kurz: 'Den Verteidiger weglocken.', text: 'Eine gegnerische Figur hat eine wichtige Aufgabe. Zwinge sie mit Schach oder einem Opfer, sie zu verlassen.', merke: 'Frage: Welche Figur hält alles zusammen?' },
+  { id: 'anziehung', titel: 'Anziehung', kurz: 'Auf ein schlechtes Feld locken.', text: 'Du zwingst eine Figur, oft den König, auf ein Feld, auf dem sie in eine Gabel oder ein Matt läuft.', merke: 'Ein Opfer lohnt sich, wenn der Gegner danach genau dort steht, wo du ihn haben willst.' },
+  { id: 'verteidiger', titel: 'Verteidiger schlagen', kurz: 'Zuerst die Deckung entfernen.', text: 'Schlage die Figur, die dein eigentliches Ziel deckt. Danach hängt das Ziel.', merke: 'Auch ein Tausch kann der entscheidende Zug sein.' },
+  { id: 'sperren', titel: 'Linie sperren', kurz: 'Die Verbindung kappen.', text: 'Du stellst eine Figur zwischen zwei gegnerische Figuren, damit sie sich nicht mehr decken.', merke: 'Achte auf Verteidiger, die über weite Linien wirken.' },
+  { id: 'raeumung', titel: 'Räumung', kurz: 'Platz für die bessere Figur.', text: 'Eine eigene Figur steht im Weg. Räume sie mit Tempo, damit eine andere das Feld oder die Linie nutzen kann.', merke: 'Frage: Was würde ich spielen, wenn meine Figur dort nicht stünde?' },
+  { id: 'haengend', titel: 'Hängende Figur', kurz: 'Ungedeckt heisst verwundbar.', text: 'Eine Figur ist nicht oder zu wenig gedeckt. Nimm sie, aber prüfe zuerst die Antwort des Gegners.', merke: 'Schau vor jedem Zug nach allen ungedeckten Figuren.' },
+  { id: 'eingesperrt', titel: 'Eingesperrte Figur', kurz: 'Keine Felder mehr.', text: 'Eine Figur hat kaum Rückzugsfelder. Greife sie an, bevor sie entkommt.', merke: 'Springer am Rand und Läufer hinter Bauern sind oft gefangen.' },
+  { id: 'zwischenzug', titel: 'Zwischenzug', kurz: 'Erst etwas Dringenderes.', text: 'Statt sofort zurückzuschlagen, machst du zuerst eine stärkere Drohung. Danach holst du das Material immer noch.', merke: 'Schlage nie automatisch zurück.' },
+  { id: 'opfer', titel: 'Opfer', kurz: 'Material geben, mehr bekommen.', text: 'Du gibst Material für Matt, einen Angriff oder noch mehr Material.', merke: 'Rechne bis zu dem Punkt, an dem du den Gewinn siehst.' },
+  { id: 'stillerzug', titel: 'Stiller Zug', kurz: 'Ohne Schach, aber tödlich.', text: 'Kein Schach und kein Schlagen, trotzdem droht etwas, das der Gegner nicht abwehren kann.', merke: 'Wenn alle Schachs nichts bringen, such den ruhigen Zug.' },
+];
+
 // ------------------------------------------------------------------ Endspiel
-/** ueben: Ids aus lernen/endspiel.json; puzzles: Gruppen aus lernen/puzzles.json. */
+export const ENDSPIEL_GRUPPEN = [
+  { id: 'bauern', titel: 'Bauernendspiele' },
+  { id: 'turm', titel: 'Turmendspiele' },
+  { id: 'weitere', titel: 'König, Dame und Läufer' },
+];
+/** ueben: Ids aus lernen/endspiel.json; puzzles: Gruppen aus lernen/puzzles.json. gruppe «matt» steht bei «Matt setzen». */
 export const ENDSPIEL = [
-  { id: 'dame', titel: 'Matt mit Dame und König', kurz: 'Die Dame engt ein, der König kommt nach.',
+  { id: 'dame', gruppe: 'matt', titel: 'Matt mit Dame und König', kurz: 'Die Dame engt ein, der König kommt nach.',
     text: ['Halte die Dame im Rittersprung-Abstand vom König, damit sie ihn einsperrt, ohne ihn zu schlagen.', 'Dann kommt der eigene König heran. Das Matt setzt die Dame, gedeckt vom König.', 'Passe auf Patt auf: Der Gegner darf nie ohne Zug dastehen, ohne im Schach zu sein.'],
     ueben: ['dame-matt-2', 'dame-matt-3a', 'dame-matt-3b', 'dame-matt-3c'], puzzles: [] },
-  { id: 'turm', titel: 'Matt mit dem Turm', kurz: 'Abschneiden, vorrücken, Matt.',
+  { id: 'turm', gruppe: 'matt', titel: 'Matt mit dem Turm', kurz: 'Abschneiden, vorrücken, Matt.',
     text: ['Der Turm schneidet den König ab, indem er eine Reihe oder Linie sperrt.', 'Der König kommt nach, bis sich die Könige gegenüber stehen. Dann folgt ein Turmschach an der Kante.'],
     ueben: ['turm-matt-2a', 'turm-matt-2b'], puzzles: [] },
-  { id: 'opposition', titel: 'Opposition', kurz: 'Wer die Opposition hat, gewinnt den Bauern.',
+  { id: 'opposition', gruppe: 'bauern', titel: 'Opposition', kurz: 'Wer die Opposition hat, gewinnt den Bauern.',
     text: ['Stehen sich die Könige mit einem Feld dazwischen gegenüber, hat der, der nicht am Zug ist, die Opposition. Der andere König muss ausweichen.', 'Mit dem König vor dem Bauern und der Opposition setzt sich der Bauer durch.'],
     ueben: ['opposition'], puzzles: ['freibauer'] },
-  { id: 'quadrat', titel: 'Das Quadrat', kurz: 'Kann der König den Bauern noch einholen?',
+  { id: 'quadrat', gruppe: 'bauern', titel: 'Das Quadrat', kurz: 'Kann der König den Bauern noch einholen?',
     text: ['Zeichne ein Quadrat vom Bauern zur Umwandlungsreihe. Ist der gegnerische König innerhalb des Quadrats und am Zug, holt er den Bauern ein.', 'Liegt er ausserhalb, läuft der Bauer durch.'],
     ueben: ['quadrat-weiss', 'quadrat-schwarz'], puzzles: ['freibauer'] },
-  { id: 'lucena', titel: 'Lucena: die Brücke', kurz: 'So gewinnt man Turm und Bauer gegen Turm.',
+  { id: 'lucena', gruppe: 'turm', titel: 'Lucena: die Brücke', kurz: 'So gewinnt man Turm und Bauer gegen Turm.',
     text: ['Der Bauer steht auf der siebten Reihe, der eigene König davor, der gegnerische König ist abgeschnitten. Der Turm geht auf die vierte Reihe und baut die Brücke.', 'So entkommt dein König den Schachs, und der Bauer wandelt sich um.'],
     ueben: ['lucena'], puzzles: [] },
-  { id: 'philidor', titel: 'Philidor: die Verteidigung', kurz: 'So hältst du Remis, wenn du schlechter stehst.',
+  { id: 'philidor', gruppe: 'turm', titel: 'Philidor: die Verteidigung', kurz: 'So hältst du Remis, wenn du schlechter stehst.',
     text: ['Der Verteidiger hält den Turm auf der dritten Reihe und sperrt dem gegnerischen König den Weg.', 'Sobald der Bauer die dritte Reihe verlässt, geht der Turm nach hinten und gibt von weitem Schach.'],
     ueben: [], puzzles: ['endspiel'] },
-  { id: 'freibauer', titel: 'Turm hinter dem Freibauern', kurz: 'Ein Turm gehört hinter den Freibauern.',
+  { id: 'freibauer', gruppe: 'turm', titel: 'Turm hinter dem Freibauern', kurz: 'Ein Turm gehört hinter den Freibauern.',
     text: ['Stelle den Turm hinter deinen Freibauern: Er schützt ihn und wird beim Vorrücken immer aktiver. Hinter den gegnerischen Freibauern zu stehen, bremst ihn.'],
     ueben: [], puzzles: ['freibauer', 'endspiel'] },
-  { id: 'koenig', titel: 'Der König als Kampffigur', kurz: 'Im Endspiel gehört der König ins Zentrum.',
+  { id: 'koenig', gruppe: 'weitere', titel: 'Der König als Kampffigur', kurz: 'Im Endspiel gehört der König ins Zentrum.',
     text: ['Ohne Damen droht kein Matt. Der König ist stark, besonders in der Mitte.', 'Bringe ihn früh Richtung Zentrum und an die Bauern, die du gewinnen willst.'],
     ueben: [], puzzles: ['endspiel', 'zugzwang'] },
+  { id: 'schluessel', gruppe: 'bauern', titel: 'Schlüsselfelder', kurz: 'Welche Felder der König erreichen muss.',
+    text: ['Vor jedem Bauern gibt es Felder, die den Sieg sichern, sobald dein König eines davon betritt. Beim Bauern in der eigenen Hälfte liegen sie zwei Reihen davor.', 'Darum gilt: Zuerst zieht der König nach vorn, der Bauer folgt.'],
+    ueben: ['schluessel-1', 'schluessel-2'], puzzles: ['freibauer'] },
+  { id: 'randbauer', gruppe: 'bauern', titel: 'Der Randbauer', kurz: 'Am Rand gelten eigene Regeln.',
+    text: ['Mit dem a- oder h-Bauern ist oft Remis, wenn der gegnerische König die Umwandlungsecke erreicht. Dort kann man ihn nicht vertreiben.', 'Gewonnen ist es, wenn er zu weit weg ist.'],
+    ueben: ['randbauer-1'], puzzles: ['freibauer'] },
+  { id: 'damebauer', gruppe: 'weitere', titel: 'Dame gegen Bauer', kurz: 'Mit Schachs näher kommen.',
+    text: ['Steht der Bauer kurz vor der Umwandlung, gibt die Dame Schach, bis der König vor den eigenen Bauern ziehen muss. Dann kommt dein König einen Schritt näher.', 'Ausnahme: Bei Läuferbauern (c oder f) und Randbauern reicht das oft nicht, es bleibt Remis.'],
+    ueben: ['damebauer-1'], puzzles: ['endspiel'] },
+  { id: 'falscher', gruppe: 'weitere', titel: 'Der falsche Läufer', kurz: 'Läufer und Randbauer gewinnen nicht immer.',
+    text: ['Hat der Läufer nicht die Farbe des Umwandlungsfelds und steht der gegnerische König in dieser Ecke, ist es Remis.', 'Als Verteidiger läufst du also in genau diese Ecke und bleibst dort.'],
+    ueben: [], puzzles: ['endspiel'] },
 ];
