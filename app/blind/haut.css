@@ -52,3 +52,9 @@
 .bp-spiel:has(.bp-karte:not([hidden])) > .bp-karte { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
 .bp-spiel:has(.bp-karte:not([hidden])) > .bp-mitte { grid-column: 1 / -1; grid-row: 3; }
 .bp-spiel:has(.bp-karte:not([hidden])) > .bp-fuss { grid-column: 1 / -1; grid-row: 4; }
+/* Beim Spicken klappt die Karte gross auf: unter der Ansage, so breit und hoch wie Platz ist. Antippen schliesst sie wieder. */
+.bp-spiel:has(.bp-karte.auf:not([hidden])) > .bp-ansage { grid-column: 1 / -1; }
+.bp-spiel:has(.bp-karte.auf:not([hidden])) > .bp-karte { grid-column: 1 / -1; grid-row: 2 / 4; align-self: stretch; z-index: 6; position: relative; min-height: 0; container-type: size;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; background: var(--bg); box-shadow: none; border-radius: 0; }
+.bp-karte.auf .bp-karte-in, .bp-karte.auf .bp-brett { width: min(100cqw, 100cqh - 24px); }
+.bp-karte.auf .bp-karte-hinw { font-size: 13px; }

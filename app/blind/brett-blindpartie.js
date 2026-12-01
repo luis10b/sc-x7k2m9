@@ -1235,7 +1235,7 @@ const BrettBlindpartie = (() => {
     if (karteDa()) {
       s.hidden = true;
       const k = $('[data-bp-karte]');
-      k.classList.toggle('auf', !!(spickt && P));
+      k.classList.toggle('auf', !!(spickt && P && !P.frage));   // eine Kontrollfrage darf nicht verdeckt werden
       if (spickt && P) {
         const l = P.letzter;
         $('[data-bp-karteh]').innerHTML = quadrate(figurenVon(P.c), l ? [l.m.from, l.m.to] : null, null);
