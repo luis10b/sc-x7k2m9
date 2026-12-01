@@ -1,7 +1,5 @@
 # Schach-Coach
 
-> **Justin: zuerst [diese Nachricht](NACHRICHT-AN-JUSTIN.md) lesen** (vorübergehend).
-
 Eine Handy-App (Web-App), die Schach-Partien analysiert und jedem Spieler einen **eigenen Trainingsplan** baut.
 Training und Analyse laufen im Browser. Nur für das **freiwillige Konto** (gleiche Daten auf Handy und Laptop, Freunde,
 Online-Partien, Benachrichtigungen) gibt es einen gratis Server bei Supabase.
