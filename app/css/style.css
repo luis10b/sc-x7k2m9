@@ -362,3 +362,10 @@ button.go.ghost,a.go.ghost{border:0;font:inherit;font-size:14px}
 /* Helles Theme: kleine Nachbesserungen für ausreichenden Kontrast */
 :root[data-theme=light] .bl-f.d s.q{color:#fff;text-shadow:0 0 2px rgba(0,0,0,.35)}
 :root[data-theme=light] .bu-nr,:root[data-theme=light] .bp-nr{color:#7d786d}
+
+/* Handy: oben ein weicher Übergang zum Rand, damit die Seite wie Vollbild wirkt (Inhalt läuft unter der Statusleiste sanft aus).
+   Im Bereich der Statusleiste deckt die Hintergrundfarbe, darunter blendet sie über 26 px aus. Berührungen gehen durch. */
+@media (max-width:899px){
+  html::before{content:"";position:fixed;left:0;right:0;top:0;z-index:5;height:calc(env(safe-area-inset-top,0px) + 26px);pointer-events:none;
+    background:linear-gradient(180deg,var(--bg) 0,var(--bg) env(safe-area-inset-top,0px),color-mix(in srgb,var(--bg) 70%,transparent) calc(env(safe-area-inset-top,0px) + 9px),transparent 100%)}
+}
