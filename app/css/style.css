@@ -173,7 +173,6 @@ label small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
 
 /* Heute: eine Akzentfarbe (Sand wie das Icon). Balken = Fortschritt zum Ziel, Linie = Entwicklung. */
 .h-kopf{display:flex;align-items:center;gap:12px;margin:0 0 16px}
-.h-kopf img{width:46px;height:46px;border-radius:13px;display:block}
 .h-kopf>div{flex:1;min-width:0}.h-kopf div b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h-kopf b{display:block;font-size:24px;letter-spacing:-.4px;line-height:1.15}.h-kopf div span{font-size:13px;color:var(--mute)}
 .h-serie{display:flex;align-items:center;gap:5px;background:var(--card);border-radius:99px;padding:8px 14px 8px 10px;font-weight:700;color:var(--accent)}
 .h-serie svg{width:20px;height:20px;fill:currentColor}.h-serie.aus{color:var(--mute)}

@@ -150,7 +150,7 @@ function viewForm(first) {
     : `<h1>Profil</h1><p class="sub">${api.nutzer() ? 'Mit deinem Konto auf allen Geräten gleich.' : 'Alle Daten bleiben auf diesem Gerät.'}</p>${kontoKarte()}${gesamtHtml(heuteDaten())}<div class="h-titel"><h2>Einstellungen</h2></div>`;
   if (S.error && first) h += `<div class="err-msg">${esc(S.error)}</div>`;
   h += `<div class="card">
-    <label for="f-name">Wie soll die App dich nennen?<small>Steht bei «Hallo» und in der Freundesliste.</small></label>
+    <label for="f-name">Wie soll die App dich nennen?<small>Steht in der Freundesliste.</small></label>
     <input id="f-name" data-f="name" type="text" value="${esc(f.name)}" maxlength="20" placeholder="z. B. Alex" autocomplete="given-name" spellcheck="false">
     <label for="f-cc0">Chess.com-Accounts<small>Kein Passwort nötig. Bei mehreren zählt der Durchschnitt.</small></label>
     ${f.accounts.map((a, i) => `<div class="acc-zeile"><input id="f-cc${i}" data-acc="${i}" type="text" value="${esc(a)}" placeholder="${i ? 'Weiterer Benutzername' : 'z. B. magnuscarlsen'}" aria-label="Chess.com-Account ${i + 1}" autocapitalize="none" autocomplete="off" spellcheck="false">${f.accounts.length > 1 ? `<button type="button" class="acc-weg" data-act="acc-weg" data-i="${i}" aria-label="Account ${i + 1} entfernen">×</button>` : ''}</div>`).join('')}
