@@ -18,6 +18,7 @@ import { QUELLEN, schluessel, eigeneKonten, forderungsKonto } from './freunde-da
 import { viewHeute as heuteSeite, startHeute, langzeitHtml, tagesStand, gesamtHtml } from './heute.js';
 import { ZEITFORMATE, zeitformat, passendeSpiele } from './heute-plan.js';
 import { isoVon } from './heute-core.js';
+import { startBogen } from './bogen.js';
 
 const $ = s => document.querySelector(s);
 const STAND = 2;   // Form der gespeicherten Ratings; ältere werden neu geladen
@@ -362,6 +363,7 @@ startLernen(() => render(true));
 startSpiel(() => { if (currentTab() === 'spielen') render(true); }, store);
 navigator.storage?.persist?.();   // bittet den Browser, die gespeicherten Daten nicht von selbst zu löschen
 startHeute(() => render(true), store);
+startBogen();
 startOnline(() => { if (['freunde', 'konto', 'online', 'profil'].includes(currentTab())) render(true); }, store);
 startFreunde(() => { if (currentTab() === 'freunde') render(true); }, store);
 
