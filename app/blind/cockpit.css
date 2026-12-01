@@ -7,22 +7,22 @@
    unter Netz-dunkel und in der Insel.
    ============================================================ */
 .bt {
-  --bt-tinte: #f1f1ee; --bt-tinte2: #a8a6a0; --bt-tinte3: #6f726b;
-  --bt-orange: #c9a45f; --bt-omitte: #b08d4a; --bt-otief: #c9a45f; --bt-ohell: #2b2318;
-  --bt-gut: #c9a45f; --bt-schlecht: #e0615a;
-  --bt-karte: linear-gradient(180deg, #262522 0, #161512 100%);
-  --bt-schatten: inset 0 1px 0 rgba(39, 42, 37, .9), 0 0 0 1px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04), 0 14px 34px -18px rgba(0, 0, 0, .16);
+  --bt-tinte: var(--text); --bt-tinte2: var(--mute); --bt-tinte3: var(--mute2);
+  --bt-orange: var(--accent); --bt-omitte: var(--accent-m); --bt-otief: var(--accent); --bt-ohell: var(--tint);
+  --bt-gut: var(--accent); --bt-schlecht: var(--bad);
+  --bt-karte: linear-gradient(180deg, var(--card2) 0, var(--card) 100%);
+  --bt-schatten: inset 0 1px 0 var(--glanz), 0 0 0 1px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04), 0 14px 34px -18px rgba(0, 0, 0, .16);
   --bt-pille: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .06);
-  --bt-dunkel: #33312d;
+  --bt-dunkel: var(--bt-dunkel-c);
   --bt-qh: #EEEED2; --bt-qd: #c9a45f;
-  color-scheme: dark;
+  color-scheme: var(--cs);
   position: fixed; inset: 0; z-index: 8800; overflow-y: auto; overscroll-behavior: contain;
   /* 9.11. (Justin): oben am Telefon ein weicher Übergang ins Weisse, statt einer Kante unter der weissen Statusleiste.
      Hintergrund (bleibt beim Scrollen stehen) + Schleier ::before, unter dem Inhalt nach oben ausblendet. */
-  /* 10.11. (Justin: „oben nicht das gleiche Weiss, kein Übergang“): oben exakt der Ton der iOS-Statusleiste (#161512 = theme-color
-     im Netz-Look, gemessen 2.11.), dann über 140 px weich ins Blatt-Grau. Vorher #262522 → sichtbare Kante zur Leiste. */
-  --bt-kopf: #161512;
-  background: #000000 linear-gradient(180deg, var(--bt-kopf) 0, var(--bt-kopf) var(--bt-oben), #000000 calc(var(--bt-oben) + 140px)) no-repeat;
+  /* 10.11. (Justin: „oben nicht das gleiche Weiss, kein Übergang“): oben exakt der Ton der iOS-Statusleiste (var(--card) = theme-color
+     im Netz-Look, gemessen 2.11.), dann über 140 px weich ins Blatt-Grau. Vorher var(--card2) → sichtbare Kante zur Leiste. */
+  --bt-kopf: var(--card);
+  background: var(--bg) linear-gradient(180deg, var(--bt-kopf) 0, var(--bt-kopf) var(--bt-oben), var(--bg) calc(var(--bt-oben) + 140px)) no-repeat;
   --bt-oben: max(0px, var(--jsat, env(safe-area-inset-top)));
   color: var(--bt-tinte);
   font-family: -apple-system, "SF Pro Text", BlinkMacSystemFont, system-ui, sans-serif;
@@ -34,7 +34,7 @@
 }
 .bt[hidden] { display: none; }
 .bt::before { content: ''; position: fixed; left: 0; right: 0; top: 0; z-index: 6; pointer-events: none;
-  height: calc(var(--bt-oben) + 30px); background: linear-gradient(180deg, var(--bt-kopf) 0, var(--bt-kopf) var(--bt-oben), rgba(28, 30, 27, .86) calc(var(--bt-oben) + 8px), rgba(28, 30, 27, 0) 100%); }
+  height: calc(var(--bt-oben) + 30px); background: linear-gradient(180deg, var(--bt-kopf) 0, var(--bt-kopf) var(--bt-oben), var(--schleier) calc(var(--bt-oben) + 8px), transparent 100%); }
 .bt, .bt *, .bt *::before, .bt *::after { box-sizing: border-box; }
 .bt.im-laeufer { overflow: hidden; gap: 10px; padding-left: max(12px, calc((100vw - 520px) / 2)); padding-right: max(12px, calc((100vw - 520px) / 2)); }
 @keyframes bt-rein { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; } }
@@ -52,7 +52,7 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 
 /* ---------- Kopf ---------- */
 .bt-kopf { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; flex: none; }
-.bt-zu, .bt-rund { width: 44px; height: 44px; border: 0; border-radius: 50%; padding: 0; background: #262522; box-shadow: var(--bt-pille); color: var(--bt-tinte);
+.bt-zu, .bt-rund { width: 44px; height: 44px; border: 0; border-radius: 50%; padding: 0; background: var(--card2); box-shadow: var(--bt-pille); color: var(--bt-tinte);
   display: grid; place-items: center; cursor: pointer; }
 .bt-zu svg, .bt-rund svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .bt-rund[hidden] { display: none; }
@@ -84,17 +84,17 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 .bt-ko-l { padding-top: 3px; }
 /* gesperrt: echte Brettfarben ganz leise, damit es ein Brett bleibt */
 .bt-f { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; cursor: pointer; display: grid; place-items: center;
-  background: #2e2c29; transition: transform .14s ease, background-color .3s ease; }
-.bt-f[data-farbe="schwarz"] { background: #2e2c29; }
+  background: var(--line); transition: transform .14s ease, background-color .3s ease; }
+.bt-f[data-farbe="schwarz"] { background: var(--line); }
 .bt-f:active { transform: scale(.92); }
-.bt-f.offen { background: #262522; box-shadow: inset 0 0 0 1.5px rgba(232, 145, 111, .55); }
-.bt-f.aktuell { border-radius: 7px; background: linear-gradient(to top, #4a3b22 var(--fuell, 0%), #262522 var(--fuell, 0%));
+.bt-f.offen { background: var(--card2); box-shadow: inset 0 0 0 1.5px rgba(232, 145, 111, .55); }
+.bt-f.aktuell { border-radius: 7px; background: linear-gradient(to top, var(--tint-line) var(--fuell, 0%), var(--card2) var(--fuell, 0%));
   box-shadow: inset 0 0 0 2px var(--bt-orange), 0 4px 12px -6px var(--bt-orange); }
 .bt-f.aktuell .bt-mf { width: 30%; aspect-ratio: 1; border-radius: 50%; background: var(--bt-orange); }
 .bt-f.gemeistert { background: var(--bt-orange); }
 .bt-f.gemeistert[data-farbe="schwarz"] { background: var(--bt-omitte); }
 /* vorläufig: halb gefüllt, die Bestätigung am Folgetag füllt es ganz */
-.bt-f.vorlaeufig { background: linear-gradient(to top, var(--bt-orange) 50%, #262522 50%); box-shadow: inset 0 0 0 1.5px var(--bt-orange); }
+.bt-f.vorlaeufig { background: linear-gradient(to top, var(--bt-orange) 50%, var(--card2) 50%); box-shadow: inset 0 0 0 1.5px var(--bt-orange); }
 /* Meilenstein der laufenden Etappe: winzige Raute */
 .bt-f .bt-ms { position: absolute; left: 50%; bottom: 4px; width: 5px; height: 5px; margin-left: -2.5px; transform: rotate(45deg); border-radius: 1px; background: var(--bt-orange); }
 .bt-legende { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 10px 0 0 8px; font-size: 12px; color: var(--bt-tinte2); }
@@ -102,7 +102,7 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 .bt-legende span { display: inline-flex; align-items: center; gap: 6px; }
 .bt-lg { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
 .bt-lg.gem { background: var(--bt-orange); }
-.bt-lg.vorl { background: linear-gradient(to top, var(--bt-orange) 50%, #262522 50%); box-shadow: inset 0 0 0 1px var(--bt-orange); }
+.bt-lg.vorl { background: linear-gradient(to top, var(--bt-orange) 50%, var(--card2) 50%); box-shadow: inset 0 0 0 1px var(--bt-orange); }
 
 /* Startknopf direkt unter dem Brett */
 .bt-heute { display: flex; flex-direction: column; gap: 8px; }
@@ -113,7 +113,7 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 
 /* Hauptknopf: dunkleres Orange, damit Weiss lesbar bleibt (≥ 4,6 : 1) */
 .bt-start { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 0 20px; border: 0; border-radius: 28px; cursor: pointer;
-  font-size: 17px !important; font-weight: 600; color: #f1f1ee !important; background: linear-gradient(180deg, #b08d4a 0, #e3c88a 100%);
+  font-size: 17px !important; font-weight: 600; color: var(--text) !important; background: linear-gradient(180deg, var(--accent-m) 0, #e3c88a 100%);
   box-shadow: inset 0 1px 0 rgba(39, 42, 37, .2), 0 10px 22px -12px #e3c88a; transition: transform .14s ease, opacity .2s ease; }
 .bt-start svg { width: 16px; height: 16px; flex: none; fill: currentColor; }
 .bt-start kbd { color: rgba(39, 42, 37, .85); box-shadow: inset 0 0 0 1px rgba(39, 42, 37, .5); }
@@ -127,7 +127,7 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 .bt-st small { font-size: 13.5px; font-weight: 500; opacity: .92; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bt-start.leise:not(.gross) { justify-content: space-between; text-align: left; }
 .bt-sek { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; cursor: pointer;
-  background: #262522; box-shadow: var(--bt-pille); font-size: 15px !important; font-weight: 600; color: var(--bt-tinte); transition: transform .14s ease; }
+  background: var(--card2); box-shadow: var(--bt-pille); font-size: 15px !important; font-weight: 600; color: var(--bt-tinte); transition: transform .14s ease; }
 .bt-sek:active { transform: scale(.97); }
 .bt-sek:disabled { opacity: .4; cursor: default; }
 .bt-sek.breit { width: 100%; min-height: 52px; border-radius: 26px; font-size: 16px !important; }
@@ -168,16 +168,16 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 .bt-blatt-grund { position: absolute; inset: 0; background: rgba(0, 0, 0, .28); animation: bt-dunkel .2s ease; }
 @keyframes bt-dunkel { from { opacity: 0; } }
 .bt-blatt-panel { position: relative; display: flex; flex-direction: column; gap: 14px; width: min(100%, 560px); max-height: 88dvh; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain;
-  padding: 8px 20px max(22px, env(safe-area-inset-bottom)); border-radius: 34px 34px 0 0; background: #161512;
+  padding: 8px 20px max(22px, env(safe-area-inset-bottom)); border-radius: 34px 34px 0 0; background: var(--card);
   box-shadow: 0 -12px 40px -12px rgba(0, 0, 0, .28); animation: bt-hoch .3s cubic-bezier(.2, .8, .2, 1); }
 @keyframes bt-hoch { from { transform: translateY(40px); opacity: 0; } }
 .bt-griff { width: 38px; height: 5px; margin: 0 auto; border-radius: 3px; background: rgba(60, 60, 67, .22); flex: none; }
 .bt-bl-kopf { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
 .bt-mk-feld { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 18px; font-weight: 700; flex: none;
-  color: var(--bt-tinte2); background: #2e2c29; }
+  color: var(--bt-tinte2); background: var(--line); }
 .bt-mk-feld.offen, .bt-mk-feld.aktuell { color: var(--bt-otief); background: var(--bt-ohell); box-shadow: inset 0 0 0 1.5px var(--bt-orange); }
-.bt-mk-feld.vorlaeufig { color: var(--bt-otief); background: linear-gradient(to top, #4a3b22 50%, var(--bt-ohell) 50%); box-shadow: inset 0 0 0 1.5px var(--bt-orange); }
-.bt-mk-feld.gemeistert { color: #f1f1ee; background: var(--bt-otief); }
+.bt-mk-feld.vorlaeufig { color: var(--bt-otief); background: linear-gradient(to top, var(--tint-line) 50%, var(--bt-ohell) 50%); box-shadow: inset 0 0 0 1.5px var(--bt-orange); }
+.bt-mk-feld.gemeistert { color: var(--text); background: var(--bt-otief); }
 .bt-bl-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bt-bl-name small { font-size: 13px; font-weight: 500; color: var(--bt-tinte2); }
 .bt-bl-name b { font-size: 24px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; }
@@ -244,27 +244,27 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
   transition: opacity .12s ease, background .12s ease, color .12s ease, box-shadow .12s ease; }
 .bt-links { left: 18px; }
 .bt-rechts { right: 18px; }
-.bt-oben.links .bt-links { opacity: 1; background: var(--bt-dunkel); color: #f1f1ee; }
-.bt-oben.rechts .bt-rechts { opacity: 1; background: #262522; color: var(--bt-tinte); box-shadow: var(--bt-pille); }
+.bt-oben.links .bt-links { opacity: 1; background: var(--bt-dunkel); color: var(--text); }
+.bt-oben.rechts .bt-rechts { opacity: 1; background: var(--card2); color: var(--bt-tinte); box-shadow: var(--bt-pille); }
 .bt-oben.links { box-shadow: var(--bt-schatten), inset 0 0 0 2px rgba(44, 44, 46, .55); }
 .bt-oben.rechts { box-shadow: var(--bt-schatten), inset 0 0 0 2px rgba(0, 0, 0, .14); }
 /* falsch: rot gerahmt, die richtige Seite zeigt sich grün */
 .bt-oben.nein { box-shadow: var(--bt-schatten), inset 0 0 0 2.5px var(--bt-schlecht); animation: bt-wackel .32s ease; }
-.bt-oben.soll-links .bt-links, .bt-oben.soll-rechts .bt-rechts { opacity: 1; background: #2b2318; color: var(--bt-gut); box-shadow: inset 0 0 0 1.5px var(--bt-gut); }
+.bt-oben.soll-links .bt-links, .bt-oben.soll-rechts .bt-rechts { opacity: 1; background: var(--tint); color: var(--bt-gut); box-shadow: inset 0 0 0 1.5px var(--bt-gut); }
 @keyframes bt-wackel { 25% { transform: translateX(-6px); } 60% { transform: translateX(5px); } }
 .bt-punkt { width: 12px; height: 12px; border-radius: 50%; flex: none; }
 .bt-punkt.schwarz { background: var(--bt-dunkel); }
-.bt-punkt.weiss { background: #262522; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .25); }
-.bt-oben.links .bt-links .bt-punkt.schwarz { background: #262522; }
+.bt-punkt.weiss { background: var(--card2); box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .25); }
+.bt-oben.links .bt-links .bt-punkt.schwarz { background: var(--card2); }
 
 /* Antwort-Knöpfe */
 .bt-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .bt-knoepfe button, .bt-wahl button, .bt-ziffern button, .bt-r8 button, .bt-f6 button, .bt-leer {
   display: flex; align-items: center; justify-content: center; gap: 9px; border: 0; cursor: pointer;
-  background: #262522; color: var(--bt-tinte); box-shadow: var(--bt-pille); transition: transform .14s ease, background-color .15s ease; }
+  background: var(--card2); color: var(--bt-tinte); box-shadow: var(--bt-pille); transition: transform .14s ease, background-color .15s ease; }
 .bt-knoepfe button { min-height: 54px; border-radius: 27px; font-size: 16px !important; font-weight: 600; }
-.bt-knoepfe button.dunkel { background: var(--bt-dunkel); color: #f1f1ee; }
-.bt-knoepfe button.dunkel .bt-punkt { background: #262522; }
+.bt-knoepfe button.dunkel { background: var(--bt-dunkel); color: var(--text); }
+.bt-knoepfe button.dunkel .bt-punkt { background: var(--card2); }
 .bt-knoepfe button.dunkel kbd { color: rgba(39, 42, 37, .7); box-shadow: inset 0 0 0 1px rgba(39, 42, 37, .35); }
 .bt-knoepfe button:active, .bt-wahl button:active, .bt-ziffern button:active, .bt-r8 button:active, .bt-f6 button:active, .bt-leer:active { transform: scale(.96); }
 .bt-wahl { display: grid; gap: 10px; }
@@ -279,7 +279,7 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 .bt-ziffern.c5 { grid-template-columns: repeat(5, 1fr); }
 .bt-ziffern button { min-height: 54px; border-radius: 20px; font-size: 22px !important; font-weight: 600; font-variant-numeric: tabular-nums; }
 .bt-zahlanzeige { min-width: 2.2ch; padding: 4px 14px; border-radius: 16px; background: rgba(118, 118, 128, .08); font-size: 40px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.bt-zahlanzeige.ok { color: var(--bt-gut); background: #2b2318; } .bt-zahlanzeige.nein { color: var(--bt-schlecht); background: #4d2422; }
+.bt-zahlanzeige.ok { color: var(--bt-gut); background: var(--tint); } .bt-zahlanzeige.nein { color: var(--bt-schlecht); background: var(--bad-bg); }
 .bt-zeile2 { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
 .bt-zeile2 .bt-sek { min-height: 52px; min-width: 64px; border-radius: 26px; font-size: 20px !important; }
 .bt-zeile2 .bt-start { min-height: 52px; }
@@ -305,8 +305,8 @@ body.bt-offen .bt:not(.im-laeufer) { padding-bottom: calc(80px + env(safe-area-i
 .bt-fg .bt-uc { font-size: 28px; }
 .bt-leer { min-height: 48px; border-radius: 24px; font-size: 16px !important; font-weight: 600; }
 /* Rückmeldung (richtig/falsch/Lösung) auf Knöpfen */
-.bt-knoepfe .ok, .bt-wahl .ok, .bt-ziffern .ok, .bt-figuren .ok { background: #2b2318 !important; color: var(--bt-gut) !important; box-shadow: inset 0 0 0 2px var(--bt-gut) !important; }
-.bt-knoepfe .nein, .bt-wahl .nein, .bt-ziffern .nein, .bt-figuren .nein { background: #4d2422 !important; color: var(--bt-schlecht) !important; box-shadow: inset 0 0 0 2px var(--bt-schlecht) !important; }
+.bt-knoepfe .ok, .bt-wahl .ok, .bt-ziffern .ok, .bt-figuren .ok { background: var(--tint) !important; color: var(--bt-gut) !important; box-shadow: inset 0 0 0 2px var(--bt-gut) !important; }
+.bt-knoepfe .nein, .bt-wahl .nein, .bt-ziffern .nein, .bt-figuren .nein { background: var(--bad-bg) !important; color: var(--bt-schlecht) !important; box-shadow: inset 0 0 0 2px var(--bt-schlecht) !important; }
 .bt-knoepfe .ok .bt-punkt, .bt-knoepfe .nein .bt-punkt { box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .25); }
 .bt-knoepfe .soll, .bt-wahl .soll, .bt-ziffern .soll, .bt-figuren .soll { box-shadow: inset 0 0 0 2.5px var(--bt-gut), var(--bt-pille) !important; }
 .bt-weiterzeile { display: flex; align-items: center; gap: 12px; }
@@ -450,7 +450,7 @@ button.bt-q:active { filter: brightness(.94); }
    Liste: Leiter (grosse Level-Nummer, Name + Satz, Haken), unten klein Partie sehend / Kurs-Mix.
    Läufer: eigenes Fenster über dem Brett (.bt.bu, z-index 8810 wie Target), oben Zurück + Titel + höchstens ein
    Schalter, die Aufgabe, das Brett ohne a–h/1–8 am Daumen, die Eingabe. Passt auf 402×714 und 375×667 ohne Scrollen.
-   Farben fest (Brett hell #f8f6e4 / dunkel #c9a45f wie Target), grün/rot nur mit Bedeutung.
+   Farben fest (Brett hell #f8f6e4 / dunkel var(--accent) wie Target), grün/rot nur mit Bedeutung.
    ============================================================ */
 
 /* ---------- Liste ---------- */
@@ -473,7 +473,7 @@ button.bt-q:active { filter: brightness(.94); }
 .bu-stufe.naechst .bu-nr { color: var(--bt-otief); }
 .bu-stufe.naechst .bt-rt small { color: var(--bt-otief); }
 .bu-haken { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--bt-tinte3); }
-.bu-haken.an { background: var(--bt-orange); color: #f1f1ee; }
+.bu-haken.an { background: var(--bt-orange); color: var(--text); }
 .bu-haken.halb { color: var(--bt-orange); box-shadow: inset 0 0 0 1.5px var(--bt-orange); }
 .bu-stufe.vorl .bu-nr { color: var(--bt-orange); }
 .bu-punkte { display: inline-flex; gap: 3px; }
@@ -505,10 +505,10 @@ button.bt-q:active { filter: brightness(.94); }
 
 /* Lösung bei Fehler: eine ruhige Pille unter dem Kopf, hält nichts an */
 .bu-pille { position: absolute; left: 50%; top: calc(max(14px, var(--jsat, env(safe-area-inset-top))) + 52px); z-index: 3; max-width: calc(100% - 32px); width: max-content;
-  padding: 8px 15px; border-radius: 999px; background: #4d2422; color: var(--bt-schlecht); font-size: 15px; font-weight: 600; line-height: 1.3; text-align: center;
+  padding: 8px 15px; border-radius: 999px; background: var(--bad-bg); color: var(--bt-schlecht); font-size: 15px; font-weight: 600; line-height: 1.3; text-align: center;
   pointer-events: none; opacity: 0; transform: translate(-50%, -6px); transition: opacity .18s ease, transform .18s ease; }
 .bu-pille.an { opacity: 1; transform: translate(-50%, 0); }
-.bu-pille.gut { background: #2b2318; color: var(--bt-gut); }
+.bu-pille.gut { background: var(--tint); color: var(--bt-gut); }
 
 /* Brettgrösse: Breite, aber nie höher als der Platz unter Aufgabe und Eingabe (--bu-rest = alles ausser dem Brett) */
 .bu-lauf { --bu-rest: 330px; --bu-bw: min(100%, 520px, calc(100dvh - var(--bu-rest) - var(--jsat, env(safe-area-inset-top, 0px))));
@@ -547,7 +547,7 @@ button.bt-q:active { filter: brightness(.94); }
   touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .bu-q { position: relative; aspect-ratio: 1; cursor: pointer; }
 .bu-q.h { background-color: #f8f6e4; }
-.bu-q.d { background-color: #c9a45f; }
+.bu-q.d { background-color: var(--accent); }
 .bu-q .ch-pc { position: absolute; inset: 6%; width: 88%; height: 88%; pointer-events: none; }
 .bu-q .bt-uc { font-size: calc(var(--bu-bw) / 8 * .78); }
 .bu-q.mark { background-color: var(--bt-orange) !important; box-shadow: inset 0 0 0 3px var(--bt-otief); }
@@ -563,7 +563,7 @@ button.bt-q:active { filter: brightness(.94); }
 .bu-unten:empty { display: none; }
 .bu-tipp { margin: 0; min-height: 22px; text-align: center; font-size: 13px; color: var(--bt-tinte3); }
 .bu-zahlen { display: grid; gap: 8px; }
-.bu-zahlen button { min-height: 58px; border: 0; border-radius: 20px; background: #262522; box-shadow: var(--bt-pille); font-size: 24px !important; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.bu-zahlen button { min-height: 58px; border: 0; border-radius: 20px; background: var(--card2); box-shadow: var(--bt-pille); font-size: 24px !important; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
 .bu-zahlen button:active { transform: scale(.96); }
 .bu .bt-wahl button { min-height: 52px; font-size: 16px !important; }
 .bu .bt-start { min-height: 54px; }
@@ -607,9 +607,9 @@ button.bt-q:active { filter: brightness(.94); }
 /* Blind (ohne Spicken): kleiner durchgestrichener Punkt unten rechts */
 .bu-ik-zu { position: absolute; right: 3px; bottom: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--bt-orange); box-shadow: 0 0 0 1.5px var(--bt-dunkel); }
 .bu-ik-zu::after { content: ''; position: absolute; left: 1px; right: 1px; top: 4.25px; height: 1.5px; background: var(--bt-dunkel); transform: rotate(-45deg); }
-.bu-stufe.ok .bu-ik:not(.dunkel) { background: var(--bt-orange); color: #f1f1ee; }
+.bu-stufe.ok .bu-ik:not(.dunkel) { background: var(--bt-orange); color: var(--text); }
 .bu-stufe.ok .bu-ik:not(.dunkel) .bt-uc { color: #f1f1ee; }
-.bu-stufe.naechst .bu-ik:not(.dunkel) { background: #262522; box-shadow: 0 0 0 1px rgba(232, 145, 111, .4); }
+.bu-stufe.naechst .bu-ik:not(.dunkel) { background: var(--card2); box-shadow: 0 0 0 1px rgba(232, 145, 111, .4); }
 /* ============================================================
    Blindpartie (9.11.2026) — eigenes Fenster über dem Brett (.bt.bp, z-index 8820), Grundwerte aus css/brett.css.
    Kein Brett: oben der letzte Zug gross als Text, darunter die Zugliste, in der Mitte die Eingabe (Knöpfe nach
@@ -627,7 +627,7 @@ button.bt-q:active { filter: brightness(.94); }
 .bp-seg { display: inline-flex; padding: 2px; border-radius: 12px; background: rgba(118, 118, 128, .12); }
 .bp-seg button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; font-size: 14px !important; font-weight: 500;
   color: var(--bt-tinte); cursor: pointer; white-space: nowrap; touch-action: manipulation; }
-.bp-seg button[aria-checked="true"] { background: #262522; font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
+.bp-seg button[aria-checked="true"] { background: var(--card2); font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 
 /* ============================================================
    START-BLATT
@@ -637,7 +637,7 @@ button.bt-q:active { filter: brightness(.94); }
 .bp-elo > small { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--bt-tinte2); }
 .bp-elo-reihe { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; width: 100%; max-width: 320px; }
 .bp-elo-reihe b { text-align: center; font-size: 64px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.bp-pm { width: 56px; height: 56px; border: 0; border-radius: 50%; background: #262522; box-shadow: var(--bt-pille); font-size: 28px !important; font-weight: 400;
+.bp-pm { width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--card2); box-shadow: var(--bt-pille); font-size: 28px !important; font-weight: 400;
   line-height: 1; cursor: pointer; color: var(--bt-otief) !important; transition: transform .14s ease; }
 .bp-pm:active { transform: scale(.94); }
 .bp-pm:disabled { opacity: .35; cursor: default; transform: none; }
@@ -666,9 +666,9 @@ button.bt-q:active { filter: brightness(.94); }
 .bp-denkt { background: rgba(118, 118, 128, .1); color: var(--bt-tinte2); }
 .bp-denkt::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--bt-orange); animation: bp-puls 1s ease-in-out infinite; }
 @keyframes bp-puls { 50% { opacity: .25; } }
-.bp-puffer { background: #262522; box-shadow: inset 0 0 0 1.5px var(--bt-orange); color: var(--bt-tinte); font-size: 16px; font-variant-numeric: tabular-nums; }
+.bp-puffer { background: var(--card2); box-shadow: inset 0 0 0 1.5px var(--bt-orange); color: var(--bt-tinte); font-size: 16px; font-variant-numeric: tabular-nums; }
 .bp-puffer i { width: 2px; height: 16px; background: var(--bt-orange); animation: bp-puls 1s steps(1) infinite; }
-.bp-nochmal { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: #4d2422; color: var(--bt-schlecht); font-size: 13px !important; font-weight: 600; cursor: pointer; }
+.bp-nochmal { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--bad-bg); color: var(--bt-schlecht); font-size: 13px !important; font-weight: 600; cursor: pointer; }
 .bp-zug { font-size: clamp(44px, 14vw, 60px); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bp-zug.text { font-size: clamp(34px, 10vw, 44px); }
 .bp-zug.schach { color: var(--bt-otief); }
@@ -709,7 +709,7 @@ button.bt-q:active { filter: brightness(.94); }
   box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 14px 34px -18px rgba(0, 0, 0, .25); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 .bp-q { position: relative; aspect-ratio: 1; cursor: pointer; }
 .bp-q.h { background-color: #f8f6e4; }
-.bp-q.d { background-color: #c9a45f; }
+.bp-q.d { background-color: var(--accent); }
 .bp-q.wahl { z-index: 1; box-shadow: inset 0 0 0 3px var(--bt-otief); background-image: linear-gradient(rgba(232, 145, 111, .35), rgba(232, 145, 111, .35)); }
 .bp-q.zuletzt { background-image: linear-gradient(rgba(232, 145, 111, .42), rgba(232, 145, 111, .42)); }
 @media (hover: hover) and (pointer: fine) { .bp-brettfeld .bp-q:hover { filter: brightness(1.06); } }
@@ -719,7 +719,7 @@ button.bt-q:active { filter: brightness(.94); }
 .bp-uc.w { color: #f1f1ee; -webkit-text-stroke: 1px #f1f1ee; }
 .bp-uc.b { color: #f1f1ee; }
 
-.bp-spick { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: #000000; }
+.bp-spick { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: var(--bg); }
 .bp-umw { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(242, 242, 247, .86); }
 .bp-umw-karte { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: min(100%, 340px); padding: 16px; border-radius: 26px; background: var(--bt-karte); box-shadow: var(--bt-schatten); }
 .bp-umw-karte small { text-align: center; font-size: 14px; font-weight: 600; color: var(--bt-tinte2); }
@@ -731,7 +731,7 @@ button.bt-q:active { filter: brightness(.94); }
 /* Fuss: Brett zeigen (halten) · Eingabe-Art · Aufgeben */
 .bp-fuss { flex: none; display: flex; align-items: center; gap: 8px; }
 .bp-blick { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; padding: 0 14px; border: 0; border-radius: 24px;
-  background: #262522; box-shadow: var(--bt-pille); font-size: 15px !important; font-weight: 600; cursor: pointer; white-space: nowrap;
+  background: var(--card2); box-shadow: var(--bt-pille); font-size: 15px !important; font-weight: 600; cursor: pointer; white-space: nowrap;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .bp-blick svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .bp-blick small { min-width: 22px; padding: 2px 6px; border-radius: 999px; background: rgba(118, 118, 128, .12); font-size: 12px; font-weight: 700; color: var(--bt-tinte2); font-variant-numeric: tabular-nums; }
@@ -742,12 +742,12 @@ button.bt-q:active { filter: brightness(.94); }
   background: rgba(118, 118, 128, .1); font-size: 14px !important; font-weight: 600; color: var(--bt-tinte2); cursor: pointer; white-space: nowrap; }
 .bp-aufgeben svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .bp-aufgeben span { display: none; }
-.bp-aufgeben.fragt { padding: 0 14px; background: #4d2422; color: var(--bt-schlecht); }
+.bp-aufgeben.fragt { padding: 0 14px; background: var(--bad-bg); color: var(--bt-schlecht); }
 .bp-aufgeben.fragt span { display: inline; }
 .bp-fuss:has(.bp-aufgeben.fragt) .bp-seg { display: none; }
 
 /* Zurücknehmen (2 s) und Hinweise im Kopf der Ansage */
-.bp-rueck { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: #262522; box-shadow: inset 0 0 0 1.5px var(--bt-orange);
+.bp-rueck { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--card2); box-shadow: inset 0 0 0 1.5px var(--bt-orange);
   color: var(--bt-otief); font-size: 13px !important; font-weight: 700; cursor: pointer; animation: bp-rein .18s ease; }
 @keyframes bp-rein { from { opacity: 0; transform: scale(.92); } }
 .bp-hinweis { display: inline-flex; padding: 4px 10px; border-radius: 999px; background: rgba(118, 118, 128, .12); color: var(--bt-tinte2); font-size: 13px; font-weight: 600; white-space: nowrap; }
@@ -770,10 +770,10 @@ button.bt-q:active { filter: brightness(.94); }
 .bp-t { height: 100%; min-height: 40px; min-width: 0; padding: 0; border: 0; border-radius: 12px; background: rgba(118, 118, 128, .1); cursor: pointer;
   font-size: 18px !important; font-weight: 600; color: var(--bt-tinte); font-variant-numeric: tabular-nums; touch-action: manipulation; }
 .bp-t:active { transform: scale(.94); background: var(--bt-ohell); color: var(--bt-otief); }
-.bp-tr.f .bp-t { background: #262522; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.bp-tr.f .bp-t { background: var(--card2); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
 .bp-tr.u { grid-template-columns: 1fr 1.2fr .9fr 1.6fr; grid-auto-flow: row; }
 .bp-t.r { font-size: 15px !important; }
-.bp-t.los { background: linear-gradient(180deg, #b08d4a 0, #e3c88a 100%); color: #f1f1ee; font-size: 16px !important; }
+.bp-t.los { background: linear-gradient(180deg, var(--accent-m) 0, #e3c88a 100%); color: var(--text); font-size: 16px !important; }
 
 /* Kontrollfrage über der Eingabe */
 .bp-frage { position: absolute; inset: 0; z-index: 5; display: flex; background: transparent; }
@@ -799,11 +799,11 @@ button.bt-q:active { filter: brightness(.94); }
   background: rgba(118, 118, 128, .1); font-size: 17px !important; font-weight: 650; cursor: pointer; touch-action: manipulation; }
 .bp-a2 .bp-a { min-height: 60px; border-radius: 20px; font-size: 19px !important; }
 .bp-a i { width: 11px; height: 11px; border-radius: 50%; flex: none; }
-.bp-a i.w { background: #262522; box-shadow: inset 0 0 0 1.5px #f1f1ee; }
-.bp-a i.b { background: #f1f1ee; }
+.bp-a i.w { background: var(--card2); box-shadow: inset 0 0 0 1.5px var(--text); }
+.bp-a i.b { background: var(--text); }
 .bp-a:active { transform: scale(.95); }
-.bp-a.gut { background: #2b2318; color: var(--bt-gut); box-shadow: inset 0 0 0 2px var(--bt-gut); }
-.bp-a.schlecht { background: #4d2422; color: var(--bt-schlecht); box-shadow: inset 0 0 0 2px var(--bt-schlecht); }
+.bp-a.gut { background: var(--tint); color: var(--bt-gut); box-shadow: inset 0 0 0 2px var(--bt-gut); }
+.bp-a.schlecht { background: var(--bad-bg); color: var(--bt-schlecht); box-shadow: inset 0 0 0 2px var(--bt-schlecht); }
 
 /* Start-Blatt: Konflikt mit laufender Partie */
 .bp-konflikt { padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 6px; }

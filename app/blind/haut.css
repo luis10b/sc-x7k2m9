@@ -1,13 +1,13 @@
 /* Haut: die Cockpit-Blätter (.bt) sitzen über der Seite, aber unter der Leiste der App und im Seitenaufbau von Luis (max. 560 px). */
 .bt { z-index: 6 !important; bottom: 0; height: auto !important; max-width: none;
   padding-left: max(16px, calc((100vw - 528px) / 2)) !important; padding-right: max(16px, calc((100vw - 528px) / 2)) !important;
-  padding-top: calc(14px + env(safe-area-inset-top)) !important; padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important; background: #000 !important; color: #f1f1ee;
+  padding-top: calc(14px + env(safe-area-inset-top)) !important; padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important; background: var(--bg) !important; color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
 .bt::before { display: none !important; }
 
 /* Die Leiter steht in der Seite, nicht in einem Blatt: gleiche Werte wie .bt */
-#bl-leiter { --bt-tinte: #f1f1ee; --bt-tinte2: #a8a6a0; --bt-tinte3: #6f726b; --bt-orange: #c9a45f; --bt-omitte: #b08d4a; --bt-otief: #c9a45f; --bt-ohell: #2b2318;
-  --bt-gut: #c9a45f; --bt-schlecht: #e0615a; --bt-karte: #262522; --bt-schatten: none; --bt-pille: none; --bt-dunkel: #33312d; --bt-qh: var(--brett-hell); --bt-qd: var(--brett-dunkel); color-scheme: dark; }
+#bl-leiter { --bt-tinte: var(--text); --bt-tinte2: var(--mute); --bt-tinte3: var(--mute2); --bt-orange: var(--accent); --bt-omitte: var(--accent-m); --bt-otief: var(--accent); --bt-ohell: var(--tint);
+  --bt-gut: var(--accent); --bt-schlecht: var(--bad); --bt-karte: var(--card2); --bt-schatten: none; --bt-pille: none; --bt-dunkel: var(--bt-dunkel-c); --bt-qh: var(--brett-hell); --bt-qd: var(--brett-dunkel); color-scheme: var(--cs); }
 /* Kopf (Zurück, Titel, Ton) in jedem Blatt zeigen */
 .bt > .bt-kopf { display: grid !important; }
 /* Gleiches Brett wie im Rest der App: Farben aus css/style.css, kleiner Feldname in jeder Ecke */
@@ -40,7 +40,7 @@
 .bp-karte-v, .bp-karte-h { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .bp-karte-h { position: absolute; inset: 0; transform: rotateY(180deg); }
 .bp-karte .bp-brett { width: 100cqw; border-radius: 14px; }
-.bp-karte-hinw { display: block; margin: 6px 0 0; text-align: center; font-size: 11px; line-height: 1.25; color: #a8a6a0; }
+.bp-karte-hinw { display: block; margin: 6px 0 0; text-align: center; font-size: 11px; line-height: 1.25; color: var(--mute); }
 .bp-karte.nein .bp-karte-in { animation: bp-nein .35s; }
 @keyframes bp-nein { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (prefers-reduced-motion: reduce) { .bp-karte-in { transition: none; } }

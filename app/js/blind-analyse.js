@@ -101,11 +101,11 @@ function kurveSvg() {
   if (pts.length < 2) return '';
   const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
   let punkte = '';
-  A.z.forEach((r, i) => { if (r.klasse === 'patzer' || r.klasse === 'fehler') { const p = k[i + 1]; if (p != null) punkte += `<circle cx="${x(i + 1).toFixed(1)}" cy="${y(p).toFixed(1)}" r="3.4" fill="${KLASSEN[r.klasse].farbe}"/>`; } });
-  const m = k[A.ply] != null ? `<line x1="${x(A.ply).toFixed(1)}" x2="${x(A.ply).toFixed(1)}" y1="0" y2="${H}" stroke="#c9a45f" stroke-width="1.5"/>` : '';
+  A.z.forEach((r, i) => { if (r.klasse === 'patzer' || r.klasse === 'fehler') { const p = k[i + 1]; if (p != null) punkte += `<circle cx="${x(i + 1).toFixed(1)}" cy="${y(p).toFixed(1)}" r="3.4" style="fill:${KLASSEN[r.klasse].farbe}"/>`; } });
+  const m = k[A.ply] != null ? `<line x1="${x(A.ply).toFixed(1)}" x2="${x(A.ply).toFixed(1)}" y1="0" y2="${H}" style="stroke:var(--accent)" stroke-width="1.5"/>` : '';
   return `<svg class="ba-kurve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Bewertungskurve, oben ist Weiss besser">
-    <rect width="${W}" height="${H}" fill="#161512" rx="12"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#33312d" stroke-dasharray="3 5"/>
-    <path d="${d}L${W} ${H}L0 ${H}Z" fill="rgba(255,255,255,.1)"/><path d="${d}" fill="none" stroke="#f8f6e4" stroke-width="2" vector-effect="non-scaling-stroke"/>${m}${punkte}</svg>`;
+    <rect width="${W}" height="${H}" style="fill:var(--card)" rx="12"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" style="stroke:var(--bt-dunkel-c)" stroke-dasharray="3 5"/>
+    <path d="${d}L${W} ${H}L0 ${H}Z" style="fill:var(--text);fill-opacity:.1"/><path d="${d}" fill="none" style="stroke:var(--text)" stroke-width="2" vector-effect="non-scaling-stroke"/>${m}${punkte}</svg>`;
 }
 
 function zugliste() {

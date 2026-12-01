@@ -61,9 +61,9 @@ function kurveSvg(werte, reihen, ply) {
   const d = k.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p).toFixed(1)}`).join('');
   const punkte = reihen.map((r, i) => (r.klasse === 'patzer' || r.klasse === 'fehler' ? `<circle cx="${x(i + 1).toFixed(1)}" cy="${y(k[i + 1]).toFixed(1)}" r="3.4" fill="${KLASSEN[r.klasse].farbe}"/>` : '')).join('');
   return `<svg class="ba-kurve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Bewertungskurve, oben ist Weiss besser">
-    <rect width="${W}" height="${H}" fill="#161512" rx="12"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#33312d" stroke-dasharray="3 5"/>
-    <path d="${d}L${W} ${H}L0 ${H}Z" fill="rgba(255,255,255,.1)"/><path d="${d}" fill="none" stroke="#f8f6e4" stroke-width="2" vector-effect="non-scaling-stroke"/>
-    <line x1="${x(ply).toFixed(1)}" x2="${x(ply).toFixed(1)}" y1="0" y2="${H}" stroke="#c9a45f" stroke-width="1.5"/>${punkte}</svg>`;
+    <rect width="${W}" height="${H}" style="fill:var(--card)" rx="12"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" style="stroke:var(--bt-dunkel-c)" stroke-dasharray="3 5"/>
+    <path d="${d}L${W} ${H}L0 ${H}Z" style="fill:var(--text);fill-opacity:.1"/><path d="${d}" fill="none" style="stroke:var(--text)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <line x1="${x(ply).toFixed(1)}" x2="${x(ply).toFixed(1)}" y1="0" y2="${H}" style="stroke:var(--accent)" stroke-width="1.5"/>${punkte}</svg>`;
 }
 
 /** Bewertung als Text: «+1.4», «−0.3», «Matt». */

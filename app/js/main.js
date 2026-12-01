@@ -7,6 +7,8 @@ import { store, DEFAULT_PROFILE } from './store.js';
 import { viewBlind, startBlind } from './blind.js';
 import { scrollStand, scrolleZu, startRest } from './seite.js';
 import { blindProfilHtml } from './blind-analyse.js';
+import { themeHtml, themeStart } from './theme.js';
+themeStart();
 import { viewLernen, startLernen } from './lernen.js';
 import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung } from './spiel.js';
 import { api, startOnline, viewKonto, viewOnline, viewOnlinePartie, kontoKarte } from './online.js';
@@ -33,7 +35,7 @@ function banner() {
   if (S.progress) {
     el.innerHTML = `<div class="b">${esc(S.progress.text)}<div class="prog"><i style="width:${Math.round((S.progress.pct || 0) * 100)}%"></i></div></div>`;
   } else if (S.error) {
-    el.innerHTML = `<div class="b" style="background:#4d2422;border-color:#6b2f2c">${esc(S.error)}</div>`;
+    el.innerHTML = `<div class="b" style="background:var(--bad-bg);border-color:var(--bad)">${esc(S.error)}</div>`;
   } else el.innerHTML = '';
 }
 
@@ -285,7 +287,7 @@ function viewPuzzles() {
   return h;
 }
 
-const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => `<h1>Freunde</h1>${viewOnline()}${viewFreunde(S.profile)}`, konto: viewKonto, online: viewOnlinePartie, profil: () => viewForm(false) + blindProfilHtml() + langzeitHtml() };
+const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => `<h1>Freunde</h1>${viewOnline()}${viewFreunde(S.profile)}`, konto: viewKonto, online: viewOnlinePartie, profil: () => viewForm(false) + themeHtml() + blindProfilHtml() + langzeitHtml() };
 
 function render(keepScroll) {
   const y = scrollStand();
