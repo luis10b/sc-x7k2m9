@@ -22,7 +22,8 @@
   main,#banner{max-width:1120px;margin:0 auto;padding:0 40px}
   h1{font-size:34px}
   body[data-tab="start"] #view,body[data-tab="profil"] #view{max-width:720px}
-  body[data-tab="freunde"] #view:not(:has(.spalten)){max-width:640px}
+  body[data-tab="konto"] #view{max-width:520px}
+  body[data-tab="freunde"] #view{max-width:900px}
   body[data-tab="spielen"] #view>.umschalter,body[data-tab="partien"] #view>.umschalter,body[data-tab="fehler"] #view>.umschalter{max-width:420px}
 
   /* Zwei Spalten und Gitter */
@@ -51,6 +52,7 @@
   .sp-zuege{max-height:calc(100vh - 340px)}
   .bl-f[class*=" kl-"]::after{width:24px;height:24px;font-size:12px;right:3px;top:3px}
   .sp-gegner:hover{background:var(--card2)}
+  #einladung{left:auto;right:24px;margin:0;width:420px}
 
   /* Blind: Menü in zwei Spalten, Übungen und Analyse neben der Leiste statt darüber */
   #view:has(> #bl-leiter){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}

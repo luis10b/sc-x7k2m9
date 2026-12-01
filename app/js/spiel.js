@@ -28,8 +28,8 @@ const partien = () => ablage.get('spiele', []);
 const wertung = () => ablage.get('wertung', null) || { r: K.startWertung(ablage.ratings()), n: 0, hist: [] };
 const sichern = () => ablage.set('spiel.laufend', A.partie && !A.partie.ende ? { partie: A.partie, umdrehen: A.umdrehen } : null);
 const sichtbar = () => location.hash === '#spielen' && document.visibilityState === 'visible';
-const gegnerName = p => (p.gegner.art === 'bot' ? K.bot(p.gegner.id).name : 'Gegenüber');
-const namen = p => (p.gegner.art === 'bot' ? { [p.farbe]: name(), [p.farbe === 'w' ? 'b' : 'w']: gegnerName(p) } : { w: 'Weiss', b: 'Schwarz' });
+const gegnerName = p => (p.gegner.art === 'bot' ? K.bot(p.gegner.id).name : p.gegner.art === 'freund' ? p.gegner.name : 'Gegenüber');
+const namen = p => (p.gegner.art !== 'zweit' ? { [p.farbe]: name(), [p.farbe === 'w' ? 'b' : 'w']: gegnerName(p) } : { w: 'Weiss', b: 'Schwarz' });
 
 export function startSpiel(rerender, store) {
   neuZeichnen = rerender; ablage = store;
@@ -41,6 +41,24 @@ export function startSpiel(rerender, store) {
 export const imSpiel = () => (A.schirm === 'partie' && !!A.partie) || (A.schirm === 'analyse' && !!partien().find(r => r.id === A.analyseId));
 export const laufendePartie = () => (A.partie && !A.partie.ende ? gegnerName(A.partie) : null);
 export const appWertung = () => wertung();
+
+// ------------------------------------------------------------ Online-Partien (js/online.js) liegen im selben Verlauf
+export const hatPartie = id => partien().some(r => r.id === id);
+export function speicherePartie(rec) {
+  if (hatPartie(rec.id)) return;
+  ablage.set('spiele', [rec, ...partien()].sort((a, b) => b.am.localeCompare(a.am)).slice(0, MAX_PARTIEN));
+  starteAnalyse(rec);
+}
+export function zeigeAnalyse(id) {
+  const r = partien().find(x => x.id === id);
+  if (!r) return;
+  Object.assign(A, { schirm: 'analyse', analyseId: id, ply: 0 });
+  if (!r.analyse) starteAnalyse(r);
+  if (location.hash === '#spielen') neuZeichnen(); else location.hash = '#spielen';
+  nachOben();
+}
+/** Läuft gerade sichtbar eine Partie gegen Bot oder zu zweit? */
+export const spielLaeuft = () => location.hash === '#spielen' && A.schirm === 'partie' && !!A.partie && !A.partie.ende;
 
 // ------------------------------------------------------------ Ablauf
 function starte() {
@@ -150,7 +168,8 @@ function menue() {
   let h = '<div class="spalten"><div>';
   if (A.partie && !A.partie.ende) h += `<button type="button" class="bigbtn" data-sp="weiter">Partie gegen ${esc(gegnerName(A.partie))} fortsetzen</button>`;
   h += `<div class="sp-gegnerliste">${K.BOTS.map(b => gegner(b.id, figurSvg(b.figur, 'w'), b.name, `etwa ${b.elo}`)).join('')}
-    ${gegner('zweit', figurSvg('k', 'w') + figurSvg('k', 'b'), 'Zu zweit', 'an einem Gerät')}</div>`;
+    ${gegner('zweit', figurSvg('k', 'w') + figurSvg('k', 'b'), 'Zu zweit', 'an einem Gerät')}
+    <a class="sp-gegner" href="#freunde"><span class="sp-bild">${figurSvg('n', 'w') + figurSvg('n', 'b')}</span><b>Freund</b><small>online</small></a></div>`;
   if (A.wahl.gegner !== 'zweit') h += `<h2>Deine Farbe</h2>${seg('farbe', [['w', 'Weiss'], ['z', 'Zufall'], ['b', 'Schwarz']])}`;
   h += `<h2>Bedenkzeit</h2>${seg('zeit', K.ZEITEN.map(z => [z.id, z.name]))}
     <button type="button" class="bigbtn" data-sp="start">Partie starten</button></div><div>`;
@@ -161,7 +180,7 @@ function menue() {
   h += liste.length ? liste.slice(0, 15).map(r => {
     const acc = r.analyse && r.analyse.acc[r.farbe];
     const diff = r.wertungNach != null ? r.wertungNach - r.wertungVor : null;
-    return `<button type="button" class="ln-kachel" data-sp="analyse" data-id="${esc(r.id)}"><span class="m"><b>${esc(ergebnisText(r))} · ${esc(gegnerName(r))}</b><span class="mute small">${kurzDatum(r.am)} · ${Math.ceil(r.zuege / 2)} Züge${diff != null ? ` · Wertung ${diff >= 0 ? '+' : ''}${diff}` : ''}</span></span><span class="mute small">${r.gegner.art === 'bot' && acc != null ? acc + ' %' : ''}</span><span class="mute">›</span></button>`;
+    return `<button type="button" class="ln-kachel" data-sp="analyse" data-id="${esc(r.id)}"><span class="m"><b>${esc(ergebnisText(r))} · ${esc(gegnerName(r))}</b><span class="mute small">${kurzDatum(r.am)} · ${Math.ceil(r.zuege / 2)} Züge${diff != null ? ` · Wertung ${diff >= 0 ? '+' : ''}${diff}` : ''}</span></span><span class="mute small">${r.gegner.art !== 'zweit' && acc != null ? acc + ' %' : ''}</span><span class="mute">›</span></button>`;
   }).join('') : '<div class="card mute small">Nach jeder Partie findest du sie hier mit Analyse.</div>';
   return h + '</div></div>';
 }
@@ -265,7 +284,7 @@ if (typeof document !== 'undefined') {
       else if (a === 'naechster') {
         const r = partien().find(x => x.id === A.analyseId);
         const reihen = zeilen(zuegeAusPgn(r.pgn).zuege, r.analyse.evals, r.analyse.bests);
-        A.ply = naechsterFehler(reihen, A.ply, r.gegner.art === 'bot' ? r.farbe : null);
+        A.ply = naechsterFehler(reihen, A.ply, r.gegner.art !== 'zweit' ? r.farbe : null);
         neuZeichnen(); nachOben();
       }
       return;

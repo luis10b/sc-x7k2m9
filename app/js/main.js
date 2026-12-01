@@ -9,6 +9,8 @@ import { scrollStand, scrolleZu, startRest } from './seite.js';
 import { blindProfilHtml } from './blind-analyse.js';
 import { viewLernen, startLernen } from './lernen.js';
 import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung } from './spiel.js';
+import { api, startOnline, viewKonto, viewOnline, viewOnlinePartie, kontoKarte } from './online.js';
+import { pushAusschalten } from './push.js';
 import { viewFreunde, startFreunde } from './freunde.js';
 import { QUELLEN, schluessel, eigeneKonten, forderungsKonto } from './freunde-daten.js';
 import { viewHeute as heuteSeite, startHeute, langzeitHtml, tagesStand, gesamtHtml } from './heute.js';
@@ -117,7 +119,7 @@ async function sync() {
 }
 
 // ------------------------------------------------------------ Hilfen
-const currentTab = () => { const t = (location.hash || '#heute').slice(1); return VIEWS[t] ? t : 'heute'; };
+const currentTab = () => { const t = (location.hash || '#heute').slice(1).split(':')[0]; return VIEWS[t] ? t : 'heute'; };
 const plan = () => buildPlan({ profile: S.profile, ratings: primaryRatings(), games: meine(), puzzles: S.puzzles });
 const heuteDaten = () => ({ spiel: { laufend: laufendePartie(), wertung: appWertung().r }, profile: S.profile, p: plan(), games: meine(), allGames: S.games, ratings: S.ratings, store });
 
@@ -143,7 +145,7 @@ function viewForm(first) {
   const seg = (name, values, fmt = v => v) => `<div class="seg">${values.map(v => `<button type="button" data-seg="${name}" data-v="${v}" class="${String(f[name]) === String(v) ? 'on' : ''}">${fmt(v)}</button>`).join('')}</div>`;
   let h = first
     ? `<h1>Dein Schach-Coach</h1><p class="sub">Gib deinen Benutzernamen ein. Die App holt deine Partien, analysiert sie auf deinem Gerät und baut dir einen Plan nur für dich. Kein Passwort nötig.</p>`
-    : `<h1>Profil</h1><p class="sub">Alle Daten bleiben auf diesem Gerät.</p>${gesamtHtml(heuteDaten())}<div class="h-titel"><h2>Einstellungen</h2></div>`;
+    : `<h1>Profil</h1><p class="sub">${api.nutzer() ? 'Mit deinem Konto auf allen Geräten gleich.' : 'Alle Daten bleiben auf diesem Gerät.'}</p>${kontoKarte()}${gesamtHtml(heuteDaten())}<div class="h-titel"><h2>Einstellungen</h2></div>`;
   if (S.error && first) h += `<div class="err-msg">${esc(S.error)}</div>`;
   h += `<div class="card">
     <label for="f-name">Wie soll die App dich nennen?<small>Steht bei «Hallo» und in der Freundesliste.</small></label>
@@ -173,6 +175,7 @@ function viewForm(first) {
       <label>Partien pro Durchgang</label>${seg('maxGames', [5, 10, 20])}</div>`;
   }
   h += `<button class="bigbtn" type="button" data-act="save">${first ? 'Los geht’s' : 'Speichern und neu laden'}</button>`;
+  if (first) h += api.nutzer() ? '' : '<a class="bigbtn ghost" href="#konto">Ich habe schon ein Konto</a>';
   if (!first) {
     h += `<button class="bigbtn ghost" type="button" data-act="resync">Jetzt neue Partien laden</button>
       <button class="bigbtn danger" type="button" data-act="wipe">Alle Daten auf diesem Gerät löschen</button>
@@ -282,17 +285,17 @@ function viewPuzzles() {
   return h;
 }
 
-const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => viewFreunde(S.profile), profil: () => viewForm(false) + blindProfilHtml() + langzeitHtml() };
+const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => `<h1>Freunde</h1>${viewOnline()}${viewFreunde(S.profile)}`, konto: viewKonto, online: viewOnlinePartie, profil: () => viewForm(false) + blindProfilHtml() + langzeitHtml() };
 
 function render(keepScroll) {
   const y = scrollStand();
   const first = !S.profile;
-  const tab = first ? 'start' : currentTab();
+  const tab = first ? (currentTab() === 'konto' ? 'konto' : 'start') : currentTab();
   document.body.dataset.tab = tab;   // für das Aussehen auf dem Laptop (web/web.css)
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (tab === 'fehler' || tab === 'spielen' ? 'partien' : tab)));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (tab === 'fehler' || tab === 'spielen' ? 'partien' : tab === 'online' ? 'freunde' : tab === 'konto' ? 'profil' : tab)));
   $('#nav').style.display = first ? 'none' : '';
   try {
-    $('#view').innerHTML = first ? viewForm(true) : VIEWS[tab]();
+    $('#view').innerHTML = tab === 'start' ? viewForm(true) : VIEWS[tab]();
     if (!first && tab !== 'heute') tagesStand(heuteDaten());   // Tagesstand auch merken, wenn man anderswo übt
   }
   catch (e) { $('#view').innerHTML = `<div class="card warn">Anzeige-Fehler: ${esc(e.message)}</div>`; }
@@ -329,7 +332,10 @@ document.addEventListener('click', async e => {
   } else if (act === 'resync') { location.hash = '#heute'; await sync(); }
   else if (act === 'li-login') { store.setProfile({ ...(S.profile || DEFAULT_PROFILE), ...draftProfile() }); await src.lichessLogin(); }
   else if (act === 'wipe') {
-    if (confirm('Alle Daten auf diesem Gerät löschen?')) { store.clear(); location.hash = ''; location.reload(); }
+    if (confirm('Alle Daten auf diesem Gerät löschen? Ein Konto und das dort Gespeicherte bleiben bestehen.')) {
+      await pushAusschalten(api).catch(() => {}); await api.abmelden();
+      store.clear(); location.hash = ''; location.reload();
+    }
   }
 });
 document.addEventListener('input', e => {
@@ -354,6 +360,7 @@ startLernen(() => render(true));
 startSpiel(() => { if (currentTab() === 'spielen') render(true); }, store);
 navigator.storage?.persist?.();   // bittet den Browser, die gespeicherten Daten nicht von selbst zu löschen
 startHeute(() => render(true), store);
+startOnline(() => { if (['freunde', 'konto', 'online', 'profil'].includes(currentTab())) render(true); }, store);
 startFreunde(() => { if (currentTab() === 'freunde') render(true); }, store);
 
 // ------------------------------------------------------------ Start
@@ -374,6 +381,8 @@ function startWeg() {
       S.form = null;
     }
   } catch (e) { S.error = e.message; }
+  // Einmal am Anfang nach dem Konto fragen (lässt sich überspringen)
+  if (S.profile && !api.nutzer() && !localStorage.getItem('sc.kontoFrage') && !location.hash.includes(':')) { localStorage.setItem('sc.kontoFrage', '1'); location.hash = '#konto'; }
   render(false); banner(); startWeg();
   if (S.profile) {
     const stale = Date.now() - store.lastSync() > 60 * 60 * 1000;

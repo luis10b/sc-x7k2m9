@@ -57,11 +57,11 @@ nav{flex:none;position:relative;z-index:10;display:flex;justify-content:center;b
 nav a{flex:1;min-width:0;max-width:92px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;color:var(--mute);text-decoration:none;font-size:10.5px;font-weight:600;line-height:14px;border-radius:14px}
 nav a svg{display:block;width:25px;height:25px;fill:currentColor}
 nav a.on{color:var(--accent);background:rgba(201,164,95,.14)}
-@media (pointer:coarse){body:has(input[type=text]:focus,input[type=number]:focus,input[type=password]:focus) nav{display:none!important}}   /* sonst schiebt die Tastatur die Leiste hoch */
+@media (pointer:coarse){body:has(input[type=text]:focus,input[type=email]:focus,input[type=number]:focus,input[type=password]:focus) nav{display:none!important}}   /* sonst schiebt die Tastatur die Leiste hoch */
 a{color:var(--blue)}
 button.go{border:0;font:inherit;font-weight:700;cursor:pointer}
 /* Basis-App Ergänzungen */
-input[type=text],input[type=number],input[type=password],select{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit;margin:6px 0 14px}
+input[type=text],input[type=email],input[type=number],input[type=password],select{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit;margin:6px 0 14px}
 input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
 label{display:block;font-weight:600;margin-top:6px}
 label small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
@@ -334,3 +334,26 @@ label small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
 .bl-f.kl-ungenau::after{content:"?!";background:#e8c24a}
 .bl-f.kl-fehler::after{content:"?";background:#e8a33d;font-size:12px}
 .bl-f.kl-patzer::after{content:"??";background:#e0615a;color:#fff}
+
+/* Konto, Freunde in der App und Online-Partien */
+a.sp-gegner{text-decoration:none}
+a.bigbtn{box-sizing:border-box}
+a.ln-kachel{text-decoration:none}
+.on-zeile{display:flex;align-items:center;gap:11px;padding:11px 6px}
+.on-zeile+.on-zeile{border-top:1px solid var(--line)}
+.on-zeile .fr-name small{white-space:normal}
+.on-knoepfe{display:flex;gap:6px;flex:none}
+button.go.ghost,a.go.ghost{border:0;font:inherit;font-size:14px}
+.go:disabled{opacity:.5}
+.fr-zeile .go{font-size:13px;padding:7px 12px}
+.on-suche{display:flex;gap:8px;align-items:center;margin:12px 0 0}
+.on-suche input{flex:1;min-width:0;margin:0}
+.on-suche .go{padding:13px 16px}
+.on-suche+.err-msg{margin-top:10px}
+.on-suche~.card{margin-top:12px}
+.on-status{margin:0 4px 10px;font-weight:700;text-align:center}
+.on-chip{border:0;font:inherit;font-size:14px;cursor:pointer;margin:0}
+.sp-kopf a.chip{text-decoration:none}
+#einladung{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:90;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;background:#2b2318;border:1px solid var(--accent);border-radius:18px;padding:12px 10px 12px 16px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#einladung>span{flex:1;min-width:0}#einladung b{display:block;font-size:15px}#einladung small{color:var(--mute);font-size:12px}
+#einladung>button{border:0;background:none;color:var(--mute);font-size:22px;padding:4px 8px;cursor:pointer}

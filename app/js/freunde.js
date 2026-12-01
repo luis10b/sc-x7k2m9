@@ -94,9 +94,9 @@ export function viewFreunde(profile) {
   A.konten = D.eigeneKonten(profile);
   const liste = freunde(), d = daten();
   setTimeout(() => { if (freunde().length) aktualisieren(); }, 0);
-  let h = `<h1>Freunde</h1><p class="sub">Wer steht wo, und wer legt gerade zu? Veränderung der letzten ${D.TAGE} Tage.</p>`;
+  let h = `<div class="h-titel"><h2>Chess.com und Lichess</h2><span>letzte ${D.TAGE} Tage</span></div>`;
   if (!liste.length) {
-    return h + formular() + '<p class="fr-fuss">Du brauchst nur den Benutzernamen. Gezeigt wird, was Chess.com und Lichess öffentlich zeigen.</p>';
+    return h + (A.formular ? formular() : '<button type="button" class="bigbtn ghost" data-fr="formular">Account zum Vergleichen hinzufügen</button>') + '<p class="fr-fuss">Ohne Anmeldung: Gezeigt wird, was Chess.com und Lichess öffentlich zeigen.</p>';
   }
   h += `<div class="spalten"><div><div class="umschalter">${D.FORMATE.map(f => `<button type="button" data-fr="format" data-v="${f}" class="${A.format === f ? 'on' : ''}" aria-pressed="${A.format === f}">${ZEITFORMATE[f]}</button>`).join('')}</div>`;
   for (const [quelle, titel] of Object.entries(D.QUELLEN)) {   // getrennt, weil die Ratings nicht vergleichbar sind
