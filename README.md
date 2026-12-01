@@ -3,18 +3,21 @@
 > **Justin: zuerst [diese Nachricht](NACHRICHT-AN-JUSTIN.md) lesen** (vorübergehend).
 
 Eine Handy-App (Web-App), die Schach-Partien analysiert und jedem Spieler einen **eigenen Trainingsplan** baut.
-Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
+Training und Analyse laufen im Browser. Nur für das **freiwillige Konto** (gleiche Daten auf Handy und Laptop, Freunde,
+Online-Partien, Benachrichtigungen) gibt es einen gratis Server bei Supabase.
 
 ## Aufbau dieses Repos
 
 | Ordner | Inhalt |
 | --- | --- |
 | `app/` | **Die allgemeine Basis-App für alle Spieler** (hier arbeiten wir weiter) |
+| `web/` | Dieselbe App für den Laptop |
+| `supabase/` | Datenbank und Server-Funktion für Konto, Freunde, Online-Partien |
 | `index.html` im Hauptordner | Leitet nur auf `app/` weiter |
 
 ## Was die Basis-App macht
 
-1. **Anmeldung:** Man gibt einen oder mehrere Chess.com-Benutzernamen ein (öffentliche API, kein Passwort) und wählt das
+1. **Start:** Man gibt einen oder mehrere Chess.com-Benutzernamen ein (öffentliche API, kein Passwort) und wählt das
    Zeitformat (ohne Auswahl Schnellschach). Optional Lichess-Name und
    Lichess-Anmeldung (nur Lesezugriff auf Puzzle-Statistik, `puzzle:read`) oder ein eigener Token.
 2. **Partien laden:** neueste Partien von Chess.com (und Lichess), mehrere Accounts möglich.
@@ -34,11 +37,24 @@ Alles läuft im Browser, es gibt keinen Server und keine Datenbank.
      danach), «Verlauf» (analysierte Partien von Chess.com und Lichess) und «Fehler» (mit Link zur Stellung)
    - **Lernen:** Eröffnungen, Verteidigungen, Strategien, Endspiel, Puzzles nach Thema
    - **Blind:** Schach ohne Brett (Kurs mit 64 Schritten, Leiter mit 29 Levels, freie Blindpartie)
-   - **Freunde:** per Benutzername hinzufügen, Rangliste mit der Veränderung der letzten 7 Tage, beim Anbieter
-     herausfordern (nur öffentliche Daten, die Liste bleibt auf dem Gerät)
+   - **Freunde:** mit Konto Freunde hinzufügen, herausfordern und in der App gegeneinander spielen (mit Uhr, Remis,
+     Aufgeben, danach Analyse). Darunter eine Rangliste aus den öffentlichen Daten von Chess.com und Lichess
    - **Profil:** eigener Name, Gesamt-Statistik, Einstellungen und Langzeit-Verlauf
 
-Alle Daten (Profil, Partien, Analyse, Token) liegen nur im `localStorage` des Geräts.
+Ohne Konto liegen alle Daten nur im `localStorage` des Geräts. Mit Konto werden sie zusätzlich auf dem Server
+gespeichert und zwischen den Geräten abgeglichen. Der Lichess-Token wird **nie** hochgeladen.
+
+## Konto, Freunde und Benachrichtigungen
+
+- **Konto** (Profil → Konto): E-Mail, Passwort und ein Benutzername, unter dem Freunde dich finden. «Passwort vergessen»
+  gibt es noch nicht. Nicht für Kinder unter 13 Jahren gedacht.
+- **Benachrichtigungen** (Reiter Freunde, pro Gerät einmal erlauben): bei Freundschaftsanfrage, Herausforderung,
+  Annahme und wenn du am Zug bist. Auf dem iPhone nur in der App vom Home-Bildschirm (ab iOS 16.4).
+- **Server:** Supabase, Gratis-Plan. Er pausiert nach einer Woche ohne Nutzung und lässt sich auf supabase.com wieder
+  starten. Der «Publishable Key» in `app/js/online-api.js` ist absichtlich öffentlich: Wer was sehen und ändern darf,
+  regelt die Datenbank (Row Level Security). Geheime Schlüssel und das Datenbank-Passwort gehören **nie** ins Repo.
+- Neu aufsetzen: SQL aus `supabase/migrations/` ausführen, `supabase/functions/benachrichtige` veröffentlichen
+  (JWT-Prüfung aus, die Funktion prüft selbst) und unter Authentication «Confirm email» ausschalten.
 
 ## Lokal starten
 
@@ -52,8 +68,8 @@ Es braucht keinen Build-Schritt. Die Seite besteht aus ES-Modulen.
 Online (GitHub Pages, Stand von `main`):
 
 - Handy: <https://luis10b.github.io/sc-x7k2m9/app/>
-- Laptop: <https://luis10b.github.io/sc-x7k2m9/web/> (gleiche App, für breite Bildschirme angeordnet; Daten bleiben je Gerät). Als installierte App lässt sich die
-  Titelleiste oben mit dem kleinen Pfeil ausblenden.
+- Laptop: <https://luis10b.github.io/sc-x7k2m9/web/> (gleiche App, für breite Bildschirme angeordnet; ohne Konto bleiben
+  die Daten je Gerät). Als installierte App lässt sich die Titelleiste oben mit dem kleinen Pfeil ausblenden.
 
 ## Dateien in `app/`
 
@@ -71,7 +87,11 @@ Online (GitHub Pages, Stand von `main`):
 | `js/blind*.js`, `blind/` | Reiter «Blind» (Schach ohne Brett); «Puzzle blind» und «Matt in 2» nutzen `lernen/puzzles.json` |
 | `js/blind-brett.js` | Brett und Figuren für alle Übungen |
 | `js/brett-zug.js`, `js/brett-logik.js` | Bedienung wie bei Chess.com: Ziehen, Premoves, Umwandlung (Logik getestet) |
-| `js/freunde.js`, `js/freunde-daten.js` | Reiter «Freunde»: Anzeige; Laden und Rechnen (getestet) |
+| `js/freunde.js`, `js/freunde-daten.js` | Rangliste im Reiter «Freunde»: Anzeige; Laden und Rechnen (getestet) |
+| `js/online.js`, `js/online-spiel-core.js` | Konto, Freunde, Herausforderungen, Online-Partie: Oberfläche; Regeln und Uhr (getestet) |
+| `js/online-api.js` | Verbindung zu Supabase (getestet) |
+| `js/abgleich.js`, `js/abgleich-core.js` | Daten zwischen den Geräten abgleichen (Regeln getestet) |
+| `js/push.js`, `sw.js` | Benachrichtigungen anmelden; Service Worker, der sie anzeigt |
 | `js/lichess-puzzle.js` | Puzzles live von Lichess (ohne Netz die gespeicherten) und Endspieltafel |
 | `js/spiel*.js` | Spielen: Regeln, Bots, Uhr und Wertung (`spiel-core.js`, getestet), Oberfläche, Analyse danach |
 | `js/seite.js` | Seitenaufbau: gescrollt wird in `#seite`; Dauer des Startbildschirms |
@@ -80,11 +100,13 @@ Online (GitHub Pages, Stand von `main`):
 | `icon.svg`, `icon-*.png` | App-Icon (Vorlage als SVG, PNGs in 180, 192 und 512 px) |
 | `vendor/` | chess.js (BSD) und Stockfish.js 17.1 (GPLv3), lokal eingebunden |
 | `tests/` | Tests ohne Browser |
+| `../supabase/` | Datenbank (SQL) und Funktion `benachrichtige` |
 
 ## Bekannte Grenzen (ehrlich)
 
 - Chess.com ist am PC im Browser live getestet. **Noch nicht live getestet:** die Lichess-Anmeldung (OAuth), die
-  Puzzle-Statistik und die App auf einem echten Handy.
+  Puzzle-Statistik, die App auf einem echten Handy, Partien zwischen zwei echten Konten und echte Benachrichtigungen.
+- Der Server prüft, wer am Zug ist und die Uhr, aber nicht die Schachregeln. Die prüft die App beider Spieler.
 - Bekannte Fehler stehen in `CLAUDE.md` unter «Offene Punkte».
 - Die Analyse läuft mit einem Thread (GitHub Pages erlaubt keine Spezial-Header). 10 Partien dauern etwa eine Minute.
 - Nur Standard-Schach. Partien ohne Zug-Daten werden übersprungen.
@@ -94,7 +116,8 @@ Online (GitHub Pages, Stand von `main`):
 
 - Eröffnungs-Training aus den eigenen Partien (welche Eröffnung läuft schlecht?).
 - Fortschritt über Wochen (Rating-Verlauf, Fehler pro Partie als Kurve).
-- Widget / Push-Erinnerungen (braucht einen kleinen Server oder eine Native-App).
+- Tägliche Trainings-Erinnerung per Benachrichtigung; Widget (braucht eine Native-App).
+- «Passwort vergessen» (braucht einen eigenen E-Mail-Versand).
 - Mehrsprachig (Deutsch/Englisch), mehr Stufen, Zeitmodus-Auswahl (Blitz/Rapid).
 - Daten-Export und Import als Datei, damit man das Gerät wechseln kann.
 

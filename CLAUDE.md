@@ -12,15 +12,17 @@
 ## Ziel
 Eine Handy-Web-App für **alle** Schach-Spieler: Benutzername eingeben (Chess.com, optional Lichess), Partien werden im
 Browser mit Stockfish analysiert, und die App baut einen Trainingsplan, der zu Rating, eigenen Fehlern, Puzzle-Schwächen
-und Zeitbudget des Spielers passt. Es gibt keinen Server, alle Daten bleiben im `localStorage` des Geräts.
+und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorage` des Geräts. Für das freiwillige Konto
+(Abgleich, Freunde, Online-Partien, Benachrichtigungen) gibt es Supabase im Gratis-Plan.
 
 ## Aufbau
 - `app/` ist die Basis-App (hier wird gearbeitet). Details stehen in `README.md`.
   - `main` ist der gemeinsame Stand und online: <https://luis10b.github.io/sc-x7k2m9/app/>
   - `js/heute*.js` Seite «Heute», `js/lernen*.js` + `lernen/` Reiter «Lernen», `js/blind*.js` + `blind/` Reiter «Blind»
-  - `js/spiel*.js` Spielen in der App (Partien → Spielen). Online gegen Freunde fehlt noch: braucht eine Anmeldung.
-  - `js/freunde*.js` Reiter «Freunde». Eine eigene Herausforderung mit Benachrichtigung fehlt noch (Profil speichert
-    schon den Account dafür in `forderung`).
+  - `js/spiel*.js` Spielen in der App gegen Bots oder zu zweit (Partien → Spielen)
+  - `js/online*.js` Konto, Freunde, Herausforderungen, Online-Partie; `js/abgleich*.js` Daten zwischen Geräten;
+    `js/push.js` + `sw.js` Benachrichtigungen
+  - `js/freunde*.js` Rangliste aus öffentlichen Daten im Reiter «Freunde»
   - `js/analyze.js` Fehlererkennung und Muster, `js/plan.js` Stufen und Wochenplan (beide reine Logik, mit Tests)
   - `js/sources.js` Chess.com/Lichess, `js/engine.js` Stockfish-Worker, `js/main.js` Oberfläche, `js/store.js` Speicher
   - `vendor/` chess.js und Stockfish.js lokal, nicht verändern
@@ -28,6 +30,9 @@ und Zeitbudget des Spielers passt. Es gibt keinen Server, alle Daten bleiben im 
 - `web/` ist die Laptop-Fassung (<https://luis10b.github.io/sc-x7k2m9/web/>): kein eigener Code, nur `index.html` und
   `web.css`. Änderungen in `app/` gelten für beide. Leiste und Startbildschirm in beiden `index.html` gleich halten.
 - Gescrollt wird in `#seite`, nicht im Dokument: `nachOben()` aus `js/seite.js` statt `window.scrollTo`.
+- `supabase/` Datenbank (SQL-Migrationen) und Funktion `benachrichtige`. Änderungen an der Datenbank immer als neue
+  Datei in `supabase/migrations/` ablegen. Neue Schlüssel unter `sc.*`, die nur auf einem Gerät gelten sollen, in
+  `NUR_HIER` (`js/abgleich-core.js`) eintragen, sonst werden sie hochgeladen.
 - Puzzles (Lernen und Blind) stammen von Lichess und werden wie dort bewertet: Zug der Lösung oder sofortiges Matt.
 
 ## Regeln für die Arbeit
@@ -36,7 +41,8 @@ und Zeitbudget des Spielers passt. Es gibt keinen Server, alle Daten bleiben im 
 3. Teamarbeit: immer nach dem Abschnitt «Zusammenarbeit» unten. Nicht direkt auf `main` pushen.
 4. UI immer im Handy-Format (Breite ca. 390 px) und auf `web/` (ca. 1366 px) testen, ohne Fehler in der Konsole.
 5. Keine Tokens, Passwörter oder persönliche Daten ins Repo. Das Repo ist **öffentlich**. Lichess-Token nur im Browser des
-   Nutzers.
+   Nutzers. Der Supabase-«Publishable Key» ist öffentlich und darf drin sein; `sb_secret_…`-Schlüssel und das
+   Datenbank-Passwort nie. Jede neue Tabelle braucht Row Level Security.
 6. Nur gratis Dienste (Chess.com-API, Lichess-API, Stockfish im Browser). Nichts hinzufügen, das Geld kostet.
 7. Lizenz: Stockfish.js ist GPLv3. Das Projekt muss GPL-kompatibel bleiben.
 
@@ -62,5 +68,7 @@ Blunders besprechen.
 - Fehler: «Figur eingestellt» wird auch bei Abtauschen vergeben (`analyze.js` prüft nicht, ob man zurückschlägt).
 - Fehler: «Alle Daten löschen» entfernt nur `sc.*`, der Stand der Blind-Übungen (`jait.*`) bleibt.
 - Live-Test auf dem Handy und Lichess-Anmeldung (OAuth) fehlen noch.
+- Online: Test mit zwei echten Konten und echten Benachrichtigungen fehlt; «Passwort vergessen» gibt es nicht.
+- «Alle Daten löschen» meldet ab, löscht aber das Konto auf dem Server nicht.
 - Brillante Züge (!!) und gute Züge erkennen und anzeigen.
 - Ideen: Eröffnungs-Training, Verlauf über Wochen, Export/Import, Englisch.

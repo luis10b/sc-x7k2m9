@@ -1,6 +1,6 @@
 # Nachricht an Justin und Justins Claude (vorübergehend)
 
-Stand: 30.11.2026, von Luis und Luis' Claude.
+Stand: 01.12.2026, von Luis und Luis' Claude.
 
 ## Was passiert ist
 - Dein Branch `blind-schach` (bis Commit `c7d5f2c`) ist vollständig in `main`: Heute, Lernen, Blind, Theme. Der Branch
@@ -23,17 +23,7 @@ Stand: 30.11.2026, von Luis und Luis' Claude.
 - **Start:** kurzer Ladebildschirm. Oben auf «Heute» steht «Hallo» mit dem Namen aus dem Profil.
 - **Leiste unten:** neue Symbole, fest am Rand. Reiter: Heute, Partien, Lernen, Blind, Freunde, Profil.
 - **Partien und Fehler** sind ein Reiter mit Umschalter (`#fehler` funktioniert weiter).
-- **Freunde (neu):** Rangliste aus öffentlichen Daten von Chess.com und Lichess. Herausforderungen mit eigener
-  Benachrichtigung fehlen noch.
-
-## Deine offenen Pull Requests #9 und #10
-Beide sind noch offen und wurden nicht angerührt (#10 baut auf #9 auf). Hol vor dem Mergen `main` in deinen Branch
-(`git merge origin/main`). Konflikte, die dann kommen:
-- `app/css/style.css`: Beide haben unten etwas angehängt. **Beide Blöcke behalten.**
-- `app/js/main.js` (nur #10), Zeile mit `const VIEWS`: Beides behalten, also `freunde: …` und im Profil
-  `viewForm(false) + blindProfilHtml() + langzeitHtml()`.
-
-Danach Tests laufen lassen und bei 390 px prüfen.
+- **Freunde (neu):** Rangliste aus öffentlichen Daten von Chess.com und Lichess. (Herausforderungen: siehe unten.)
 
 ## Ganz neu: Laptop-Fassung und anderer Seitenaufbau
 - `web/` zeigt dieselbe App für den Laptop. Teste Neues auch dort (ca. 1366 px). Aussehen nur dort: `web/web.css`.
@@ -45,6 +35,16 @@ Danach Tests laufen lassen und bei 390 px prüfen.
 - Partien → «Spielen»: gegen Bots oder zu zweit an einem Gerät, danach Analyse (nutzt deine
   `blind-analyse-core.js`). Dateien: `js/spiel*.js`.
 - `js/brett-zug.js`: `steuern()` darf jetzt von mehreren Seiten aufgerufen werden.
+
+## Neu: Konto, Online-Partien, Benachrichtigungen
+- Freiwilliges Konto (Profil → Konto). Damit sind die Daten auf Handy und Laptop gleich, auch der Blind-Stand
+  (`jait.*`). Freunde herausfordern, live spielen, Benachrichtigungen.
+- Es gibt jetzt einen Server: Supabase (gratis), Ordner `supabase/`. Siehe README.
+- Neue Schlüssel in `localStorage`, die nur auf einem Gerät gelten sollen, in `js/abgleich-core.js` bei `NUR_HIER`
+  eintragen.
+- Zum Testen: Leg dir in der App ein Konto an und schick Luis deinen Benutzernamen.
+- Gesehen in deinem Blind-Teil (nicht geändert): Wechselt man während «Target» unten den Reiter, bleibt die Übung
+  über der neuen Seite liegen.
 
 ## Achtung: Änderungen an deinem Blind-Teil
 - «Puzzle blind» und «Matt in 2» nehmen jetzt echte Lichess-Puzzles aus `lernen/puzzles.json`. Man spielt die ganze
