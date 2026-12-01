@@ -18,10 +18,11 @@ const PARTIE_MS = 1500, LISTE_MS = 12000, ABGLEICH_MS = 30000;
 
 let neuZeichnen = () => {}, ablage = null;
 const A = {
-  modus: 'anmelden', form: { email: '', passwort: '', benutzername: '', anzeigename: '' }, meldung: '', sendet: false,
+  modus: 'anmelden', form: { email: '', passwort: '', benutzername: '' }, meldung: '', sendet: false,
   geladen: false, ich: null, freundschaften: [], spieler: new Map(), partien: [],
   offen: null, zeit: '10+0', farbe: 'z', suche: '', hinweis: '', weg: new Set(),
   partie: null, feld: null, vor: [], umdrehen: false, zieht: false, geprueft: 0,
+  wechselt: false,   // gerade am An- oder Abmelden: so lange läuft kein Abgleich nebenher
 };
 const letzte = { liste: 0, partie: 0, abgleich: 0 };
 
@@ -48,7 +49,7 @@ export function startOnline(rerender, store) {
 // ------------------------------------------------------------ Abgleich
 let gleicht = false;
 export async function abgleichen() {
-  if (!ich() || gleicht || spielLaeuft() || (partieId() && A.partie && A.partie.status === 'laeuft')) return;
+  if (!ich() || gleicht || A.wechselt || spielLaeuft() || (partieId() && A.partie && A.partie.status === 'laeuft')) return;
   gleicht = true; letzte.abgleich = Date.now();
   try {
     const { neu } = await gleicheAb(api, localStorage);
@@ -61,7 +62,7 @@ export async function abgleichen() {
 // ------------------------------------------------------------ Laden
 let laedt = false;
 async function ladeListe() {
-  if (!ich() || laedt) return;
+  if (!ich() || laedt || A.wechselt) return;
   laedt = true; letzte.liste = Date.now();
   try {
     const [freundschaften, spieler, partien] = await Promise.all([
@@ -74,7 +75,7 @@ async function ladeListe() {
     A.ich = A.spieler.get(ich().id) || null; A.geladen = true; A.hinweis = '';
     await meinProfil();
     partien.forEach(sichern);
-    if (JSON.stringify([A.geladen, A.freundschaften, [...A.spieler], A.partien, A.ich]) !== vorher && ['freunde', 'konto'].includes(route()[0])) neuZeichnen();
+    if (JSON.stringify([A.geladen, A.freundschaften, [...A.spieler], A.partien, A.ich]) !== vorher && ['freunde', 'konto', 'profil'].includes(route()[0])) neuZeichnen();
     einladung();
   } catch (e) {
     if (e.status === 401) { neuZeichnen(); }
@@ -202,32 +203,56 @@ function pushKarte() {
     : `<div class="card tip" style="flex-direction:column"><b>Benachrichtigungen</b><span class="mute small">Damit du merkst, wenn dich jemand herausfordert.</span><button type="button" class="bigbtn" data-on="push-an"${A.sendet ? ' disabled' : ''}>Benachrichtigungen erlauben</button></div>`;
 }
 
-export function viewKonto() {
-  const n = ich();
-  if (n) {
-    return `<h1>Konto</h1><p class="sub">Dein Fortschritt ist auf allen Geräten mit diesem Konto gleich.</p>
-      <div class="card"><b>${esc(A.ich ? A.ich.benutzername : 'Angemeldet')}</b><p class="mute small" style="margin:4px 0 0">${esc(n.email)}</p></div>
-      ${A.meldung ? `<div class="err-msg">${esc(A.meldung)}</div>` : ''}${pushKarte()}
+/** main.js liefert beim Registrieren die Felder für Name und Schach-Accounts dazu. */
+let haken = { felder: () => '', pruefe: () => '', name: () => '', speichere: () => {} };
+export const kontoHaken = h => { haken = h; };
+export const kontoModus = m => { A.modus = m; A.meldung = ''; };
+export const benutzername = () => (A.ich ? A.ich.benutzername : '');
+/** Lädt den eigenen Benutzernamen, falls er noch fehlt (für das Profil). */
+export const ladeKonto = () => { if (ich() && !A.geladen) setTimeout(ladeListe, 0); };
+
+/** Teile für Profil → Konto: oben, wer angemeldet ist; unten das Abmelden. */
+export const kontoDetails = {
+  oben() {
+    const n = ich();
+    if (!n) return `<div class="card tip" style="flex-direction:column"><b>Du hast noch kein Konto auf diesem Gerät</b><span class="mute small">Damit bleiben Handy und Laptop gleich, und du kannst Freunde herausfordern.</span><a class="bigbtn" href="#konto" data-on="modus" data-v="neu">Konto erstellen</a><a class="bigbtn ghost" href="#konto" data-on="modus" data-v="anmelden">Anmelden</a></div>`;
+    const zeileMit = (was, wert) => `<div class="row pf-zeile"><span class="mute">${was}</span><b>${esc(wert)}</b></div>`;
+    return `<div class="card">${A.ich ? zeileMit('Benutzername', A.ich.benutzername) : ''}${zeileMit('E-Mail', n.email)}</div>
       ${A.geladen && !A.ich ? `<div class="card">${feld('benutzername', 'Wähle einen Benutzernamen', 'text', 'maxlength="20"')}<button type="button" class="bigbtn" data-on="name">Speichern</button></div>` : ''}
-      <a class="bigbtn" href="#freunde">Zu deinen Freunden</a><button type="button" class="bigbtn ghost" data-on="abmelden">Abmelden</button>`;
-  }
+      ${A.meldung ? `<div class="err-msg">${esc(A.meldung)}</div>` : ''}${pushKarte()}`;
+  },
+  unten: () => (ich() ? `<button type="button" class="bigbtn ghost" data-act="abmelden"${A.sendet ? ' disabled' : ''}>Abmelden</button>` : ''),
+};
+
+export function viewKonto() {
+  if (ich()) { ladeKonto(); return `<div class="sp-kopf"><a class="chip" href="#profil">‹ Profil</a><h1>Konto</h1></div>${kontoDetails.oben()}${kontoDetails.unten()}`; }
   const neu = A.modus === 'neu';
-  return `<h1>${neu ? 'Konto erstellen' : 'Anmelden'}</h1><p class="sub">Handy und Laptop bleiben gleich, und du kannst deine Freunde herausfordern.</p>
+  return `<h1>${neu ? 'Konto erstellen' : 'Anmelden'}</h1><p class="sub">${neu ? 'Alles, was du hier eingibst, gehört zu deinem Konto.' : 'Deine Daten kommen aus deinem Konto.'}</p>
     <div class="umschalter">${[['anmelden', 'Anmelden'], ['neu', 'Konto erstellen']].map(([k, t]) => `<button type="button" data-on="modus" data-v="${k}" class="${A.modus === k ? 'on' : ''}" aria-pressed="${A.modus === k}">${t}</button>`).join('')}</div>
-    <form class="card" data-on-form novalidate>
-      ${neu ? feld('benutzername', 'Benutzername<small>So finden dich Freunde. 3 bis 20 Zeichen.</small>', 'text', 'maxlength="20" autocomplete="username"') + feld('anzeigename', 'Wie sollen dich Freunde sehen? (optional)', 'text', 'maxlength="20" autocomplete="given-name"') : ''}
+    <form data-on-form novalidate>
+      <div class="card">${neu ? feld('benutzername', 'Benutzername<small>So finden dich Freunde. 3 bis 20 Zeichen.</small>', 'text', 'maxlength="20" autocomplete="username"') : ''}
       ${feld('email', 'E-Mail', 'email', 'autocomplete="email" inputmode="email"')}
-      ${feld('passwort', neu ? 'Passwort<small>Mindestens 8 Zeichen. Speichere es gut: «Passwort vergessen» gibt es noch nicht.</small>' : 'Passwort', 'password', `autocomplete="${neu ? 'new-password' : 'current-password'}"`)}
+      ${feld('passwort', neu ? 'Passwort<small>Mindestens 8 Zeichen. Speichere es gut: «Passwort vergessen» gibt es noch nicht.</small>' : 'Passwort', 'password', `autocomplete="${neu ? 'new-password' : 'current-password'}"`)}</div>
+      ${neu ? haken.felder() : ''}
       ${A.meldung ? `<div class="err-msg">${esc(A.meldung)}</div>` : ''}
       <button type="submit" class="bigbtn"${A.sendet ? ' disabled' : ''}>${A.sendet ? 'Einen Moment …' : neu ? 'Konto erstellen' : 'Anmelden'}</button>
     </form>
-    <p class="fr-fuss"><a class="fr-link" href="#heute">Ohne Konto weiter</a></p>`;
+    <p class="fr-fuss"><a class="fr-link" href="#heute" data-start="gast">Ohne Konto weiter</a></p>`;
 }
 
-/** Kurze Karte fürs Profil. */
-export function kontoKarte() {
-  const n = ich();
-  return `<a class="ln-kachel" href="#konto"><span class="m"><b>${n ? 'Konto' : 'Anmelden'}</b><span class="mute small">${n ? esc(n.email) : 'Für Online-Partien und den Abgleich zwischen Geräten'}</span></span><span class="mute">›</span></a>`;
+/** Abmelden wie in anderen Apps: erst alles im Konto sichern, dann die Daten von diesem Gerät entfernen. */
+export async function abmelden() {
+  if (!ich() || !confirm('Abmelden? Deine Daten bleiben in deinem Konto und werden von diesem Gerät entfernt.')) return;
+  A.sendet = true; A.wechselt = true; neuZeichnen();
+  try { await gleicheAb(api, localStorage); }
+  catch (e) {
+    if (!confirm('Deine letzten Änderungen konnten nicht gesichert werden. Trotzdem abmelden? Sie gehen dann verloren.')) { A.sendet = false; A.wechselt = false; neuZeichnen(); return; }
+  }
+  await pushAusschalten(api).catch(() => {});
+  await api.abmelden();
+  leereGeraet(localStorage); ablage.clear();
+  location.hash = '';
+  location.reload();
 }
 
 // ------------------------------------------------------------ Ansicht: Freunde in der App
@@ -354,10 +379,17 @@ function absenden() {
     return;
   }
   mitServer(async () => {
-    if (A.modus === 'neu') await api.registrieren(A.form);
-    else await api.anmelden(A.form.email, A.form.passwort);
-    A.form.passwort = '';
-    await nachAnmeldung();
+    A.wechselt = true;
+    try {
+      if (A.modus === 'neu') {
+        const fehlt = haken.pruefe();
+        if (fehlt) throw new Error(fehlt);
+        await api.registrieren({ ...A.form, anzeigename: haken.name() });
+        haken.speichere();
+      } else await api.anmelden(A.form.email, A.form.passwort);
+      A.form.passwort = '';
+      await nachAnmeldung();
+    } finally { A.wechselt = false; }
   });
 }
 
@@ -374,11 +406,7 @@ function klick(a, id) {
   else if (a === 'analyse') { zeigeAnalyse('on:' + id); return; }
   else if (a === 'push-an') { A.sendet = true; A.meldung = ''; pushEinschalten(api).catch(e => { A.meldung = e.message; }).finally(() => { A.sendet = false; neuZeichnen(); }); return; }   // direkt aus dem Tipp, ohne Zwischenschritt
   else if (a === 'push-aus') { mitServer(() => pushAusschalten(api)); return; }
-  else if (a === 'abmelden') {
-    if (!confirm('Abmelden? Deine Daten bleiben auf diesem Gerät.')) return;
-    mitServer(async () => { await abgleichen(); await pushAusschalten(api).catch(() => {}); await api.abmelden(); Object.assign(A, { geladen: false, ich: null, freundschaften: [], spieler: new Map(), partien: [], partie: null }); einladung(); });
-    return;
-  } else if (a === 'name') {
+  else if (a === 'name') {
     const name = A.form.benutzername.trim();
     mitServer(async () => { await api.anfrage('/rest/v1/spieler', { method: 'POST', body: { id: mein, benutzername: name, anzeigename: name } }); await frisch(); });
     return;
