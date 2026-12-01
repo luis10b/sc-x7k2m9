@@ -37,14 +37,17 @@
   #view:has(> .ln-kachel)>:not(.ln-kachel){grid-column:1/-1}
 
   /* Seiten mit Brett: Brett links, so hoch wie das Fenster erlaubt, alles Weitere rechts daneben */
-  #view:has(> .card > .bl-brett){display:grid;grid-template-columns:minmax(0,min(calc(100vh - 90px),680px)) minmax(280px,400px);grid-template-rows:repeat(14,max-content) 1fr;justify-content:center;align-content:start;column-gap:32px}
+  /* auf Brettseiten braucht es die Höhe: oben kein Platz für den Namen, unten bleibt das Dock frei */
+  body:has(#view>.card>.bl-brett) .marke{display:none}
+  body:has(#view>.card>.bl-brett) #seite{padding-top:14px}
+  #view:has(> .card > .bl-brett){display:grid;grid-template-columns:minmax(0,min(calc(100vh - 128px),680px)) minmax(280px,400px);grid-template-rows:repeat(14,max-content) 1fr;justify-content:center;align-content:start;column-gap:32px}
   #view:has(> .card > .bl-brett)>*{grid-column:2}
   #view:has(> .card > .bl-brett)>.card:has(> .bl-brett){grid-column:1;grid-row:1/-1;align-self:start;margin:0}
   .card:has(> .bl-brett) .bl-brett{border-radius:14px}
   .bl-f s{font-size:11px;left:4px;top:4px}
 
   /* Spielen: Namen und Uhren über und unter dem Brett, Züge und Knöpfe rechts daneben */
-  #view:has(> .card > .bl-brett):has(> .sp-spieler){grid-template-columns:minmax(0,min(calc(100vh - 190px),660px)) minmax(280px,380px);grid-template-rows:auto auto auto 1fr}
+  #view:has(> .card > .bl-brett):has(> .sp-spieler){grid-template-columns:minmax(0,min(calc(100vh - 228px),660px)) minmax(280px,380px);grid-template-rows:auto auto auto 1fr}
   #view:has(> .sp-spieler)>.sp-spieler{grid-column:1;grid-row:1}
   #view:has(> .sp-spieler)>.card+.sp-spieler{grid-row:3}
   #view:has(> .sp-spieler)>.card.card:has(> .bl-brett){grid-column:1;grid-row:2;margin:0 0 8px}
