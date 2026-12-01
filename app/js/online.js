@@ -121,21 +121,22 @@ async function ladePartie() {
 function uebernimm(neu) {
   const alt = A.partie && A.partie.id === neu.id ? A.partie : null;
   if (alt && alt.geaendert === neu.geaendert && !A.hinweis) return;
-  const gezogen = alt && neu.zuege.length > alt.zuege.length;
+  const was = G.neuerStand(alt, neu), hinweis = A.hinweis;
+  if (!was.nehmen) return;
   A.partie = neu; A.hinweis = '';
   if (!alt) { A.feld = null; A.vor = []; A.umdrehen = neu.schwarz === ich().id; }
   const i = A.partien.findIndex(x => x.id === neu.id);
   if (i >= 0) A.partien[i] = neu;
   if (neu.status !== 'laeuft') { A.vor = []; schliessen(); sichern(neu); }
-  neuZeichnen();
-  if (gezogen) {
-    const u = neu.zuege[neu.zuege.length - 1];
+  if (was.zeichnen || hinweis) neuZeichnen();   // der eigene, schon gezeigte Zug wird nicht ein zweites Mal gezeichnet
+  const u = was.gleiten;
+  if (u) {
     gleiten(u.slice(0, 2), u.slice(2, 4));
     if (A.vor.length && G.stand(neu, ich().id).binDran) { const v = A.vor.shift(); setTimeout(() => { sendeZug(v.von, v.nach, v.umw); }, 200); }
   }
 }
 
-async function sendeZug(von, nach, umw) {
+async function sendeZug(von, nach, umw, gezogen) {
   const p = A.partie;
   if (!p || A.zieht) return;
   const anfrage = G.zugAnfrage(p, ich().id, von, nach, umw);
@@ -145,10 +146,11 @@ async function sendeZug(von, nach, umw) {
   A.zieht = true; A.feld = null;
   A.partie = { ...p, zuege: [...p.zuege, anfrage.zug], zug_seit: new Date().toISOString(), remis_angebot: null,
     ...(s.uhr ? { ['uhr_' + s.farbe]: s.uhr[s.farbe] } : {}) };
-  neuZeichnen(); gleiten(von, nach);
+  neuZeichnen(); if (!gezogen) gleiten(von, nach);   // eine gezogene Figur ist schon dort
   try {
     const neu = await api.rpc('ziehe', anfrage);
-    A.zieht = false; A.partie = p; uebernimm(neu);
+    A.zieht = false;
+    if (A.partie && A.partie.id === neu.id) uebernimm(neu);
     if (neu.zeit === '0') melde('zug', { partie: neu.id });
   } catch (e) {
     A.zieht = false; A.partie = p; A.hinweis = e.message; neuZeichnen(); ladePartie();
@@ -418,7 +420,7 @@ if (typeof document !== 'undefined') {
       figuren, dran, farbe: s.farbe, wahl: A.feld, neu: neuZeichnen,
       waehle: sq => { A.feld = sq; },
       ziele: von => ziele(s, figuren, von),
-      ziehen: (von, nach, umw) => { if (dran) sendeZug(von, nach, umw); else { A.vor = [{ von, nach, umw }]; A.feld = null; neuZeichnen(); } },
+      ziehen: (von, nach, umw, gezogen) => { if (dran) sendeZug(von, nach, umw, gezogen); else { A.vor = [{ von, nach, umw }]; A.feld = null; neuZeichnen(); } },
       vorLoeschen: () => { A.vor = []; },
     };
   });

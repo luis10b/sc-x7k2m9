@@ -51,6 +51,18 @@ export function alsAppPartie(p, ich, meinName, gegnerName) {
   };
 }
 
+/**
+ * Was tun mit einem Stand vom Server? «alt» ist das, was gerade zu sehen ist (der eigene Zug schon eingetragen).
+ * nehmen: false = veraltete Antwort. zeichnen: false = alles ist schon so zu sehen. gleiten: Zug, der neu dazukommt.
+ */
+export function neuerStand(alt, neu) {
+  if (!alt || alt.id !== neu.id) return { nehmen: true, zeichnen: true, gleiten: null };
+  const aelter = Date.parse(neu.geaendert) < Date.parse(alt.geaendert);
+  if (aelter || (neu.geaendert === alt.geaendert && neu.zuege.length < alt.zuege.length)) return { nehmen: false, zeichnen: false, gleiten: null };
+  const gleich = neu.zuege.join() === alt.zuege.join() && neu.status === alt.status && neu.remis_angebot === alt.remis_angebot;
+  return { nehmen: true, zeichnen: !gleich, gleiten: neu.zuege.length > alt.zuege.length ? neu.zuege[neu.zuege.length - 1] : null };
+}
+
 /** Sortiert alle Partien aus Sicht des Nutzers. */
 export function ordne(partien, ich) {
   return {

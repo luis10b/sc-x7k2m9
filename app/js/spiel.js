@@ -109,17 +109,18 @@ async function botDran() {
   }, warten);
 }
 
-function nachZug(m) {
+function nachZug(m, gezogen) {
   if (!m) return;
   A.feld = null;
-  if (A.partie.ende) { beende(); gleiten(m.from, m.to); return; }
-  sichern(); neuZeichnen(); gleiten(m.from, m.to); botDran();
+  const zeige = () => { if (!gezogen) gleiten(m.from, m.to); };   // eine gezogene Figur ist schon dort
+  if (A.partie.ende) { beende(); zeige(); return; }
+  sichern(); neuZeichnen(); zeige(); botDran();
 }
-function eigenerZug(von, nach, umw) {
+function eigenerZug(von, nach, umw, gezogen) {
   const p = A.partie;
   if (!p || !menschDran(p)) return false;
   const m = K.ziehe(p, von, nach, umw);
-  nachZug(m);
+  nachZug(m, gezogen);
   return !!m;
 }
 function premove(p) {
@@ -264,8 +265,8 @@ if (typeof document !== 'undefined') {
       figuren, dran, farbe: p.gegner.art === 'zweit' ? c.turn() : p.farbe, wahl: A.feld, neu: neuZeichnen,
       waehle: sq => { A.feld = sq; },
       ziele: von => ziele(p, c, figuren, von),
-      ziehen: (von, nach, umw) => {
-        if (dran) eigenerZug(von, nach, umw);
+      ziehen: (von, nach, umw, gezogen) => {
+        if (dran) eigenerZug(von, nach, umw, gezogen);
         else { A.vor.push({ von, nach, umw }); A.feld = null; neuZeichnen(); }
       },
       vorLoeschen: () => { A.vor = []; },

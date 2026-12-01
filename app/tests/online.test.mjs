@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { neuerClient, nameGueltig, SITZUNG } from '../js/online-api.js';
 import { gehoertDazu, zumHochladen, vomServer, vereine, plane, pruefsumme } from '../js/abgleich-core.js';
 import { gleicheAb, leereGeraet } from '../js/abgleich.js';
-import { stand, zugAnfrage, ergebnisText, alsAppPartie, ordne, zeitText } from '../js/online-spiel-core.js';
+import { stand, zugAnfrage, ergebnisText, alsAppPartie, ordne, zeitText, neuerStand } from '../js/online-spiel-core.js';
 import { schluesselBytes } from '../js/push.js';
 import { zuegeAusPgn } from '../js/blind-analyse-core.js';
 
@@ -147,4 +147,18 @@ test('Kein geheimer Schlüssel im öffentlichen Code', () => {
   for (const f of ['../js/online-api.js', '../js/online.js', '../../supabase/functions/benachrichtige/index.ts', '../../supabase/migrations/20261201_grundlage.sql']) {
     assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /sb_secret_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]{20,}\./, f);
   }
+});
+
+test('Stand vom Server: eigener Zug nur einmal, alte Antworten zählen nicht', () => {
+  const vor = { id: 'p', status: 'laeuft', zuege: ['e2e4'], remis_angebot: null, geaendert: '2026-12-01T10:00:00.000001+00:00' };
+  const sofort = { ...vor, zuege: ['e2e4', 'e7e5'] };   // eigener Zug, schon gezeigt
+  const bestaetigt = { ...sofort, geaendert: '2026-12-01T10:00:02+00:00' };
+  assert.deepEqual(neuerStand(sofort, bestaetigt), { nehmen: true, zeichnen: false, gleiten: null });
+  assert.equal(neuerStand(sofort, vor).nehmen, false, 'Antwort von vor dem Zug');
+  assert.equal(neuerStand(bestaetigt, vor).nehmen, false, 'ältere Antwort');
+  const antwort = { ...bestaetigt, zuege: ['e2e4', 'e7e5', 'g1f3'], geaendert: '2026-12-01T10:00:05+00:00' };
+  assert.deepEqual(neuerStand(bestaetigt, antwort), { nehmen: true, zeichnen: true, gleiten: 'g1f3' });
+  const zeit = { ...vor, status: 'beendet', geaendert: '2026-12-01T10:00:03+00:00' };   // Zeit war schon abgelaufen
+  assert.deepEqual(neuerStand(sofort, zeit), { nehmen: true, zeichnen: true, gleiten: null });
+  assert.equal(neuerStand(null, vor).zeichnen, true);
 });
