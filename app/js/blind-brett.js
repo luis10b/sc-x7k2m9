@@ -32,10 +32,10 @@ export function fenKarte(fen) {
 }
 
 /** Brett als Karte. figuren: {feld:{t,c}}; wahl: gewähltes Feld; markiert: {feld: Klasse}; koord: Linien und Reihen am Rand. */
-export function brett({ figuren = null, wahl = null, umdrehen = false, klick = true, markiert = {}, koord = false, attr = 'bl', zug = false, roh = false } = {}) {
+export function brett({ figuren = null, wahl = null, umdrehen = false, klick = true, markiert = {}, koord = false, attr = 'bl', zug = false, roh = false, mitte = false } = {}) {
   const reihen = umdrehen ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
   const linien = umdrehen ? [...FILES].reverse() : [...FILES];
-  let h = `<div class="card"><div class="bl-brett${klick ? '' : ' stumm'}" role="group" aria-label="Brett"${zug ? ' data-zug' : ''}>`;
+  let h = `<div class="card"><div class="bl-brett${klick ? '' : ' stumm'}${mitte ? ' mitte' : ''}" role="group" aria-label="Brett"${zug ? ' data-zug' : ''}>`;
   for (const r of reihen) for (const f of linien) {
     const sq = f + r, p = figuren && figuren[sq];
     const dunkel = feldFarbe(sq) === 'dunkel';

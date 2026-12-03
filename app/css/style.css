@@ -392,3 +392,8 @@ ol.ln-liste li{margin-bottom:6px}
 .pf-zeile{padding:9px 0;gap:14px}
 .pf-zeile+.pf-zeile{border-top:1px solid var(--line)}
 .pf-zeile b{overflow-wrap:anywhere;text-align:right}
+
+/* Blind unter Freunden: leeres Brett, Feldnamen in der Mitte jedes Feldes */
+.bl-brett.mitte .bl-f s{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:clamp(11px,3.6vw,16px);font-weight:600;opacity:.85}
+.bl-blick{margin-top:8px}
+.fr-blind{margin:4px 2px 0}
