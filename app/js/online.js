@@ -441,7 +441,8 @@ function klick(a, id) {
     return;
   } else if (a === 'fordern') {
     mitServer(async () => { if (A.blind && A.zeit === '0') throw new Error('Blind braucht eine Bedenkzeit.');
-      const p = await api.rpc('fordere_heraus', { gegner: id, bedenkzeit: A.zeit, farbe: A.farbe, ...(A.blind ? { blind: true } : {}) }); melde('herausforderung', { partie: p.id }); A.offen = null; await frisch(); location.hash = '#online:' + p.id; });
+      const p = await api.rpc('fordere_heraus', { gegner: id, bedenkzeit: A.zeit, farbe: A.farbe, ...(A.blind ? { blind: true } : {}) })
+        .catch(e => { throw new Error(A.blind && /function|schema cache|PGRST202|blind/i.test(e.message) ? 'Blind ist auf dem Server noch nicht eingerichtet (Migration 20261203_blind.sql fehlt). Normal geht schon.' : e.message); }); melde('herausforderung', { partie: p.id }); A.offen = null; await frisch(); location.hash = '#online:' + p.id; });
     return;
   } else if (a === 'annehmen') {
     mitServer(async () => { const p = await api.rpc('antworte', { partie: id, annehmen: true }); melde('angenommen', { partie: p.id }); await frisch(); if (partieId() === p.id) uebernimm(p); else location.hash = '#online:' + p.id; });
