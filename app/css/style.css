@@ -397,3 +397,22 @@ ol.ln-liste li{margin-bottom:6px}
 .bl-brett.mitte .bl-f s{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:clamp(11px,3.6vw,16px);font-weight:600;opacity:.85}
 .bl-blick{margin-top:8px}
 .fr-blind{margin:4px 2px 0}
+
+/* Blind unter Freunden: Ansage und Eingaben wie beim Spiel gegen den Computer */
+.ob-ansage{display:flex;align-items:flex-start;gap:8px;background:var(--card);border-radius:20px;padding:10px 12px 12px 16px;margin:0 0 8px}
+.ob-text{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;background:none;color:var(--text);font:inherit;padding:0;cursor:pointer}
+.ob-text small,.ob-text span{color:var(--mute);font-size:13px}
+.ob-text b{font-size:38px;line-height:1.15;letter-spacing:-1px}
+.ob-ton{flex:none;border:0;border-radius:999px;background:var(--card2);color:var(--mute);font:inherit;font-size:12px;font-weight:700;padding:7px 11px;cursor:pointer}
+.ob-ton.an{color:var(--accent)}
+.card.ob-feld{padding:12px;margin-bottom:8px}
+.ob-gruppe{display:flex;gap:10px;margin:0 0 8px}
+.ob-gruppe>span{flex:none;width:62px;padding-top:11px;color:var(--mute);font-size:12px;font-weight:700}
+.ob-gruppe>div{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.ob-gruppe button,.ob-reihe button{border:0;border-radius:12px;background:var(--card2);color:var(--text);font:inherit;font-weight:600;min-height:42px;cursor:pointer}
+.ob-gruppe button{min-width:50px;padding:0 8px}
+.ob-anzeige{min-height:38px;text-align:center;font-size:22px;font-weight:800}
+.ob-reihe{display:flex;gap:5px;margin-top:6px}
+.ob-reihe button{flex:1;min-width:0;padding:0;font-size:16px}
+.ob-reihe button.los{flex:2;background:var(--accent);color:var(--accent-d)}
+.ob-wahl{margin-top:4px}

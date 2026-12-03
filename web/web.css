@@ -22,6 +22,7 @@
   main,#banner{max-width:1120px;margin:0 auto;padding:0 40px}
   h1{font-size:34px}
   body[data-tab="start"] #view,body[data-tab="profil"] #view{max-width:560px}
+  body[data-tab="online"] #view:has(> .ob-ansage):not(:has(> .card > .bl-brett)){max-width:640px}   /* Blind mit Liste oder Tasten */
   body[data-tab="profil"] #view{display:block}   /* Profil: eine ruhige Liste, kein Gitter */
   body[data-tab="konto"] #view{max-width:520px}
   body[data-tab="freunde"] #view{max-width:900px}
@@ -53,6 +54,13 @@
   #view:has(> .sp-spieler)>.card+.sp-spieler{grid-row:3}
   #view:has(> .sp-spieler)>.card.card:has(> .bl-brett){grid-column:1;grid-row:2;margin:0 0 8px}
   #view:has(> .sp-spieler)>.sp-seite{grid-column:2;grid-row:1/span 4;padding-top:46px}
+  #view:has(> .card > .bl-brett)>.ob-ansage{grid-column:2;grid-row:1/span 4;align-self:start;margin-top:36px}
+  #view:has(> .ob-ansage):has(> .card > .bl-brett)>.sp-seite{padding-top:158px}
+  #view:has(> .ob-ansage):not(:has(> .card > .bl-brett))>.sp-seite{padding-top:0}
+  /* Blind mit Liste oder Tasten: etwas flacher, damit der Blick-Knopf über dem Dock bleibt */
+  body[data-tab="online"] .ob-reihe button,body[data-tab="online"] .ob-gruppe button{min-height:32px}
+  body[data-tab="online"] .ob-text b{font-size:28px}
+  body[data-tab="online"] .ob-anzeige{min-height:26px;font-size:17px}
   .sp-zuege{max-height:calc(100vh - 340px)}
   .bl-f[class*=" kl-"]::after{width:24px;height:24px;font-size:12px;right:3px;top:3px}
   .sp-gegner:hover{background:var(--card2)}

@@ -10,6 +10,7 @@ import { schachFeld, vorZiele, mitPremoves } from './brett-logik.js';
 import { uhrText, ZEITEN } from './spiel-core.js';
 import { sanDe } from './spiel-analyse.js';
 import { speicherePartie, zeigeAnalyse, hatPartie, spielLaeuft } from './spiel.js';
+import { startOnlineBlind, blindTeile, blindEingabe, blindZuruecksetzen } from './online-blind.js';
 import { nachOben } from './seite.js';
 
 export const api = neuerClient({ speicher: localStorage });
@@ -43,6 +44,7 @@ export function startOnline(rerender, store) {
     if (neu) { neu.focus(); if (neu.type !== 'email') neu.setSelectionRange(neu.value.length, neu.value.length); }
   };
   if (pushAn()) navigator.serviceWorker.register('sw.js').catch(() => {});
+  startOnlineBlind(() => { if (route()[0] === 'online') neuZeichnen(); }, (von, nach, umw) => { A.bvon = null; A.hinweis = ''; sendeZug(von, nach, umw, true); });
   setInterval(takt, 500);
   if (ich()) { abgleichen(); ladeListe(); }
 }
@@ -318,8 +320,11 @@ export function viewOnlinePartie() {
   if (blind && A.bvon) dazu(A.bvon, 'sel');
   const unten = A.umdrehen ? 'b' : 'w', oben = unten === 'w' ? 'b' : 'w';
   const leiste = f => `<div class="sp-spieler${p.status === 'laeuft' && s.dran === f ? ' dran' : ''}"><span class="sp-bild">${figurSvg('k', f)}</span><span class="m"><b>${esc(f === s.farbe ? (A.ich ? A.ich.anzeigename : 'Du') : gegner)}</b><small>${f === 'w' ? 'Weiss' : 'Schwarz'}</small></span>${s.uhr ? `<span class="sp-uhr" data-on-uhr="${f}">${uhrText(s.uhr[f])}</span>` : ''}</div>`;
-  let h = leiste(oben);
-  h += brett({ figuren, wahl: blind ? null : A.feld, umdrehen: A.umdrehen, klick: p.status === 'laeuft', markiert, attr: 'on', koord: !sieht, mitte: leer, zug: p.status === 'laeuft' && !blind });
+  // Blind: grosse Ansage wie beim Computer; bei «Liste» und «Tasten» steht die Eingabe dort, wo sonst das Brett ist
+  const bt = blind ? blindTeile({ id: p.id, s, namen: { w: s.farbe === 'w' ? 'Du' : gegner, b: s.farbe === 'b' ? 'Du' : gegner }, dran: s.binDran && !A.zieht }) : null;
+  const zeigeBrett = !blind || sieht || blindEingabe() === 'brett';
+  let h = leiste(oben) + (bt ? bt.ansage : '');
+  h += !zeigeBrett ? bt.feld : brett({ figuren, wahl: blind ? null : A.feld, umdrehen: A.umdrehen, klick: p.status === 'laeuft', markiert, attr: 'on', koord: !sieht, mitte: leer, zug: p.status === 'laeuft' && !blind });
   h += leiste(unten);
   const san = s.brett.history();
   h += `<div class="sp-seite"><div class="sp-zuege">${san.length ? san.map((z, i) => `${i % 2 ? '' : `<span class="mute">${i / 2 + 1}.</span>`}<span>${esc(sanDe(z))}</span>`).join('') : '<span class="mute">Weiss beginnt.</span>'}</div>`;
@@ -331,7 +336,7 @@ export function viewOnlinePartie() {
   } else if (p.status === 'laeuft') {
     const angebot = p.remis_angebot;
     h += `<p class="on-status">${s.binDran ? 'Du bist am Zug' : `${esc(gegner)} ist am Zug`}${angebot && angebot !== mein ? ` · ${esc(gegner)} bietet Remis an` : ''}</p>
-      ${blind ? `<button type="button" class="bigbtn bl-blick" data-on="blick" data-id="${esc(p.id)}"${A.sendet || sieht ? ' disabled' : ''}>${sieht ? 'Stellung sichtbar …' : 'Stellung ansehen · −30 s'}</button>` : ''}
+      ${blind ? `${bt.wahl}<button type="button" class="bigbtn bl-blick" data-on="blick" data-id="${esc(p.id)}"${A.sendet || sieht ? ' disabled' : ''}>${sieht ? 'Stellung sichtbar …' : 'Stellung ansehen · −30 s'}</button>` : ''}
       <div class="sp-knoepfe"><button type="button" class="bigbtn ghost" data-on="drehen">Brett drehen</button>
       <button type="button" class="bigbtn ghost" data-on="remis" data-id="${esc(p.id)}"${angebot === mein ? ' disabled' : ''}>${angebot === mein ? 'Remis angeboten' : angebot ? 'Remis annehmen' : 'Remis anbieten'}</button>
       <button type="button" class="bigbtn danger" data-on="aufgeben" data-id="${esc(p.id)}">${p.zuege.length < 2 ? 'Abbrechen' : 'Aufgeben'}</button></div>`;
@@ -502,7 +507,7 @@ if (typeof document !== 'undefined') {
   });
   window.addEventListener('hashchange', () => {
     A.meldung = ''; A.hinweis = '';
-    if (route()[0] === 'online') { A.vor = []; A.feld = null; A.bvon = null; A.sicht = 0; letzte.partie = 0; nachOben(); }
+    if (route()[0] === 'online') { A.vor = []; A.feld = null; A.bvon = null; A.sicht = 0; blindZuruecksetzen(); letzte.partie = 0; nachOben(); }
     einladung();
   });
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && typeof e.data.ziel === 'string' && e.data.ziel.startsWith('#')) { location.hash = e.data.ziel; letzte.liste = 0; letzte.partie = 0; } });

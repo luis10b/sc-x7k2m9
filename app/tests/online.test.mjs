@@ -162,3 +162,22 @@ test('Stand vom Server: eigener Zug nur einmal, alte Antworten zählen nicht', (
   assert.deepEqual(neuerStand(sofort, zeit), { nehmen: true, zeichnen: true, gleiten: null });
   assert.equal(neuerStand(null, vor).zeichnen, true);
 });
+
+test('Blind gegen Freunde: die Helfer aus der Blindpartie verstehen deutsche Eingaben', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const { Chess } = await import('../vendor/chess.js');
+  const window = { Chess };
+  runInNewContext(readFileSync(new URL('../blind/brett-blindpartie.js', import.meta.url), 'utf8'), { window, document: {}, localStorage: {}, setTimeout, clearTimeout });
+  const H = window.BrettBlindpartie._intern, c = new Chess();
+  let puffer = '';
+  for (const k of ['S', 'f', '3']) puffer = H.anhaengen(puffer, k);
+  const e = H.eingabeEnter(c.moves({ verbose: true }), H.normPuffer(puffer));
+  assert.equal(e.art, 'zug');
+  assert.equal(e.zug.from + e.zug.to, 'g1f3');
+  assert.equal(H.eingabeEnter(c.moves({ verbose: true }), 'e5').art, 'illegal');
+  const m = c.move('Nf3');
+  assert.equal(H.ansage(m), 'Springer f3');
+  assert.equal(H.anzeige(m.san), 'Sf3');
+  assert.equal(H.zeichen('?'), null);
+  assert.deepEqual([...H.gruppieren(new Chess().moves({ verbose: true }))].map(g => g.name), ['Bauer', 'Springer']);
+});
