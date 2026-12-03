@@ -21,9 +21,10 @@ const A = {
   modus: 'anmelden', form: { email: '', passwort: '', benutzername: '' }, meldung: '', sendet: false,
   geladen: false, ich: null, freundschaften: [], spieler: new Map(), partien: [],
   offen: null, zeit: '10+0', farbe: 'z', suche: '', hinweis: '', weg: new Set(),
-  partie: null, feld: null, vor: [], umdrehen: false, zieht: false, geprueft: 0,
+  partie: null, feld: null, vor: [], umdrehen: false, blind: false, sicht: 0, bvon: null, zieht: false, geprueft: 0,
   wechselt: false,   // gerade am An- oder Abmelden: so lange läuft kein Abgleich nebenher
 };
+const SICHT_MS = 5000;   // so lange bleibt die Stellung nach einem Blick offen
 const letzte = { liste: 0, partie: 0, abgleich: 0 };
 
 const ich = () => api.nutzer();
@@ -132,7 +133,7 @@ function uebernimm(neu) {
   if (was.zeichnen || hinweis) neuZeichnen();   // der eigene, schon gezeigte Zug wird nicht ein zweites Mal gezeichnet
   const u = was.gleiten;
   if (u) {
-    gleiten(u.slice(0, 2), u.slice(2, 4));
+    if (!neu.blind) gleiten(u.slice(0, 2), u.slice(2, 4));
     if (A.vor.length && G.stand(neu, ich().id).binDran) { const v = A.vor.shift(); setTimeout(() => { sendeZug(v.von, v.nach, v.umw); }, 200); }
   }
 }
@@ -147,7 +148,7 @@ async function sendeZug(von, nach, umw, gezogen) {
   A.zieht = true; A.feld = null;
   A.partie = { ...p, zuege: [...p.zuege, anfrage.zug], zug_seit: new Date().toISOString(), remis_angebot: null,
     ...(s.uhr ? { ['uhr_' + s.farbe]: s.uhr[s.farbe] } : {}) };
-  neuZeichnen(); if (!gezogen) gleiten(von, nach);   // eine gezogene Figur ist schon dort
+  neuZeichnen(); if (!gezogen && !p.blind) gleiten(von, nach);   // eine gezogene Figur ist schon dort
   try {
     const neu = await api.rpc('ziehe', anfrage);
     A.zieht = false;
@@ -272,9 +273,9 @@ export function viewOnline() {
   const andere = f => (f.von === mein ? f.an : f.von);
   const fertig = A.freundschaften.filter(f => f.angenommen), anMich = A.freundschaften.filter(f => !f.angenommen && f.an === mein), vonMir = A.freundschaften.filter(f => !f.angenommen && f.von === mein);
   const eintraege = [
-    ...o.anMich.map(p => zeile(gegnerVon(p).anzeigename, `fordert dich heraus · ${G.zeitText(p.zeit)} · du: ${p.weiss === mein ? 'Weiss' : 'Schwarz'}`, knopf('annehmen', p.id, 'Annehmen') + knopf('ablehnen', p.id, '×', 'ghost'))),
-    ...o.laufend.map(p => zeile(gegnerVon(p).anzeigename, `${G.stand(p, mein).binDran ? 'Du bist am Zug' : `${gegnerVon(p).anzeigename} ist am Zug`} · ${G.zeitText(p.zeit)}`, `<a class="go" href="#online:${esc(p.id)}">Spielen</a>`)),
-    ...o.vonMir.map(p => zeile(gegnerVon(p).anzeigename, `Herausforderung gesendet · ${G.zeitText(p.zeit)}`, knopf('zurueck', p.id, 'Zurückziehen', 'ghost'))),
+    ...o.anMich.map(p => zeile(gegnerVon(p).anzeigename, `fordert dich heraus · ${p.blind ? 'Blind · ' : ''}${G.zeitText(p.zeit)} · du: ${p.weiss === mein ? 'Weiss' : 'Schwarz'}`, knopf('annehmen', p.id, 'Annehmen') + knopf('ablehnen', p.id, '×', 'ghost'))),
+    ...o.laufend.map(p => zeile(gegnerVon(p).anzeigename, `${G.stand(p, mein).binDran ? 'Du bist am Zug' : `${gegnerVon(p).anzeigename} ist am Zug`} · ${p.blind ? 'Blind · ' : ''}${G.zeitText(p.zeit)}`, `<a class="go" href="#online:${esc(p.id)}">Spielen</a>`)),
+    ...o.vonMir.map(p => zeile(gegnerVon(p).anzeigename, `Herausforderung gesendet · ${p.blind ? 'Blind · ' : ''}${G.zeitText(p.zeit)}`, knopf('zurueck', p.id, 'Zurückziehen', 'ghost'))),
     ...anMich.map(f => zeile(person(f.von).anzeigename, `@${person(f.von).benutzername} möchte mit dir befreundet sein`, knopf('freund-ja', f.von, 'Annehmen') + knopf('freund-weg', f.von, '×', 'ghost'))),
   ];
   if (eintraege.length) h += `<div class="h-titel"><h2>Offen</h2></div><section class="fr-liste">${eintraege.join('')}</section>`;
@@ -285,6 +286,8 @@ export function viewOnline() {
     if (auf) {
       z += `<div class="fr-mehr"><div class="umschalter">${ZEITEN.map(t => `<button type="button" data-on="zeit" data-id="${t.id}" class="${A.zeit === t.id ? 'on' : ''}">${t.name}</button>`).join('')}</div>
         <div class="umschalter">${[['w', 'Weiss'], ['z', 'Zufall'], ['b', 'Schwarz']].map(([k, t]) => `<button type="button" data-on="farbe" data-id="${k}" class="${A.farbe === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="umschalter">${[[0, 'Normal'], [1, 'Blind']].map(([k, t]) => `<button type="button" data-on="blind" data-id="${k}" class="${Number(A.blind) === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        ${A.blind ? '<p class="mute small fr-blind">Leeres Brett, nur die Feldnamen. Ein Blick auf die Stellung kostet 30 Sekunden.</p>' : ''}
         <div class="fr-knoepfe"><button type="button" class="bigbtn" data-on="fordern" data-id="${esc(id)}"${A.sendet ? ' disabled' : ''}>Herausforderung senden</button><button type="button" class="bigbtn danger fr-weg" data-on="freund-entfernen" data-id="${esc(id)}" aria-label="${esc(s.anzeigename)} entfernen">×</button></div></div>`;
     }
     return z + '</div>';
@@ -302,19 +305,21 @@ export function viewOnlinePartie() {
   const p = A.partie && A.partie.id === partieId() ? A.partie : null;
   if (!p) { setTimeout(ladePartie, 0); return kopf + `<div class="card mute">${A.hinweis ? esc(A.hinweis) : 'Lade die Partie …'}</div>`; }
   const mein = ich().id, s = G.stand(p, mein), gegner = gegnerVon(p).anzeigename;
-  const figuren = mitPremoves(fenKarte(s.brett.fen()), A.vor), markiert = {};
+  const blind = !!p.blind && p.status === 'laeuft', sieht = blind && A.sicht > Date.now(), leer = blind && !sieht;   // leer: nur das Gitter mit den Feldnamen
+  const figuren = leer ? {} : mitPremoves(fenKarte(s.brett.fen()), blind ? [] : A.vor), markiert = {};
   const dazu = (sq, k) => { markiert[sq] = markiert[sq] ? markiert[sq] + ' ' + k : k; };
   const zug = s.brett.history({ verbose: true }).pop();
-  if (zug) { dazu(zug.from, 'letzt'); dazu(zug.to, 'letzt'); }
-  const schach = !A.vor.length ? schachFeld(s.brett.fen()) : null;
+  if (zug && !leer) { dazu(zug.from, 'letzt'); dazu(zug.to, 'letzt'); }
+  const schach = !A.vor.length && !leer ? schachFeld(s.brett.fen()) : null;
   if (schach) dazu(schach, 'schach');
-  A.vor.forEach(v => { dazu(v.von, 'vor'); dazu(v.nach, 'vor'); });
-  if (A.feld && p.status === 'laeuft') ziele(s, figuren, A.feld).forEach(x => dazu(x, 'ziel'));
-  if (zieht()) dazu(zieht(), 'zieht');
+  if (!blind) A.vor.forEach(v => { dazu(v.von, 'vor'); dazu(v.nach, 'vor'); });
+  if (A.feld && p.status === 'laeuft' && !blind) ziele(s, figuren, A.feld).forEach(x => dazu(x, 'ziel'));
+  if (zieht() && !blind) dazu(zieht(), 'zieht');
+  if (blind && A.bvon) dazu(A.bvon, 'sel');
   const unten = A.umdrehen ? 'b' : 'w', oben = unten === 'w' ? 'b' : 'w';
   const leiste = f => `<div class="sp-spieler${p.status === 'laeuft' && s.dran === f ? ' dran' : ''}"><span class="sp-bild">${figurSvg('k', f)}</span><span class="m"><b>${esc(f === s.farbe ? (A.ich ? A.ich.anzeigename : 'Du') : gegner)}</b><small>${f === 'w' ? 'Weiss' : 'Schwarz'}</small></span>${s.uhr ? `<span class="sp-uhr" data-on-uhr="${f}">${uhrText(s.uhr[f])}</span>` : ''}</div>`;
   let h = leiste(oben);
-  h += brett({ figuren, wahl: A.feld, umdrehen: A.umdrehen, klick: p.status === 'laeuft', markiert, attr: 'on', koord: true, zug: p.status === 'laeuft' });
+  h += brett({ figuren, wahl: blind ? null : A.feld, umdrehen: A.umdrehen, klick: p.status === 'laeuft', markiert, attr: 'on', koord: !sieht, mitte: leer, zug: p.status === 'laeuft' && !blind });
   h += leiste(unten);
   const san = s.brett.history();
   h += `<div class="sp-seite"><div class="sp-zuege">${san.length ? san.map((z, i) => `${i % 2 ? '' : `<span class="mute">${i / 2 + 1}.</span>`}<span>${esc(sanDe(z))}</span>`).join('') : '<span class="mute">Weiss beginnt.</span>'}</div>`;
@@ -326,6 +331,7 @@ export function viewOnlinePartie() {
   } else if (p.status === 'laeuft') {
     const angebot = p.remis_angebot;
     h += `<p class="on-status">${s.binDran ? 'Du bist am Zug' : `${esc(gegner)} ist am Zug`}${angebot && angebot !== mein ? ` · ${esc(gegner)} bietet Remis an` : ''}</p>
+      ${blind ? `<button type="button" class="bigbtn bl-blick" data-on="blick" data-id="${esc(p.id)}"${A.sendet || sieht ? ' disabled' : ''}>${sieht ? 'Stellung sichtbar …' : 'Stellung ansehen · −30 s'}</button>` : ''}
       <div class="sp-knoepfe"><button type="button" class="bigbtn ghost" data-on="drehen">Brett drehen</button>
       <button type="button" class="bigbtn ghost" data-on="remis" data-id="${esc(p.id)}"${angebot === mein ? ' disabled' : ''}>${angebot === mein ? 'Remis angeboten' : angebot ? 'Remis annehmen' : 'Remis anbieten'}</button>
       <button type="button" class="bigbtn danger" data-on="aufgeben" data-id="${esc(p.id)}">${p.zuege.length < 2 ? 'Abbrechen' : 'Aufgeben'}</button></div>`;
@@ -336,6 +342,27 @@ export function viewOnlinePartie() {
       <div class="sp-knoepfe"><button type="button" class="bigbtn ghost" data-on="revanche" data-id="${esc(p.id)}">Revanche</button><a class="bigbtn ghost" href="#freunde">Zu den Freunden</a></div>`;
   }
   return h + '</div>';
+}
+/** Blind ziehen: Start- und Zielfeld antippen. Die Figur sieht man nicht, der Zug muss aber regelgerecht sein. */
+function blindTippe(sq) {
+  const p = A.partie;
+  if (!p || A.zieht || A.sendet) return;
+  const s = G.stand(p, ich().id);
+  A.hinweis = '';
+  if (!s.binDran || s.ungueltig) { A.bvon = null; neuZeichnen(); return; }
+  if (!A.bvon || A.bvon === sq) { A.bvon = A.bvon === sq ? null : sq; neuZeichnen(); return; }
+  const von = A.bvon, m = s.brett.moves({ square: von, verbose: true }).find(x => x.to === sq);
+  A.bvon = null;
+  if (!m) { A.hinweis = `${von}–${sq} ist kein erlaubter Zug.`; neuZeichnen(); return; }
+  sendeZug(von, sq, m.promotion ? 'q' : undefined, true);
+}
+/** 30 Sekunden von der eigenen Uhr, dafür ein paar Sekunden die Stellung. Die Strafe bucht der Server (gleiche Uhr für beide). */
+async function blick(id) {
+  await mitServer(async () => {
+    uebernimm(await api.rpc('blick', { partie: id }));
+    A.sicht = Date.now() + SICHT_MS; A.bvon = null;
+    setTimeout(neuZeichnen, SICHT_MS + 50);
+  });
 }
 function ziele(s, figuren, von) {
   return s.binDran && !A.zieht ? s.brett.moves({ square: von, verbose: true }).map(m => m.to) : vorZiele(figuren, von);
@@ -402,6 +429,8 @@ function klick(a, id) {
   else if (a === 'auf') A.offen = A.offen === id ? null : id;
   else if (a === 'zeit') A.zeit = id;
   else if (a === 'farbe') A.farbe = id;
+  else if (a === 'blind') A.blind = id === '1';
+  else if (a === 'blick') { blick(id); return; }
   else if (a === 'drehen') A.umdrehen = !A.umdrehen;
   else if (a === 'analyse') { zeigeAnalyse('on:' + id); return; }
   else if (a === 'push-an') { A.sendet = true; A.meldung = ''; pushEinschalten(api).catch(e => { A.meldung = e.message; }).finally(() => { A.sendet = false; neuZeichnen(); }); return; }   // direkt aus dem Tipp, ohne Zwischenschritt
@@ -411,7 +440,8 @@ function klick(a, id) {
     mitServer(async () => { await api.anfrage('/rest/v1/spieler', { method: 'POST', body: { id: mein, benutzername: name, anzeigename: name } }); await frisch(); });
     return;
   } else if (a === 'fordern') {
-    mitServer(async () => { const p = await api.rpc('fordere_heraus', { gegner: id, bedenkzeit: A.zeit, farbe: A.farbe }); melde('herausforderung', { partie: p.id }); A.offen = null; await frisch(); location.hash = '#online:' + p.id; });
+    mitServer(async () => { if (A.blind && A.zeit === '0') throw new Error('Blind braucht eine Bedenkzeit.');
+      const p = await api.rpc('fordere_heraus', { gegner: id, bedenkzeit: A.zeit, farbe: A.farbe, ...(A.blind ? { blind: true } : {}) }); melde('herausforderung', { partie: p.id }); A.offen = null; await frisch(); location.hash = '#online:' + p.id; });
     return;
   } else if (a === 'annehmen') {
     mitServer(async () => { const p = await api.rpc('antworte', { partie: id, annehmen: true }); melde('angenommen', { partie: p.id }); await frisch(); if (partieId() === p.id) uebernimm(p); else location.hash = '#online:' + p.id; });
@@ -431,7 +461,7 @@ function klick(a, id) {
   } else if (a === 'remis') { mitServer(async () => { uebernimm(await api.rpc('remis', { partie: id })); }); return; }
   else if (a === 'revanche') {
     const p = A.partie;
-    mitServer(async () => { const neu = await api.rpc('fordere_heraus', { gegner: p.weiss === mein ? p.schwarz : p.weiss, bedenkzeit: p.zeit, farbe: p.weiss === mein ? 'b' : 'w' }); melde('herausforderung', { partie: neu.id }); location.hash = '#online:' + neu.id; });
+    mitServer(async () => { const neu = await api.rpc('fordere_heraus', { gegner: p.weiss === mein ? p.schwarz : p.weiss, bedenkzeit: p.zeit, farbe: p.weiss === mein ? 'b' : 'w', ...(p.blind ? { blind: true } : {}) }); melde('herausforderung', { partie: neu.id }); location.hash = '#online:' + neu.id; });
     return;
   } else return;
   neuZeichnen();
@@ -440,7 +470,7 @@ function klick(a, id) {
 if (typeof document !== 'undefined') {
   steuern(() => {
     const p = A.partie;
-    if (route()[0] !== 'online' || !p || p.id !== partieId() || p.status !== 'laeuft' || !ich()) return null;
+    if (route()[0] !== 'online' || !p || p.id !== partieId() || p.status !== 'laeuft' || p.blind || !ich()) return null;
     const s = G.stand(p, ich().id), figuren = mitPremoves(fenKarte(s.brett.fen()), A.vor);
     if (s.ungueltig) return null;
     const dran = s.binDran && !A.zieht;
@@ -454,7 +484,7 @@ if (typeof document !== 'undefined') {
   });
   document.addEventListener('click', e => {
     const f = e.target.closest && e.target.closest('[data-on="feld"]');
-    if (f) { if (e.detail === 0) tippeFeld(f.dataset.sq); return; }   // Maus und Finger laufen über brett-zug.js
+    if (f) { if (A.partie && A.partie.blind && A.partie.status === 'laeuft') blindTippe(f.dataset.sq); else if (e.detail === 0) tippeFeld(f.dataset.sq); return; }   // Maus und Finger laufen über brett-zug.js
     const t = e.target.closest && e.target.closest('[data-on]');
     if (t) klick(t.dataset.on, t.dataset.id || t.dataset.v);
   });
@@ -471,7 +501,7 @@ if (typeof document !== 'undefined') {
   });
   window.addEventListener('hashchange', () => {
     A.meldung = ''; A.hinweis = '';
-    if (route()[0] === 'online') { A.vor = []; A.feld = null; letzte.partie = 0; nachOben(); }
+    if (route()[0] === 'online') { A.vor = []; A.feld = null; A.bvon = null; A.sicht = 0; letzte.partie = 0; nachOben(); }
     einladung();
   });
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && typeof e.data.ziel === 'string' && e.data.ziel.startsWith('#')) { location.hash = e.data.ziel; letzte.liste = 0; letzte.partie = 0; } });
