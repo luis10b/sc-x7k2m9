@@ -91,6 +91,7 @@ Online (GitHub Pages, Stand von `main`):
 | `js/freunde.js`, `js/freunde-daten.js` | Rangliste im Reiter «Freunde»: Anzeige; Laden und Rechnen (getestet) |
 | `js/online.js`, `js/online-spiel-core.js` | Konto, Freunde, Herausforderungen, Online-Partie: Oberfläche; Regeln und Uhr (getestet) |
 | `js/online-api.js` | Verbindung zu Supabase (getestet) |
+| `js/online-blind.js` | Blind gegen Freunde: Ansage und Eingaben «Liste», «Brett», «Tasten» |
 | `js/abgleich.js`, `js/abgleich-core.js` | Daten zwischen den Geräten abgleichen (Regeln getestet) |
 | `js/push.js`, `sw.js` | Benachrichtigungen anmelden; Service Worker, der sie anzeigt |
 | `js/lichess-puzzle.js` | Puzzles live von Lichess (ohne Netz die gespeicherten) und Endspieltafel |

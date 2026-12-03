@@ -28,7 +28,8 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
   `web.css`. Änderungen in `app/` gelten für beide. Leiste und Startbildschirm in beiden `index.html` gleich halten.
 - Gescrollt wird in `#seite`, nicht im Dokument: `nachOben()` aus `js/seite.js` statt `window.scrollTo`.
 - `supabase/` Datenbank (SQL-Migrationen) und Funktion `benachrichtige`. Änderungen an der Datenbank immer als neue
-  Datei in `supabase/migrations/` ablegen. Neue Schlüssel unter `sc.*`, die nur auf einem Gerät gelten sollen, in
+  Datei in `supabase/migrations/` ablegen. **Eine neue Datei ändert den Server noch nicht:** Sie muss eingespielt werden (Zugang hat Luis),
+  sonst funktioniert das Feature online nicht. Beim Mergen kurz Bescheid sagen. Eingespielt: `grundlage`, `blind`. Neue Schlüssel unter `sc.*`, die nur auf einem Gerät gelten sollen, in
   `NUR_HIER` (`js/abgleich-core.js`) eintragen, sonst werden sie hochgeladen.
 - «Matt setzen» gegen den König allein: Es verteidigt die Lichess-Endspieltafel, ohne Netz eine einfache Verteidigung.
   Neue Mattbilder in `js/lernen-matt-daten.js`; der Test prüft, dass jedes Matt erzwungen ist.
