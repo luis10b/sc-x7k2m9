@@ -10,6 +10,8 @@ import { schachFeld, vorZiele, mitPremoves } from './brett-logik.js';
 import { uhrText, ZEITEN } from './spiel-core.js';
 import { sanDe } from './spiel-analyse.js';
 import { speicherePartie, zeigeAnalyse, hatPartie, spielLaeuft } from './spiel.js';
+import { sprachwahl } from './sprache.js';
+import { SW_DATEI } from './push.js';
 import { startOnlineBlind, blindTeile, blindEingabe, blindZuruecksetzen } from './online-blind.js';
 import { nachOben } from './seite.js';
 
@@ -43,7 +45,7 @@ export function startOnline(rerender, store) {
     const neu = feld && document.querySelector(`[data-on-f="${feld}"]`);
     if (neu) { neu.focus(); if (neu.type !== 'email') neu.setSelectionRange(neu.value.length, neu.value.length); }
   };
-  if (pushAn()) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (pushAn()) navigator.serviceWorker.register(SW_DATEI()).catch(() => {});
   startOnlineBlind(() => { if (route()[0] === 'online') neuZeichnen(); }, (von, nach, umw) => { A.bvon = null; A.hinweis = ''; sendeZug(von, nach, umw, true); });
   setInterval(takt, 500);
   if (ich()) { abgleichen(); ladeListe(); }
@@ -230,7 +232,7 @@ export const kontoDetails = {
 export function viewKonto() {
   if (ich()) { ladeKonto(); return `<div class="sp-kopf"><a class="chip" href="#profil">‹ Profil</a><h1>Konto</h1></div>${kontoDetails.oben()}${kontoDetails.unten()}`; }
   const neu = A.modus === 'neu';
-  return `<h1>${neu ? 'Konto erstellen' : 'Anmelden'}</h1><p class="sub">${neu ? 'Alles, was du hier eingibst, gehört zu deinem Konto.' : 'Deine Daten kommen aus deinem Konto.'}</p>
+  return `${sprachwahl('oben')}<h1>${neu ? 'Konto erstellen' : 'Anmelden'}</h1><p class="sub">${neu ? 'Alles, was du hier eingibst, gehört zu deinem Konto.' : 'Deine Daten kommen aus deinem Konto.'}</p>
     <div class="umschalter">${[['anmelden', 'Anmelden'], ['neu', 'Konto erstellen']].map(([k, t]) => `<button type="button" data-on="modus" data-v="${k}" class="${A.modus === k ? 'on' : ''}" aria-pressed="${A.modus === k}">${t}</button>`).join('')}</div>
     <form data-on-form novalidate>
       <div class="card">${neu ? feld('benutzername', 'Benutzername<small>So finden dich Freunde. 3 bis 20 Zeichen.</small>', 'text', 'maxlength="20" autocomplete="username"') : ''}

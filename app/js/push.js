@@ -2,6 +2,9 @@
 // Supabase-Funktion «benachrichtige»; angezeigt vom Service Worker (sw.js).
 const MERKER = 'sc.push';
 
+/** Der Service Worker erfährt die Sprache über die Adresse, damit auch die Benachrichtigungen passen. */
+export const SW_DATEI = () => { try { return localStorage.getItem('app.sprache') === 'fr' ? 'sw.js?lang=fr' : 'sw.js'; } catch (e) { return 'sw.js'; } };
+
 export const kannPush = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 /** iPhone oder iPad im normalen Browser: Benachrichtigungen gibt es dort nur für die App vom Home-Bildschirm. */
 export const nurVomHomeBildschirm = () => /iPad|iPhone|iPod/.test(navigator.userAgent) && !kannPush();
@@ -16,7 +19,7 @@ export function schluesselBytes(text) {
 export async function pushEinschalten(api) {
   if (!kannPush()) throw new Error(nurVomHomeBildschirm() ? 'Füge die App zuerst zum Home-Bildschirm hinzu und öffne sie von dort.' : 'Dieser Browser kann keine Benachrichtigungen.');
   if ((await Notification.requestPermission()) !== 'granted') throw new Error('Benachrichtigungen sind in den Einstellungen des Geräts blockiert.');
-  await navigator.serviceWorker.register('sw.js');
+  await navigator.serviceWorker.register(SW_DATEI());
   const reg = await navigator.serviceWorker.ready;
   const { schluessel } = await api.funktion('benachrichtige');
   let abo = await reg.pushManager.getSubscription();

@@ -416,3 +416,9 @@ ol.ln-liste li{margin-bottom:6px}
 .ob-reihe button{flex:1;min-width:0;padding:0;font-size:16px}
 .ob-reihe button.los{flex:2;background:var(--accent);color:var(--accent-d)}
 .ob-wahl{margin-top:4px}
+
+/* Sprachwahl DE | FR */
+.sprachwahl{display:inline-flex;gap:2px;background:var(--card2);border-radius:999px;padding:3px}
+.sprachwahl button{border:0;border-radius:999px;background:none;color:var(--mute);font:inherit;font-size:13px;font-weight:700;padding:6px 12px;cursor:pointer}
+.sprachwahl button.on{background:var(--accent);color:var(--accent-d)}
+.sprachwahl.oben{display:flex;width:max-content;margin:0 0 4px auto}

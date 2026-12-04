@@ -8,7 +8,9 @@ import { viewBlind, startBlind } from './blind.js';
 import { scrollStand, scrolleZu, startRest } from './seite.js';
 import { blindProfilHtml } from './blind-analyse.js';
 import { themeHtml, themeStart } from './theme.js';
+import { sprachwahl, spracheStart } from './sprache.js';
 themeStart();
+spracheStart();
 import { viewLernen, startLernen } from './lernen.js';
 import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung } from './spiel.js';
 import { api, startOnline, viewKonto, viewOnline, viewOnlinePartie, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden } from './online.js';
@@ -157,11 +159,11 @@ const zeitFeld = () => `<label>Zeit pro Tag</label>${seg('minutes', [30, 60, 90,
 /** Erster Start: Konto erstellen, anmelden oder ohne Konto loslegen. */
 function viewStart() {
   if (api.nutzer() || S.gast) {
-    return `<h1>Dein Schach-Coach</h1><p class="sub">Gib deinen Benutzernamen ein. Die App holt deine Partien und baut dir einen Plan.</p>
+    return `${sprachwahl('oben')}<h1>Dein Schach-Coach</h1><p class="sub">Gib deinen Benutzernamen ein. Die App holt deine Partien und baut dir einen Plan.</p>
       ${meldung()}${schachFelder()}<div class="card">${zeitFeld()}</div><button class="bigbtn" type="button" data-act="save">Los geht’s</button>
       ${api.nutzer() ? '' : '<p class="fr-fuss"><button type="button" class="fr-link" data-act="start-zurueck">Zurück</button></p>'}`;
   }
-  return `<div class="pf-kopf pf-start"><img src="${new URL('../icon.svg', import.meta.url).href}" alt=""><h1>Dein Schach-Coach</h1><p class="sub">Deine Partien, dein Training und deine Freunde in einem Konto.</p></div>
+  return `${sprachwahl('oben')}<div class="pf-kopf pf-start"><img src="${new URL('../icon.svg', import.meta.url).href}" alt=""><h1>Dein Schach-Coach</h1><p class="sub">Deine Partien, dein Training und deine Freunde in einem Konto.</p></div>
     ${meldung()}<button class="bigbtn" type="button" data-act="start-neu">Konto erstellen</button><button class="bigbtn ghost" type="button" data-act="start-anmelden">Anmelden</button>
     <p class="fr-fuss"><button type="button" class="fr-link" data-act="start-gast">Ohne Konto starten</button></p>`;
 }
@@ -205,6 +207,7 @@ function profilEinstellungen() {
       <input data-f="token" type="password" value="${esc(f.token)}" placeholder="lip_…" autocomplete="off"></details></div>
     <button class="bigbtn" type="button" data-act="save">Speichern</button>
     <h2>Darstellung</h2>${themeHtml()}
+    <div class="card"><label>Sprache / Langue</label>${sprachwahl()}</div>
     <p class="fr-fuss"><button type="button" class="fr-link" data-act="wipe">Alle Daten auf diesem Gerät löschen</button></p>`;
 }
 

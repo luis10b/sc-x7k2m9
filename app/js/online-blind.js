@@ -1,6 +1,7 @@
 // Blind gegen Freunde: Ansage (mit Vorlesen) und die Eingaben «Liste», «Brett», «Tasten» wie beim Spiel gegen den Computer.
 // Schreibweise, Ansage und Auswertung der Tasten kommen aus der Blindpartie (blind/brett-blindpartie.js).
 import { ladeBlindModule } from './blind-legacy.js';
+import { sprache } from './sprache.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const EINGABEN = [['knoepfe', 'Liste'], ['brett', 'Brett'], ['tasten', 'Tasten']];
@@ -92,7 +93,9 @@ if (typeof document !== 'undefined') {
   // Am Laptop lässt sich der Zug auch direkt tippen
   document.addEventListener('keydown', e => {
     if (!H || e.metaKey || e.ctrlKey || e.altKey || !document.querySelector('#view .ob-anzeige') || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    if (e.key === 'Enter' || e.key === 'Backspace') { e.preventDefault(); taste(e.key); }
-    else if (H.zeichen(e.key) !== null) { e.preventDefault(); taste(e.key); }
+    // Auf Französisch tippt man R, F, C für Roi, Fou, Cavalier: auf die deutschen Buchstaben abbilden
+    const k = sprache() === 'fr' ? { R: 'K', F: 'L', C: 'S' }[e.key] || e.key : e.key;
+    if (k === 'Enter' || k === 'Backspace') { e.preventDefault(); taste(k); }
+    else if (H.zeichen(k) !== null) { e.preventDefault(); taste(k); }
   });
 }
