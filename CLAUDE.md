@@ -2,7 +2,8 @@
 
 ## Wer arbeitet daran
 - **Luis** (Schweiz, Deutsch) und **Justin** arbeiten gemeinsam an diesem Repo. Beide bauen die Basis-App aus.
-- Sprache: Deutsch (Oberfläche, Kommentare, Commit-Texte). Antworten kurz halten. Beim Erklären lieber ein Beispiel
+- Sprache: Deutsch (Oberfläche, Kommentare, Commit-Texte). Die App gibt es auch auf Französisch: Zu jedem neuen sichtbaren
+  Text gehört ein Eintrag in `app/js/sprache-fr.js` (der Test prüft die Lerninhalte). Antworten kurz halten. Beim Erklären lieber ein Beispiel
   Schritt für Schritt als lange Theorie.
 - Beide sind Schüler und lernen dabei. Erkläre Änderungen kurz und verständlich.
 
