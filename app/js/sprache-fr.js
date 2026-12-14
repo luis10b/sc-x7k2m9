@@ -2784,4 +2784,10 @@ export default [
 ["Spielen ohne Brett zu sehen", "Jouer sans voir l'échiquier"],
 ["{}: noch kein Chess.com-Account in der App.", "{} : pas encore de compte Chess.com dans l'appli."],
 ["Lichess-Wertung. Auf Chess.com ist sie meist tiefer.", "Classement Lichess. Sur Chess.com, il est souvent plus bas."],
+["Gegen andere", "Contre d'autres"],
+["noch kein Chess.com-Name", "pas encore de nom Chess.com"],
+["Antippen zum Lernen", "Toucher pour apprendre"],
+["Mit einem Konto stehen hier deine Freunde.", "Avec un compte, tes amis apparaissent ici."],
+["Noch keine Freunde. Füge sie unter «Freunde» hinzu.", "Pas encore d'amis. Ajoute-les sous « Amis »."],
+["Deine Freunde sind gerade nicht erreichbar.", "Impossible de charger tes amis pour le moment."],
 ];

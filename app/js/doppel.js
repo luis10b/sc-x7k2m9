@@ -4,7 +4,7 @@ import * as D from './doppel-core.js';
 import { winPercent } from './analyze.js';
 import { Engine } from './engine.js';
 
-const MAX_DOPPEL = 6, MAX_PARTIEN = 300, PROBEN = 140, KNOTEN = 40000;
+const MAX_DOPPEL = 8, MAX_PARTIEN = 300, PROBEN = 140, KNOTEN = 40000;
 const pause = () => new Promise(f => setTimeout(f, 0));
 
 async function json(url, opts) {
@@ -104,7 +104,7 @@ export async function erstelle(user, melde = () => {}) {
   };
 }
 
-/** Speichern: die neuesten zuerst, höchstens sechs (der Speicher im Browser ist begrenzt). */
+/** Speichern: die neuesten zuerst, höchstens acht (der Speicher im Browser ist begrenzt). */
 export const liste = ablage => ablage.get('doppel', []).filter(d => d.quelle !== 'li');   // Lichess gibt es hier nicht mehr
 export const finde = (ablage, id) => liste(ablage).find(d => d.id === id) || null;
 export function sichere(ablage, d) { ablage.set('doppel', [d, ...liste(ablage).filter(x => x.id !== d.id)].slice(0, MAX_DOPPEL)); }
