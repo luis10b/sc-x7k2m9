@@ -1,4 +1,4 @@
-// Doppelgänger erstellen: Partien eines Spielers holen (Chess.com oder Lichess, nur Benutzername), auswerten und merken.
+// Doppelgänger erstellen: Partien eines Spielers von Chess.com holen (nur der Benutzername ist nötig), auswerten und merken.
 // Alles bleibt auf dem Gerät. Die Rechnung steht in js/doppel-core.js.
 import * as D from './doppel-core.js';
 import { winPercent } from './analyze.js';
@@ -14,26 +14,10 @@ async function json(url, opts) {
 }
 
 /** Die neuesten Partien eines Spielers: [{pgn, farbe, wertung, art}], neueste zuerst. */
-export async function holePartien(quelle, user, melde = () => {}) {
+export async function holePartien(user, melde = () => {}) {
   const u = user.trim(), klein = u.toLowerCase();
-  const fehlt = () => new Error(`${quelle === 'li' ? 'Lichess' : 'Chess.com'}-Benutzer «${u}» nicht gefunden.`);
-  const weg = e => (e.status === 404 ? fehlt() : new Error(`${quelle === 'li' ? 'Lichess' : 'Chess.com'} ist gerade nicht erreichbar. Versuch es später nochmal.`));
+  const weg = e => new Error(e.status === 404 ? `Chess.com-Benutzer «${u}» nicht gefunden.` : 'Chess.com ist gerade nicht erreichbar. Versuch es später nochmal.');
   const out = [];
-  if (quelle === 'li') {
-    let text;
-    try {
-      text = await (await json(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?max=${MAX_PARTIEN}&perfType=bullet,blitz,rapid,classical&pgnInJson=true`, { headers: { Accept: 'application/x-ndjson' } })).text();
-    } catch (e) { throw weg(e); }
-    for (const zeile of text.split('\n')) {
-      if (!zeile.trim()) continue;
-      const g = JSON.parse(zeile);
-      if ((g.variant && g.variant !== 'standard') || !g.pgn) continue;
-      const weiss = (g.players?.white?.user?.name || '').toLowerCase() === klein;
-      const ich = weiss ? g.players.white : g.players.black;
-      out.push({ pgn: g.pgn, farbe: weiss ? 'w' : 'b', wertung: ich.rating || null, art: g.speed });
-    }
-    return out;
-  }
   let archive;
   try { archive = (await (await json(`https://api.chess.com/pub/player/${encodeURIComponent(u)}/games/archives`)).json()).archives || []; }
   catch (e) { throw weg(e); }
@@ -94,9 +78,9 @@ async function messeFehler(partien, melde) {
 }
 
 /** Baut den Doppelgänger. melde(Text, Anteil 0–1) für die Fortschrittsanzeige. */
-export async function erstelle(quelle, user, melde = () => {}) {
+export async function erstelle(user, melde = () => {}) {
   melde('Partien werden geholt …', 0.03);
-  const partien = await holePartien(quelle, user, n => melde(`${n} Partien geholt …`, 0.03 + 0.12 * Math.min(1, n / MAX_PARTIEN)));
+  const partien = await holePartien(user, n => melde(`${n} Partien geholt …`, 0.03 + 0.12 * Math.min(1, n / MAX_PARTIEN)));
   if (partien.length < 10) throw new Error('Zu wenige Partien: Es braucht mindestens 10.');
   // Zum Prüfen wird jede 8. Partie zuerst zurückgehalten: Trifft das Buch auch Partien, die es nie gesehen hat?
   const wissen = D.neuesWissen(), probe = partien.filter((_, i) => i % 8 === 7);
@@ -114,14 +98,14 @@ export async function erstelle(quelle, user, melde = () => {}) {
   try { verluste = await messeFehler(partien, (i, n) => melde('Seine Fehler werden gemessen …', 0.5 + 0.5 * (i / n))); }
   catch (e) { /* ohne Engine gilt das Fehlerbild nach Wertung */ }
   return {
-    id: quelle + ':' + user.trim().toLowerCase(), name: user.trim(), quelle, elo,
+    id: 'cc:' + user.trim().toLowerCase(), name: user.trim(), quelle: 'cc', elo,
     partien: wissen.partien, treffer, gemessen: verluste.length, stand: new Date().toISOString().slice(0, 10),
     stufen: D.fehlerbild(verluste, elo), stil: D.vorlieben(wissen), buch: D.stutzeBuch(wissen.buch),
   };
 }
 
 /** Speichern: die neuesten zuerst, höchstens sechs (der Speicher im Browser ist begrenzt). */
-export const liste = ablage => ablage.get('doppel', []);
+export const liste = ablage => ablage.get('doppel', []).filter(d => d.quelle !== 'li');   // Lichess gibt es hier nicht mehr
 export const finde = (ablage, id) => liste(ablage).find(d => d.id === id) || null;
 export function sichere(ablage, d) { ablage.set('doppel', [d, ...liste(ablage).filter(x => x.id !== d.id)].slice(0, MAX_DOPPEL)); }
 export function loesche(ablage, id) { ablage.set('doppel', liste(ablage).filter(x => x.id !== id)); }
@@ -144,7 +128,7 @@ export async function zugVon(d, engine, chess) {
   const buch = D.buchZug(d.buch, fen);
   if (buch && legal.some(m => m.from + m.to + (m.promotion || '') === buch)) return buch;
   if (legal.length === 1) return legal[0].from + legal[0].to + (legal[0].promotion || '');
-  const suche = await engine.kandidaten(fen, { tiefe: 8, anzahl: Math.min(legal.length, 60) });
+  const suche = await engine.kandidaten(fen, { tiefe: 10, anzahl: Math.min(legal.length, 60) });
   const letzter = chess.history({ verbose: true }).pop();
   return D.waehleZug(fen, suche.zuege.map(z => ({ zug: z.zug, w: winPercent(z.cp) })), d, letzter ? letzter.to : null) || suche.best;
 }

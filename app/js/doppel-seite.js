@@ -3,22 +3,20 @@ import * as Dp from './doppel.js';
 import { figurSvg } from './blind-brett.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const E = { quelle: 'cc', user: '', offen: null, lauft: null, fehler: '', erste: {}, freunde: null, geholt: 0, vonFreund: false };
+const E = { user: '', offen: null, lauft: null, fehler: '', erste: {}, freunde: null, geholt: 0, vonFreund: false };
 let holeFreunde = async () => null;
 /** main.js sagt, woher die Freunde kommen (Konto). */
 export const setzeFreunde = fn => { holeFreunde = fn; };
 
-const herkunft = d => (d.quelle === 'li' ? 'Lichess' : 'Chess.com');
-
-/** Ein Knopf je Account deiner Freunde. */
+/** Ein Knopf je Freund mit Chess.com-Account. */
 function freundeHtml() {
   if (!E.freunde || !E.freunde.length) return '';
-  const knopf = (f, quelle, user) => `<button type="button" class="dp-freund" data-dp="freund" data-q="${quelle}" data-u="${esc(user)}"${E.lauft ? ' disabled' : ''}><b>${esc(f.name)}</b><span class="mute small">${quelle === 'li' ? 'Lichess' : 'Chess.com'} · ${esc(user)}</span></button>`;
-  const mit = E.freunde.flatMap(f => [...(f.cc ? [knopf(f, 'cc', f.cc)] : []), ...(f.li ? [knopf(f, 'li', f.li)] : [])]);
-  const ohne = E.freunde.filter(f => !f.cc && !f.li);
+  const knopf = f => `<button type="button" class="dp-freund" data-dp="freund" data-u="${esc(f.cc)}"${E.lauft ? ' disabled' : ''}><b>${esc(f.name)}</b><span class="mute small">Chess.com · ${esc(f.cc)}</span></button>`;
+  const mit = E.freunde.filter(f => f.cc).map(knopf);
+  const ohne = E.freunde.filter(f => !f.cc);
   return `<h2>Deine Freunde</h2><div class="dp-freunde">${mit.join('')}</div>`
     + (E.vonFreund ? standHtml() : '')
-    + ohne.map(f => `<p class="mute small">${esc(f.name)}: noch kein Schach-Account in der App.</p>`).join('');
+    + ohne.map(f => `<p class="mute small">${esc(f.name)}: noch kein Chess.com-Account in der App.</p>`).join('');
 }
 
 /** Fortschritt oder Fehler beim Lernen: dort, wo getippt wurde. */
@@ -45,7 +43,7 @@ export function doppelHtml(ablage, wahl, zeiten, neu) {
     if (alle.length > 1) h += `<div class="dp-liste">${alle.map(d => `<button type="button" class="chip${d.id === offen.id ? ' on' : ''}" data-dp="zeig" data-id="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div>`;
     const erste = E.erste[offen.id];
     h += `<div class="card dp-karte"><span class="dp-bild">${figurSvg('n', 'w')}</span><b>${esc(offen.name)}</b>
-      <span class="mute small">${herkunft(offen)} · etwa ${offen.elo}</span><span class="mute small">gelernt aus ${offen.partien} Partien</span>
+      <span class="mute small">Chess.com · etwa ${offen.elo}</span><span class="mute small">gelernt aus ${offen.partien} Partien</span>
       <div class="dp-zahlen"><div><b>${erste && erste.length ? esc(erste.join(', ')) : '–'}</b><small>erster Zug mit Weiss</small></div>
         <div><b>${offen.treffer != null ? offen.treffer + ' %' : '–'}</b><small>Eröffnungszüge vorausgesagt</small></div></div></div>
       <h2>Deine Farbe</h2>${seg('farbe', [['w', 'Weiss'], ['z', 'Zufall'], ['b', 'Schwarz']])}
@@ -55,20 +53,19 @@ export function doppelHtml(ablage, wahl, zeiten, neu) {
         <button type="button" class="fr-link" data-dp="loeschen" data-id="${esc(offen.id)}">Löschen</button></p>`;
   }
   h += `<h2>${offen ? 'Noch einen erstellen' : 'Wen willst du nachbauen?'}</h2><div class="card">
-    <div class="umschalter">${[['cc', 'Chess.com'], ['li', 'Lichess']].map(([v, n]) => `<button type="button" data-dp="quelle" data-v="${v}" class="${E.quelle === v ? 'on' : ''}" aria-pressed="${E.quelle === v}">${n}</button>`).join('')}</div>
-    <input id="f-doppel" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Benutzername" value="${esc(E.user)}"${E.lauft ? ' disabled' : ''}>`;
+    <input id="f-doppel" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Chess.com-Benutzername" value="${esc(E.user)}"${E.lauft ? ' disabled' : ''}>`;
   if (!E.lauft) h += `<button type="button" class="bigbtn" data-dp="erstellen">Doppelgänger erstellen</button>`;
   if (!E.vonFreund || !E.freunde?.length) h += standHtml();
   h += `<p class="mute small">Du brauchst nur den Benutzernamen. Das Lernen dauert etwa eine Minute, lass die App offen. Auch du selbst geht: So spielst du gegen dich.</p></div>`;
   return h;
 }
 
-async function erstellen(ablage, quelle, user, neu) {
+async function erstellen(ablage, user, neu) {
   if (E.lauft) return;
   if (!user.trim()) { E.fehler = 'Gib einen Benutzernamen ein.'; neu(); return; }
   E.lauft = { text: 'Partien werden geholt …', anteil: 0.02 }; E.fehler = ''; neu();
   try {
-    const d = await Dp.erstelle(quelle, user, (text, anteil) => {
+    const d = await Dp.erstelle(user, (text, anteil) => {
       E.lauft = { text, anteil };
       const b = document.getElementById('dp-balken'), t = document.getElementById('dp-text');
       if (b) b.style.width = Math.round(100 * anteil) + '%';
@@ -84,15 +81,14 @@ async function erstellen(ablage, quelle, user, neu) {
 /** Tipp auf der Seite. starte(id) beginnt die Partie. */
 export function doppelKlick(t, ablage, neu, starte) {
   const a = t.dataset.dp, id = t.dataset.id;
-  if (a === 'quelle') { E.quelle = t.dataset.v; neu(); }
-  else if (a === 'zeig') { E.offen = id; neu(); }
+  if (a === 'zeig') { E.offen = id; neu(); }
   else if (a === 'freund') {
-    const { q, u } = t.dataset, da = Dp.finde(ablage, q + ':' + u.trim().toLowerCase());
-    if (da) { E.offen = da.id; neu(); } else { E.vonFreund = true; erstellen(ablage, q, u, neu); }
+    const { u } = t.dataset, da = Dp.finde(ablage, 'cc:' + u.trim().toLowerCase());
+    if (da) { E.offen = da.id; neu(); } else { E.vonFreund = true; erstellen(ablage, u, neu); }
   }
   else if (a === 'spielen') starte(id);
-  else if (a === 'erstellen') { E.vonFreund = false; erstellen(ablage, E.quelle, E.user, neu); }
-  else if (a === 'erneuern') { const d = Dp.finde(ablage, id); if (d) { E.vonFreund = false; erstellen(ablage, d.quelle, d.name, neu); } }
+  else if (a === 'erstellen') { E.vonFreund = false; erstellen(ablage, E.user, neu); }
+  else if (a === 'erneuern') { const d = Dp.finde(ablage, id); if (d) { E.vonFreund = false; erstellen(ablage, d.name, neu); } }
   else if (a === 'loeschen') {
     const d = Dp.finde(ablage, id);
     if (d && confirm('Diesen Doppelgänger löschen?')) { Dp.loesche(ablage, id); E.offen = null; neu(); }

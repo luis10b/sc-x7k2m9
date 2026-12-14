@@ -32,7 +32,7 @@ Online-Partien, Benachrichtigungen) gibt es einen gratis Server bei Supabase.
 5. Anzeige in sechs Reitern (am Handy über den Bogen am Strich unten, am Laptop im Dock unten):
    - **Home:** Aufgaben des Tages (direkt anklickbar, die meisten haken sich selbst ab) mit Wochenübersicht, Rating
      (Durchschnitt aller Accounts) und Kennzahlen der letzten 7 Tage, Trainingsstand
-   - **Spielen:** gegen sechs Bots, einen Doppelgänger (spielt wie ein bestimmter Chess.com-/Lichess-Spieler) oder zu
+   - **Spielen:** gegen sechs Bots, einen Doppelgänger (spielt wie ein bestimmter Chess.com-Spieler) oder zu
      zweit; dazu «Puzzle-Sturm», «Deine Fehler», «Wertung raten» und darunter deine Partien mit Verlauf und Fehlern
    - **Lernen:** sechs Bereiche: Matt setzen (gegen den König allein und Mattbilder), Taktik, Eröffnungen, Mittelspiel,
      Endspiel und Puzzles nach Thema

@@ -138,10 +138,10 @@ export async function freundKonten() {
   if (!ich()) return null;
   const [freundschaften, spieler] = await Promise.all([
     api.anfrage('/rest/v1/freundschaften?select=von,an&angenommen=eq.true'),
-    api.anfrage('/rest/v1/spieler?select=id,anzeigename,chesscom,lichess'),
+    api.anfrage('/rest/v1/spieler?select=id,anzeigename,chesscom'),
   ]);
   const ids = new Set(freundschaften.map(f => (f.von === ich().id ? f.an : f.von)));
-  return spieler.filter(s => ids.has(s.id)).map(s => ({ name: s.anzeigename, cc: s.chesscom || '', li: s.lichess || '' }))
+  return spieler.filter(s => ids.has(s.id)).map(s => ({ name: s.anzeigename, cc: s.chesscom || '' }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

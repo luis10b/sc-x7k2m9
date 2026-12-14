@@ -2782,6 +2782,6 @@ export default [
 ["Damit du merkst, wenn dich jemand herausfordert, und bevor deine Flamme ausgeht.", "Pour savoir quand on te défie, et avant que ta flamme s'éteigne."],
 ["Blindschach", "Échecs à l'aveugle"],
 ["Spielen ohne Brett zu sehen", "Jouer sans voir l'échiquier"],
-["{}: noch kein Schach-Account in der App.", "{} : pas encore de compte d'échecs dans l'appli."],
+["{}: noch kein Chess.com-Account in der App.", "{} : pas encore de compte Chess.com dans l'appli."],
 ["Lichess-Wertung. Auf Chess.com ist sie meist tiefer.", "Classement Lichess. Sur Chess.com, il est souvent plus bas."],
 ];

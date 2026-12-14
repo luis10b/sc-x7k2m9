@@ -88,6 +88,12 @@ export function fehlerbild(verluste, elo, stuetze = 30) {
   return n.map((x, i) => Math.round((x + erwartet[i] * stuetze) / (verluste.length + stuetze) * 1000) / 1000);
 }
 
+/** Ohne Korrektur spielt der Bot schwächer als das Vorbild (an zwei Spielern nachgemessen, Dezember 2026): Die Engine
+ *  wählt beim Ziehen flacher als beim Messen. Darum kommen schwächere Züge (ab 5 Punkten Verlust) seltener dran,
+ *  bei starken Spielern noch etwas seltener. */
+export const daempfung = elo => Math.min(0.7, Math.max(0.4, 0.65 - ((elo || 800) - 750) * 0.00021));
+export const korrigiert = (stufen, elo) => stufen.map((p, i) => (i >= 2 ? p * daempfung(elo) : p));
+
 // ------------------------------------------------------------ Zugwahl
 const ziehe = (liste, gewicht, zufall) => {
   let r = zufall() * gewicht.reduce((a, x) => a + x, 0);
@@ -109,14 +115,15 @@ export function buchZug(buch, fen, zufall = Math.random) {
  * bewertet: [{zug (UCI), w (Gewinnchance 0–100 aus Sicht am Zug)}], fen, stil, stufen (Anteile), letzter = Feld des letzten
  * gegnerischen Zugs (dort schlägt man fast immer zurück).
  */
-export function waehleZug(fen, bewertet, { stil, stufen }, letzter = null, zufall = Math.random) {
+export function waehleZug(fen, bewertet, { stil, stufen, elo }, letzter = null, zufall = Math.random) {
   if (!bewertet.length) return null;
+  const anteile = korrigiert(stufen, elo);
   const c = new Chess(fen), farbe = c.turn();
   const info = new Map(c.moves({ verbose: true }).map(m => [uciVon(m), m]));
   const top = Math.max(...bewertet.map(b => b.w));
   const koerbe = GRENZEN.map(() => []).concat([[]]);
   for (const b of bewertet) if (info.has(b.zug)) koerbe[stufeVon(top - b.w)].push(b);
-  let i = ziehe(stufen.map((_, k) => k), stufen, zufall);
+  let i = ziehe(anteile.map((_, k) => k), anteile, zufall);
   // Gibt es in dieser Stufe keinen Zug, wird die nächstbessere genommen, sonst die nächstschlechtere
   for (let d = 0; !koerbe[i] || !koerbe[i].length; d++) {
     const k = d < koerbe.length ? i - 1 : i + 1;

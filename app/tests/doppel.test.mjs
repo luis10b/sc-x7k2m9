@@ -48,3 +48,10 @@ test('Buch stutzen behält die häufigen Stellungen', () => {
   const buch = { a: { e2e4: 9 }, b: { d2d4: 1 }, c: { c2c4: 4 } };
   assert.deepEqual(Object.keys(D.stutzeBuch(buch, 2)).sort(), ['a', 'c']);
 });
+
+test('Korrektur der Stärke: schwächere Züge seltener, bei starken Spielern noch mehr', () => {
+  assert.ok(D.daempfung(700) > D.daempfung(1700));
+  assert.ok(D.daempfung(100) <= 0.7 && D.daempfung(3000) >= 0.4);
+  const s = D.korrigiert([0.4, 0.2, 0.1, 0.1, 0.1, 0.1], 800);
+  assert.equal(s[0], 0.4); assert.equal(s[1], 0.2); assert.ok(s[2] < 0.1 && s[5] < 0.1);
+});
