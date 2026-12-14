@@ -103,7 +103,7 @@ async function meinProfil() {
   const p = ablage.profile();
   if (!p) return;
   const name = String(p.name || '').trim().slice(0, 20);
-  const chesscom = (p.chesscom[0] || '').slice(0, 30), lichess = (p.lichess || '').slice(0, 30);
+  const chesscom = (p.chesscom[0] || '').slice(0, 30), lichess = '';
   if (name && (name !== A.ich.anzeigename || chesscom !== (A.ich.chesscom || '') || lichess !== (A.ich.lichess || ''))) {
     await api.anfrage('/rest/v1/spieler?id=eq.' + A.ich.id, { method: 'PATCH', body: { anzeigename: name, chesscom, lichess } });
     Object.assign(A.ich, { anzeigename: name, chesscom, lichess });

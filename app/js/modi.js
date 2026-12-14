@@ -219,7 +219,7 @@ async function raHolen() {
     RA.partie = RA.vorrat.pop() || null;
     if (!RA.partie) throw new Error('leer');
     RA.ply = 0; RA.ergebnis = null;
-  } catch (e) { RA.fehler = 'Lichess ist gerade nicht erreichbar. Versuch es später nochmal.'; }
+  } catch (e) { RA.fehler = 'Gerade ist keine Partie erreichbar. Versuch es später nochmal.'; }
   RA.ladet = false; h.neu();
 }
 function raSchaetzen() {
@@ -239,7 +239,7 @@ export function viewRaten() {
   html += brett({ figuren: fenKarte(z ? z.fen : new Chess().fen()), klick: false, markiert: z ? { [z.von]: 'letzt', [z.nach]: 'letzt' } : {}, attr: 'ra', koord: true });
   html += `<div class="ra-zug">${z ? `${Math.ceil(RA.ply / 2)}${RA.ply % 2 ? '.' : ' …'} ${esc(sanDe(z.san))}` : 'Anfang'} <span class="mute">· ${RA.ply}/${p.zuege.length}</span></div>
     <div class="ra-knoepfe"><button type="button" data-md="ra-schritt" data-d="-999" aria-label="Anfang">«</button><button type="button" data-md="ra-schritt" data-d="-1" aria-label="Zurück">‹</button><button type="button" data-md="ra-schritt" data-d="1" aria-label="Weiter">›</button><button type="button" data-md="ra-schritt" data-d="999" aria-label="Ende">»</button></div>`;
-  if (RA.ergebnis == null) html += `<div class="card ra-tipp"><b id="ra-wert">${RA.tipp}</b><input id="f-raten" type="range" min="${R.VON}" max="${R.BIS}" step="${R.SCHRITT}" value="${RA.tipp}" aria-label="Deine Schätzung"><span class="mute small">Lichess-Wertung. Auf Chess.com ist sie meist tiefer.</span></div>
+  if (RA.ergebnis == null) html += `<div class="card ra-tipp"><b id="ra-wert">${RA.tipp}</b><input id="f-raten" type="range" min="${R.VON}" max="${R.BIS}" step="${R.SCHRITT}" value="${RA.tipp}" aria-label="Deine Schätzung"><span class="mute small">Wertung einer anderen Schachseite. Auf Chess.com ist sie meist tiefer.</span></div>
       <button type="button" class="bigbtn" data-md="ra-schaetzen">Schätzen</button>`;
   else html += `<div class="card md-ergebnis"><b>${p.elo}</b><span>Du hast ${RA.tipp} geschätzt: ${R.urteil(RA.ergebnis)} (${RA.ergebnis} Punkte)</span></div>
       <button type="button" class="bigbtn" data-md="ra-neu">Nächste Partie</button>`;

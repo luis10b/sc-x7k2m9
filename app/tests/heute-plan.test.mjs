@@ -16,7 +16,7 @@ test('Passende Partien: nur eingetragene Accounts (Gross/Klein egal) im gewählt
   assert.deepEqual(passendeSpiele(g, { chesscom: ['luis'], lichess: '', timeClass: 'blitz' }).map(x => x.id), [2]);
 });
 
-const voll = { fehlerZahl: 5, fokus: { tag: 'Gabel zugelassen', url: 'https://lichess.org/training/fork' },
+const voll = { fehlerZahl: 5, fokus: { tag: 'Gabel zugelassen', ln: 'puz:gabel' },
   picks: { puz: { id: 'gabel', name: 'Gabel' }, oeff: { id: 'ital', name: 'Italienisch' }, end: { id: 'e1', name: 'Dame' } } };
 test('Aufgaben: richten sich nach dem Zeitbudget, die wichtigsten zuerst', () => {
   const a30 = tagesAufgaben({ ...voll, minuten: 30 }), a60 = tagesAufgaben({ ...voll, minuten: 60 }), a120 = tagesAufgaben({ ...voll, minuten: 120 });
@@ -25,12 +25,11 @@ test('Aufgaben: richten sich nach dem Zeitbudget, die wichtigsten zuerst', () =>
   for (const [liste, min] of [[a30, 30], [a60, 60], [a120, 120]]) assert.ok(liste.reduce((s, a) => s + a.min, 0) <= min + 5, 'passt ins Budget ' + min);
   assert.equal(partienZiel(60, 'rapid'), 1); assert.equal(partienZiel(120, 'blitz'), 6);
 });
-test('Aufgaben: jede hat ein Ziel; externe Seiten sind Chess.com oder Lichess, interne führen in die App', () => {
+test('Aufgaben: jede hat ein Ziel; externe Seiten sind nur Chess.com, interne führen in die App', () => {
   for (const a of tagesAufgaben({ ...voll, minuten: 120 })) {
-    assert.match(a.url, /^(https:\/\/www\.chess\.com\/|https:\/\/lichess\.org\/|#(fehler|lernen|blind)$)/, a.key);
+    assert.match(a.url, /^(https:\/\/www\.chess\.com\/|#(fehler|lernen|blind)$)/, a.key);
     if (a.url === '#lernen') assert.ok(a.ln, a.key + ' braucht ein Ziel im Reiter Lernen');
   }
-  assert.equal(tagesAufgaben({ lichessSpiel: true })[0].url, 'https://lichess.org/');
 });
 test('Haken: automatische Aufgaben haken sich ab, andere nur von Hand', () => {
   const [partien] = tagesAufgaben({ ...voll, minuten: 90, stand: { partien: 1 } });

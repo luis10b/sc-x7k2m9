@@ -29,36 +29,31 @@ export const LEVELS = [
   { key: 'einsteiger', label: 'Einsteiger', max: 700, tc: '15+10',
     pool: ['hangingPiece', 'mateIn1', 'fork', 'mateIn2', 'pin', 'backRankMate'],
     fallbackTags: ['Figur eingestellt', 'Matt zugelassen', 'Gabel zugelassen'],
-    learn: [['Lichess Practice: Basic Checkmates', 'https://lichess.org/practice'],
-            ['Lichess Practice: Piece Checkmates', 'https://lichess.org/practice'],
-            ['Lichess Practice: Bauernendspiele (Grundlagen)', 'https://lichess.org/practice']],
+    learn: [['Matt setzen gegen den König allein', '#lernen'], ['Mattbilder üben', '#lernen'], ['Bauernendspiele (Grundlagen)', '#lernen']],
     tip: 'Zuerst Figuren schützen und Mattdrohungen sehen. Das bringt auf deiner Stufe am meisten.' },
   { key: 'aufbau', label: 'Aufbau', max: 1100, tc: '10+0 oder 15+10',
     pool: ['hangingPiece', 'fork', 'pin', 'skewer', 'discoveredAttack', 'mateIn2', 'defensiveMove'],
     fallbackTags: ['Figur eingestellt', 'Gabel zugelassen', 'Matt zugelassen'],
-    learn: [['Lichess Practice: Basic Checkmates', 'https://lichess.org/practice'],
-            ['Lichess Practice: Bauernendspiele', 'https://lichess.org/practice'],
-            ['Lichess Practice: Turmendspiele', 'https://lichess.org/practice']],
+    learn: [['Matt setzen gegen den König allein', '#lernen'], ['Bauernendspiele', '#lernen'], ['Turmendspiele', '#lernen']],
     tip: 'Kaum noch Figuren einstellen und Gabeln sehen bringt dich am schnellsten weiter.' },
   { key: 'fortgeschritten', label: 'Fortgeschritten', max: 1500, tc: '15+10',
     pool: ['fork', 'pin', 'skewer', 'deflection', 'attraction', 'discoveredAttack', 'mateIn3', 'trappedPiece', 'advantage'],
     fallbackTags: ['Gabel zugelassen', 'Gewinnzug verpasst', 'Figur eingestellt'],
-    learn: [['Endspiel-Training: Turmendspiele (Lichess Practice)', 'https://lichess.org/practice'],
-            ['Eröffnung: dein Repertoire im Opening Explorer prüfen', 'https://lichess.org/opening'],
-            ['Endspiel-Puzzles (Lichess)', 'https://lichess.org/training/endgame']],
+    learn: [['Turmendspiele', '#lernen'], ['Eröffnung: dein Repertoire üben', '#lernen'], ['Endspiel-Puzzles', '#lernen']],
     tip: 'Jetzt zählen Rechnen und ein festes Eröffnungs-Repertoire. Nimm dir Zeit pro Zug.' },
   { key: 'stark', label: 'Stark', max: Infinity, tc: '15+10 oder 30+0',
     pool: ['advantage', 'endgame', 'deflection', 'quietMove', 'zugzwang', 'mateIn3', 'attraction'],
     fallbackTags: ['Gewinnzug verpasst', 'Sonstiger Fehler', 'Gabel zugelassen'],
-    learn: [['Endspiel-Technik (Lichess Practice)', 'https://lichess.org/practice'],
-            ['Eröffnungs-Repertoire vertiefen (Opening Explorer)', 'https://lichess.org/opening'],
-            ['Eine Meisterpartie in Ruhe nachspielen', 'https://lichess.org/tv']],
+    learn: [['Endspiel-Technik', '#lernen'], ['Eröffnungs-Repertoire vertiefen', '#lernen'], ['Eine Meisterpartie in Ruhe nachspielen', '#lernen']],
     tip: 'Fehler werden selten. Plane Stellungen aus deinen Partien und arbeite an Technik und Strategie.' },
 ];
 
 export const levelOf = rating => LEVELS.find(l => (rating || 0) < l.max) || LEVELS[1];
 export const nextGoal = rating => (Math.floor((rating || 0) / 100) + 1) * 100;
-const lichess = theme => `https://lichess.org/training/${theme}`;
+/** Puzzle-Thema → Seite im Reiter «Lernen» (Gruppen aus lernen/puzzles.json und die nur live verfügbaren). */
+export const UEBUNG = { hangingPiece: 'haengend', fork: 'gabel', pin: 'fesselung', skewer: 'spiess', discoveredAttack: 'abzug', mateIn1: 'matt1', mateIn2: 'matt2', mateIn3: 'matt3',
+  backRankMate: 'grundreihe', defensiveMove: 'koenig', deflection: 'ablenkung', attraction: 'anziehung', trappedPiece: 'eingesperrt', advantage: 'mittelspiel', endgame: 'endspiel', quietMove: 'stillerzug', zugzwang: 'zugzwang' };
+const uebung = theme => `puz:${UEBUNG[theme] || 'gabel'}`;
 const round5 = n => Math.max(5, Math.round(n / 5) * 5);
 const DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 
@@ -88,7 +83,7 @@ export function weakPuzzleThemes(puzzles) {
   return period.themes
     .filter(t => TACTIC_THEMES[t.key] && t.nb >= 5 && t.win_rate != null && t.win_rate < 85)
     .sort((a, b) => a.win_rate - b.win_rate).slice(0, 3)
-    .map(t => ({ theme: t.key, label: TACTIC_THEMES[t.key], win_rate: t.win_rate, nb: t.nb, url: lichess(t.key) }));
+    .map(t => ({ theme: t.key, label: TACTIC_THEMES[t.key], win_rate: t.win_rate, nb: t.nb, url: '#lernen', ln: uebung(t.key) }));
 }
 
 const themeEntry = (tag, i = 0) => { const l = TAG_THEMES[tag]; return l[Math.min(i, l.length - 1)]; };
@@ -107,7 +102,7 @@ export function buildPlan({ profile, ratings, games, puzzles, now = new Date() }
   const [secondKey, secondLabel] = themeEntry(secondTag, mainTag === secondTag ? 1 : 0);
   const weak = weakPuzzleThemes(puzzles);
   // Ohne eigene Schwächen: Themen aus dem Pool der Stufe
-  const poolPick = i => { const k = level.pool[i % level.pool.length]; return { theme: k, label: TACTIC_THEMES[k], url: lichess(k) }; };
+  const poolPick = i => { const k = level.pool[i % level.pool.length]; return { theme: k, label: TACTIC_THEMES[k], ln: uebung(k) }; };
   const weak1 = weak[0] || poolPick(2), weak2 = weak[1] || poolPick(4);
 
   const B = Math.max(20, Math.min(180, profile.minutes || 60));
@@ -115,12 +110,12 @@ export function buildPlan({ profile, ratings, games, puzzles, now = new Date() }
   const gameN = Math.max(1, Math.min(3, Math.round(B * 0.6 / 20)));
   const learnMin = Math.min(40, Math.max(10, round5(B * 0.35)));
   const reviewMin = Math.min(30, Math.max(10, round5(B * 0.2)));
-  const playUrl = profile.platform === 'lichess' ? 'https://lichess.org/' : 'https://www.chess.com/play/online';
+  const playUrl = 'https://www.chess.com/play/online';
   const playTitle = `${gameN} ${gameN === 1 ? 'Partie' : 'Partien'} (${level.tc}, gewertet). Blunder-Check vor jedem Zug.`;
   const reviewTitle = '1 Partie analysieren: nur rote und orange Züge (Tab «Fehler»).';
 
   const task = (day, n, title, minutes, url, kind) => ({ id: `${week}-${day}-${n}`, title, minutes, url: url || null, kind });
-  const puzzle = (day, label, key, extra = '') => task(day, 1, `Puzzles: ${label}${extra}`, puzzleMin, lichess(key), 'puzzle');
+  const puzzle = (day, label, key, extra = '') => task(day, 1, `Puzzles: ${label}${extra}`, puzzleMin, '#lernen', 'puzzle');
   const game = day => task(day, 2, playTitle, gameN * 20, playUrl, 'game');
   const review = (day, title = reviewTitle) => task(day, 3, title, reviewMin, null, 'review');
   const learn = (day, i) => { const [t, u] = level.learn[i % level.learn.length]; return task(day, 2, t, learnMin, u, 'learn'); };
@@ -130,9 +125,9 @@ export function buildPlan({ profile, ratings, games, puzzles, now = new Date() }
     [puzzle(1, secondLabel, secondKey), learn(1, 0), review(1)],
     [puzzle(2, weak1.label, weak1.theme, weak[0] ? ' (deine Schwäche)' : ''), game(2), review(2)],
     [puzzle(3, mainLabel, mainKey), learn(3, 1), review(3)],
-    [task(4, 1, 'Puzzle Storm: 3 Runden', Math.min(puzzleMin, 15), 'https://lichess.org/storm', 'puzzle'), game(4), review(4)],
+    [task(4, 1, 'Puzzle-Sturm: 3 Runden', Math.min(puzzleMin, 15), '#sturm', 'puzzle'), game(4), review(4)],
     [puzzle(5, weak2.label, weak2.theme), learn(5, 2), review(5, 'Fehlerliste der Woche durchgehen und Wochenfazit schreiben')],
-    [task(6, 1, 'Puzzle Streak, locker', Math.min(puzzleMin, 15), 'https://lichess.org/streak', 'puzzle'),
+    [task(6, 1, 'Puzzles, locker', Math.min(puzzleMin, 15), '#lernen', 'puzzle'),
      task(6, 2, '1 Partie spielen oder frei', 30, playUrl, 'game')],
   ].map((tasks, i) => ({ name: DAYS[i], tasks }));
 
@@ -145,8 +140,8 @@ export function buildPlan({ profile, ratings, games, puzzles, now = new Date() }
   return {
     updated: now.toISOString(), week, level: { key: level.key, label: level.label, tip: level.tip, tc: level.tc },
     focus: {
-      main: { tag: mainTag, theme: mainKey, label: mainLabel, points: counter[mainTag] || 0, advice: TAG_ADVICE[mainTag], url: lichess(mainKey) },
-      second: { tag: secondTag, theme: secondKey, label: secondLabel, points: counter[secondTag] || 0, advice: TAG_ADVICE[secondTag], url: lichess(secondKey) },
+      main: { tag: mainTag, theme: mainKey, label: mainLabel, points: counter[mainTag] || 0, advice: TAG_ADVICE[mainTag], url: '#lernen', ln: uebung(mainKey) },
+      second: { tag: secondTag, theme: secondKey, label: secondLabel, points: counter[secondTag] || 0, advice: TAG_ADVICE[secondTag], url: '#lernen', ln: uebung(secondKey) },
     },
     weak_puzzle_themes: weak,
     days,

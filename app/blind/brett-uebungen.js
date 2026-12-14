@@ -883,7 +883,7 @@ const BrettUebungen = (() => {
     { id: 'eroeffnung', ue: 'eroeffnung', st: [1, 5], g: 'Eröffnungen', name: 'Eröffnung blind', satz: 'Deine Linie Zug um Zug, ohne Brett' },
     { id: 'nachbauen', ue: 'nachbauen', st: [1, 5], g: 'Visualisieren', name: 'Stellung nachbauen', satz: 'Nach den Zügen sechs Figuren finden' },
     { id: 'merken-viel', ue: 'merken', st: [3, 5], g: 'Visualisieren', name: 'Volle Stellung merken', satz: '8 bis 12 Figuren, kürzer sichtbar' },
-    { id: 'puzzle', ue: 'puzzle', st: [1, 5], g: 'Taktik blind', name: 'Puzzle blind', satz: 'Lichess-Puzzles im Kopf lösen' },
+    { id: 'puzzle', ue: 'puzzle', st: [1, 5], g: 'Taktik blind', name: 'Puzzle blind', satz: 'Puzzles im Kopf lösen' },
     { id: 'langpartie', ue: 'langpartie', st: [1, 5], g: 'Visualisieren', name: 'Lange Partie', satz: 'Meisterpartie im Kopf, Kontrollfragen' },
     { id: 'matt-dame', partie: { art: 'matt', figur: 'q', elo: 2000, spicken: false, zugGrenze: 25 }, g: 'Mattführung', name: 'Matt mit der Dame', satz: 'K+D gegen K, blind, in 25 Zügen' },
     { id: 'matt-turm', partie: { art: 'matt', figur: 'r', elo: 2000, spicken: false, zugGrenze: 35 }, g: 'Mattführung', name: 'Matt mit dem Turm', satz: 'K+T gegen K, blind, in 35 Zügen' },

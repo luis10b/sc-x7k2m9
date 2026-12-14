@@ -115,7 +115,7 @@ export function mattAnsicht(artId, best) {
   else if (!laeuft) h += `<div class="card warn"><b>${esc(ENDE[u.status][0])}.</b> ${esc(ENDE[u.status][1])}</div>`;
   h += `<div class="ln-leiste">${laeuft ? `<button data-lm="tipp"${u.wartet ? ' disabled' : ''}>Tipp</button>` : ''}${u.status !== 'matt' ? `<button data-lm="zurueck"${u.wartet || !u.n ? ' disabled' : ''}>Zug zurück</button>` : ''}<button data-lm="neu">Neue Stellung</button></div>`;
   h += `<h2>So geht es</h2><div class="card"><ol class="ln-liste">${art.schritte.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div><div class="card tip"><b>Merke</b><span>${esc(art.merke)}</span></div>`;
-  h += `<p class="ln-quelle">${u.netz === false ? 'Ohne Netz verteidigt der König einfacher.' : 'Der König verteidigt sich mit der Endspieltafel von Lichess.'}</p>`;
+  h += `${u.netz === false ? '<p class="ln-quelle">Ohne Netz verteidigt der König einfacher.</p>' : ''}`;
   return h;
 }
 

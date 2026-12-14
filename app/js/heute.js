@@ -50,7 +50,7 @@ export function tagesStand(ctx) {
   const fehlerZahl = games.slice(0, 6).reduce((n, g) => n + g.errors.filter(e => e.class !== 'Inaccuracy').length, 0);
   const aufgaben = tagesAufgaben({
     minuten: profile.minutes, z, pause, fehlerZahl, picks: auswahl(store, heute, l),
-    fokus: p.focus.main, lichessSpiel: !profile.chesscom.length,
+    fokus: p.focus.main,
     stand: {
       partien: partien.datum === heute && partien.z === z ? partien.n : 0,
       fehler: gesehen.datum === heute ? gesehen.ids.length : 0,
@@ -119,7 +119,7 @@ function aufgabeHtml(a, naechste) {
     <a class="h-ziel" href="${esc(a.url)}" ${extern ? 'target="_blank" rel="noopener"' : data}><span class="t"><b>${esc(a.titel)}</b><small>${esc(a.info)} · ${a.min} Min.</small></span>${zaehler}<span class="h-pfeil" aria-hidden="true">${extern ? '↗' : '›'}</span></a></div>`;
 }
 
-/** Accounts, aus denen der Durchschnitt gebildet wird: Chess.com, sonst Lichess (die Skalen sind verschieden). */
+/** Accounts, aus denen der Durchschnitt gebildet wird. */
 function wertungsBasis(ratings) {
   const mit = ratings.filter(r => r.value != null);
   const cc = mit.filter(r => r.source === 'chess.com');
@@ -188,7 +188,7 @@ export function viewHeute(ctx) {
   h += `<section class="h-karte"><div class="umschalter h-um">${[['rapid', 'Schnell'], ['blitz', 'Blitz'], ['bullet', 'Bullet']].map(([k, n]) => knopf('hz', k, n, z === k)).join('')}</div>
     <div class="h-rating"><div><b>${schnitt ?? '–'}</b>${ruhig ? '<span class="h-delta">keine Partie</span>' : aenderung(delta, delta > 0)}</div>${linie(verlauf, 44, 'gross')}</div>
     ${schnitt != null ? `${balken((schnitt - start) / (ziel - start))}<div class="h-skala"><span>${schnitt < ziel ? `noch ${ziel - schnitt}` : 'erreicht'}</span><span>Ziel ${ziel}</span></div>` : `<p class="h-leer">Noch keine Wertung in ${esc(ZEITFORMATE[z])}.</p>`}
-    ${eintraege.length > 1 ? `<div class="h-konten">${eintraege.map(r => `<span><small>${esc(r.label)}${r.source === 'lichess' ? ' · Lichess' : ''}</small><b>${r.value ?? '–'}</b></span>`).join('')}</div>` : ''}
+    ${eintraege.length > 1 ? `<div class="h-konten">${eintraege.map(r => `<span><small>${esc(r.label)}</small><b>${r.value ?? '–'}</b></span>`).join('')}</div>` : ''}
     <div class="umschalter h-um h-zeit">${knopf('ht', 1, '1 Tag', tage === 1)}${knopf('ht', TAGE_STATISTIK, '7 Tage', tage !== 1)}</div></section>`;
 
   // Kennzahlen

@@ -17,16 +17,14 @@ Online-Partien, Benachrichtigungen) gibt es einen gratis Server bei Supabase.
 
 1. **Start:** «Konto erstellen» (Konto und Schach-Accounts in einem Formular), «Anmelden» oder «Ohne Konto starten».
    Man gibt einen oder mehrere Chess.com-Benutzernamen ein (öffentliche API, kein Passwort) und wählt das
-   Zeitformat (ohne Auswahl Schnellschach). Optional Lichess-Name und
-   Lichess-Anmeldung (nur Lesezugriff auf Puzzle-Statistik, `puzzle:read`) oder ein eigener Token.
-2. **Partien laden:** neueste Partien von Chess.com (und Lichess), mehrere Accounts möglich.
+   Zeitformat auf der Startseite (ohne Auswahl Schnellschach).
+2. **Partien laden:** neueste Partien von Chess.com, mehrere Accounts möglich.
 3. **Analyse im Browser:** Stockfish 17.1 (WASM, Lite) bewertet jede Stellung. Fehler werden nach Verlust an Gewinnchance
    eingeteilt (Inaccuracy ab 10, Mistake ab 20, Blunder ab 30 Prozentpunkte) und in Muster eingeordnet
    (Figur eingestellt, Gabel zugelassen, Matt zugelassen, Schach übersehen, Gewinnzug verpasst).
 4. **Plan nach Mass:** Wochenplan mit Tagesaufgaben, angepasst an
    - die **Stufe** (Rating: Einsteiger, Aufbau, Fortgeschritten, Stark),
-   - die **eigenen häufigsten Fehler** (Wochenthema + passende Lichess-Puzzle-Themen),
-   - die **schwächsten Puzzle-Themen** (wenn Lichess verbunden),
+   - die **eigenen häufigsten Fehler** (Wochenthema + passende Puzzle-Themen),
    - das **Zeitbudget pro Tag** (30 bis 120 Minuten),
    - die Regel «nach 2 Niederlagen in Folge Pause».
 5. Anzeige in diesen Reitern (am Handy über den Bogen am Strich unten, am Laptop im Dock unten):
@@ -43,7 +41,7 @@ Online-Partien, Benachrichtigungen) gibt es einen gratis Server bei Supabase.
    - **Profil:** drei Zeilen: «Konto» (Anmeldung, Name, Schach-Accounts), «Statistik» und «Einstellungen»
 
 Ohne Konto liegen alle Daten nur im `localStorage` des Geräts. Mit Konto werden sie zusätzlich auf dem Server
-gespeichert und zwischen den Geräten abgeglichen. Der Lichess-Token wird **nie** hochgeladen.
+gespeichert und zwischen den Geräten abgeglichen.
 
 ## Konto, Freunde und Benachrichtigungen
 
@@ -78,7 +76,7 @@ Online (GitHub Pages, Stand von `main`):
 | --- | --- |
 | `index.html`, `css/style.css` | Gerüst und Design |
 | `js/main.js` | Oberfläche, Ablauf (Laden → Analysieren → Anzeigen) |
-| `js/sources.js` | Chess.com- und Lichess-Anbindung, Lichess-Anmeldung (OAuth mit PKCE) |
+| `js/sources.js` | Chess.com-Anbindung |
 | `js/engine.js` | Stockfish als Web Worker |
 | `js/analyze.js` | Fehlererkennung und Muster (reine Logik) |
 | `js/plan.js` | Stufen, Wochenplan, Puzzle-Themen (reine Logik) |
@@ -108,8 +106,7 @@ Online (GitHub Pages, Stand von `main`):
 
 ## Bekannte Grenzen (ehrlich)
 
-- Chess.com ist am PC im Browser live getestet. **Noch nicht live getestet:** die Lichess-Anmeldung (OAuth), die
-  Puzzle-Statistik, die App auf einem echten Handy, Partien zwischen zwei echten Konten und echte Benachrichtigungen.
+- Chess.com ist am PC im Browser live getestet. **Noch nicht live getestet:** die App auf einem echten Handy, Partien zwischen zwei echten Konten und echte Benachrichtigungen.
 - Der Server prüft, wer am Zug ist und die Uhr, aber nicht die Schachregeln. Die prüft die App beider Spieler.
 - Bekannte Fehler stehen in `CLAUDE.md` unter «Offene Punkte».
 - Die Analyse läuft mit einem Thread (GitHub Pages erlaubt keine Spezial-Header). 10 Partien dauern etwa eine Minute.

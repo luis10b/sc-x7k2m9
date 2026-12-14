@@ -9,9 +9,9 @@ const klein = s => String(s || '').trim().toLowerCase();
 const kopf = (pgn, k) => { const m = new RegExp(`\\[${k} "([^"]*)"\\]`).exec(pgn || ''); return m ? m[1] : ''; };
 
 /** Frisch geholte und schon analysierte Partien zu einer Liste, neueste zuerst.
- *  letzte: aus Chess.com/Lichess geholt, analysiert: fürs Training gerechnet, review: angesehene Partie-Analysen. */
+ *  letzte: aus Chess.com geholt, analysiert: fürs Training gerechnet, review: angesehene Partie-Analysen. */
 export function zusammen(letzte, analysiert, review, profil) {
-  const konten = new Set([...(profil.chesscom || []), profil.lichess].map(klein).filter(Boolean));
+  const konten = new Set((profil.chesscom || []).map(klein).filter(Boolean));
   const nach = new Map();
   for (const g of letzte) nach.set(g.id, { ...g, format: formatVon(g.timeClass), acc: null, fehler: null });
   for (const g of analysiert) {

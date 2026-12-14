@@ -34,7 +34,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const fmtDate = d => { if (!d) return ''; const p = String(d).slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}.${p[1]}.` : d; };
 
 const S = {
-  profile: store.profile(), games: store.games(), ratings: store.ratings(), puzzles: store.puzzles(),
+  profile: store.profile(), games: store.games(), ratings: store.ratings(),
   syncing: false, progress: null, error: null, form: null, engine: null, stop: false, nochmal: false, gezaehlt: 0, gast: false, gespeichert: false,
 };
 
@@ -82,13 +82,13 @@ async function sync() {
   let engine = null;
   try {
     const z = zeitformat(p), lists = [], ratings = [], fehler = [];
-    const quellen = [...p.chesscom.map(u => ['chess.com', u]), ...(p.lichess ? [['lichess', p.lichess]] : [])];
-    for (const [source, u] of quellen) {
+    if (!p.chesscom.length) throw new Error(OHNE_ACCOUNT);
+    for (const u of p.chesscom) {
       try {
-        const r = source === 'lichess' ? await src.fetchLichessGames(u, { limit: 100, timeClass: z }) : await src.fetchChessCom(u, { limit: 300, timeClass: z });
+        const r = await src.fetchChessCom(u, { limit: 300, timeClass: z });
         lists.push(...r.games.slice(0, p.maxGames));
         const hist = r.games.filter(g => g.myRating != null).map(g => [g.ts, g.myRating, g.result]).sort((a, b) => a[0] - b[0]);
-        ratings.push({ v: STAND, label: u, source, cls: z, value: r.rating ? r.rating.value : null, hist, gesamt: r.gesamt });
+        ratings.push({ v: STAND, label: u, source: 'chess.com', cls: z, value: r.rating ? r.rating.value : null, hist, gesamt: r.gesamt });
       } catch (e) { fehler.push(e.message); }
     }
     if (!ratings.length) throw new Error(fehler[0] || 'Unbekannter Fehler.');
@@ -123,10 +123,6 @@ async function sync() {
         }
       }
     }
-    if (p.lichessToken) {
-      try { S.puzzles = await src.fetchPuzzleStats(p.lichessToken); store.setPuzzles(S.puzzles); }
-      catch (e) { S.error = e.message; }
-    }
     store.setLastSync(Date.now());
   } catch (e) {
     S.error = e.message || 'Unbekannter Fehler.';
@@ -140,8 +136,8 @@ async function sync() {
 
 // ------------------------------------------------------------ Hilfen
 const currentTab = () => { const t = (location.hash || '#heute').slice(1).split(':')[0]; return VIEWS[t] ? t : 'heute'; };
-const plan = () => buildPlan({ profile: { ...S.profile, goal: zielFuer(S.profile) }, ratings: primaryRatings(), games: meine(), puzzles: S.puzzles });
-const wertungenDa = () => { const w = store.get('formate', null); return w && S.profile && w.wer === JSON.stringify([S.profile.chesscom, S.profile.lichess]) ? w : null; };
+const plan = () => buildPlan({ profile: { ...S.profile, goal: zielFuer(S.profile) }, ratings: primaryRatings(), games: meine() });
+const wertungenDa = () => { const w = store.get('formate', null); return w && S.profile && w.wer === JSON.stringify(S.profile.chesscom) ? w : null; };
 const heuteDaten = () => ({ formate: wertungenDa()?.je || null, spiel: { laufend: laufendePartie(), wertung: appWertung().r }, profile: S.profile, p: plan(), games: meine(), allGames: S.games, ratings: S.ratings, store });
 
 /** Rating in Schnell, Blitz und Bullet für die Karte auf «Heute», höchstens alle fünf Minuten neu. */
@@ -152,15 +148,15 @@ async function holeWertungen() {
   holtWertungen = true;
   const je = { rapid: [], blitz: [], bullet: [] };
   let fehlt = false;
-  for (const [quelle, u] of [...p.chesscom.map(u => ['chess.com', u]), ...(p.lichess ? [['lichess', p.lichess]] : [])]) {
+  for (const u of p.chesscom) {
     try {
-      const { games, aktuell } = await src.fetchWertungen(quelle, u);
-      for (const [z, r] of Object.entries(wertungenAus(games, aktuell, u, quelle))) je[z].push(r);
+      const { games, aktuell } = await src.fetchWertungen(u);
+      for (const [z, r] of Object.entries(wertungenAus(games, aktuell, u, 'chess.com'))) je[z].push(r);
     } catch (e) { fehlt = true; }
   }
   holtWertungen = false;
   if (fehlt || S.profile !== p) return;   // lieber der alte Stand als ein halber
-  store.set('formate', { am: Date.now(), wer: JSON.stringify([p.chesscom, p.lichess]), je });
+  store.set('formate', { am: Date.now(), wer: JSON.stringify(p.chesscom), je });
   if (currentTab() === 'heute') render(true);
 }
 
@@ -179,7 +175,7 @@ function wechsleZeitformat(z) {
 function formState() {
   if (!S.form) {
     const p = S.profile || DEFAULT_PROFILE;
-    S.form = { name: p.name || '', accounts: p.chesscom.length ? [...p.chesscom] : [''], lichess: p.lichess, token: p.lichessToken, minutes: p.minutes, goal: p.goal || '', depth: p.depth, maxGames: p.maxGames };
+    S.form = { name: p.name || '', accounts: p.chesscom.length ? [...p.chesscom] : [''], minutes: p.minutes, goal: p.goal || '', depth: p.depth, maxGames: p.maxGames };
   }
   return S.form;
 }
@@ -197,8 +193,6 @@ function schachFelder() {
     <label for="f-cc0">Chess.com-Benutzername<small>Kein Chess.com-Passwort nötig. Bei mehreren Accounts zählt der Durchschnitt.</small></label>
     ${f.accounts.map((a, i) => `<div class="acc-zeile"><input id="f-cc${i}" data-acc="${i}" type="text" value="${esc(a)}" placeholder="${i ? 'Weiterer Benutzername' : 'z. B. magnuscarlsen'}" aria-label="Chess.com-Account ${i + 1}" autocapitalize="none" autocomplete="off" spellcheck="false">${f.accounts.length > 1 ? `<button type="button" class="acc-weg" data-act="acc-weg" data-i="${i}" aria-label="Account ${i + 1} entfernen">×</button>` : ''}</div>`).join('')}
     <button type="button" class="acc-mehr" data-act="acc-neu">+ Weiteren Account</button>
-    <label for="f-li">Lichess-Benutzername (optional)</label>
-    <input id="f-li" data-f="lichess" type="text" value="${esc(f.lichess)}" placeholder="z. B. DrNykterstein" autocapitalize="none" autocomplete="off" spellcheck="false">
   </div>`;
 }
 const zeitFeld = () => `<label>Zeit pro Tag</label>${seg('minutes', [30, 60, 90, 120], v => v + ' Min.')}`;
@@ -224,7 +218,7 @@ function viewProfil() {
     + '<p class="fr-fuss"><button type="button" class="fr-link" data-act="resync">Neue Partien laden</button></p>';
   ladeKonto();
   const p = S.profile, angemeldet = !!api.nutzer(), name = p.name || benutzername() || 'Du';
-  const accounts = [...p.chesscom, ...(p.lichess ? [p.lichess] : [])].join(', ');
+  const accounts = p.chesscom.join(', ');
   return `<div class="pf-kopf"><button type="button" class="pf-bildknopf" data-act="bild-foto" aria-label="Profilbild ändern">${avatar(p.bild, name, 'pf-bild')}<i aria-hidden="true">✎</i></button><h1>${esc(name)}</h1>
       <p class="sub">${benutzername() ? '@' + esc(benutzername()) : angemeldet ? esc(api.nutzer().email) : 'Ohne Konto'}</p></div>
     <p class="pf-bildlinks"><button type="button" class="fr-link" data-act="bild-foto">${p.bild ? 'Foto ändern' : 'Foto wählen'}</button>${p.bild ? '<button type="button" class="fr-link" data-act="bild-weg">Entfernen</button>' : ''}</p>
@@ -251,13 +245,6 @@ function profilEinstellungen() {
       <input id="f-goal" data-f="goal" type="number" inputmode="numeric" value="${esc(f.goal)}" placeholder="z. B. 1200"></div>
     <h2>Analyse</h2><div class="card"><label>Genauigkeit<small>Genauer dauert länger.</small></label>${seg('depth', [10, 12, 14], v => ({ 10: 'Schnell', 12: 'Normal', 14: 'Genau' }[v]))}
       <label>Partien pro Durchgang</label>${seg('maxGames', [5, 10, 20])}</div>
-    <div class="card"><b>Lichess-Puzzles verbinden (optional)</b>
-      <p class="mute small" style="margin:6px 0 12px">Damit kennt die App deine schwachen Puzzle-Themen. Es wird nur Lesezugriff auf deine Puzzle-Statistik angefragt.</p>
-      ${f.token ? '<p style="margin:0 0 8px">✓ Verbunden</p>' : ''}
-      <button class="bigbtn ghost" type="button" data-act="li-login">Mit Lichess anmelden</button>
-      <details style="border:0"><summary style="padding:10px 0">Oder Token einfügen</summary>
-      <p class="mute small" style="margin-top:0">Auf lichess.org/account/oauth/token einen Token mit dem Recht «puzzle:read» erstellen und hier einfügen.</p>
-      <input data-f="token" type="password" value="${esc(f.token)}" placeholder="lip_…" autocomplete="off"></details></div>
     <button class="bigbtn" type="button" data-act="save">Speichern</button>
     ${benachrichtigungen() ? '<h2>Benachrichtigungen</h2>' + benachrichtigungen() : ''}
     <h2>Darstellung</h2>${themeHtml()}
@@ -270,15 +257,15 @@ function draftProfile() {
   const f = formState();
   const namen = f.accounts.flatMap(a => a.split(/[,\s]+/)).map(a => a.trim()).filter(Boolean);
   const chesscom = namen.filter((a, i) => namen.findIndex(b => b.toLowerCase() === a.toLowerCase()) === i);
-  return { name: (f.name || '').trim(), chesscom, lichess: (f.lichess || '').trim(), minutes: Number(f.minutes) || 60, goal: Number(f.goal) || null, depth: Number(f.depth) || 12, maxGames: Number(f.maxGames) || 10 };
+  return { name: (f.name || '').trim(), chesscom, minutes: Number(f.minutes) || 60, goal: Number(f.goal) || null, depth: Number(f.depth) || 12, maxGames: Number(f.maxGames) || 10 };
 }
-const OHNE_ACCOUNT = 'Bitte gib mindestens einen Benutzernamen von Chess.com oder Lichess ein.';
+const OHNE_ACCOUNT = 'Bitte gib deinen Chess.com-Benutzernamen ein.';
 function saveForm() {
   const d = draftProfile();
-  if (!d.chesscom.length && !d.lichess) { S.error = OHNE_ACCOUNT; render(true); return false; }
+  if (!d.chesscom.length) { S.error = OHNE_ACCOUNT; render(true); return false; }
   // Gespeicherte Partien bleiben: gezeigt werden immer nur die der eingetragenen Accounts im gewählten Zeitformat.
   const goalTc = d.goal !== (S.profile?.goal ?? null) ? zeitformat(S.profile) : S.profile?.goalTc || null;
-  S.profile = { ...DEFAULT_PROFILE, ...(S.profile || {}), ...d, goalTc, lichessToken: (formState().token || '').trim() };
+  S.profile = { ...DEFAULT_PROFILE, ...(S.profile || {}), ...d, goalTc };
   store.setProfile(S.profile);
   S.ratings = []; store.setRatings([]);
   S.error = null; S.form = null;
@@ -301,29 +288,7 @@ function viewFehler() {
     + fehlerHtml(games, store, isoVon(new Date()), plan().rules);
 }
 
-const QUICK = [['hangingPiece', 'Hanging piece'], ['fork', 'Fork'], ['pin', 'Pin'], ['skewer', 'Skewer'], ['mateIn1', 'Matt in 1'], ['mateIn2', 'Matt in 2'], ['backRankMate', 'Grundreihe'], ['discoveredAttack', 'Abzugsangriff']];
-function viewPuzzles() {
-  let h = `<h1>Puzzles</h1><p class="sub">Auf Lichess, gratis</p>
-    <div class="card"><a class="go" style="display:block;text-align:center;padding:14px;margin-bottom:12px" href="https://lichess.org/training" target="_blank" rel="noopener">Puzzles starten</a>
-    ${QUICK.map(([k, l]) => `<a class="chip" href="https://lichess.org/training/${k}" target="_blank" rel="noopener">${l}</a>`).join('')}
-    <div style="margin-top:4px"><a class="chip" href="https://lichess.org/practice" target="_blank" rel="noopener">Practice</a><a class="chip" href="https://lichess.org/storm" target="_blank" rel="noopener">Storm</a><a class="chip" href="https://lichess.org/streak" target="_blank" rel="noopener">Streak</a></div></div>`;
-  const L = S.puzzles;
-  if (!L) return h + `<div class="card"><b>Deine Puzzle-Statistik</b><p class="mute small">Verbinde Lichess in den Einstellungen, dann zeigt die App deine schwächsten Themen und passt den Plan darauf an.</p><a class="go" href="#profil:einstellungen">Zu den Einstellungen</a></div>`;
-  for (const days of ['7', '30']) {
-    const p = L.periods && L.periods[days];
-    if (!p) continue;
-    h += `<h2>Letzte ${days} Tage</h2><div class="card"><div class="row"><span><b style="font-size:22px">${p.nb}</b> Puzzles</span><b>${p.win_rate ?? '–'} % richtig</b></div>`;
-    if (days === '30') {
-      const th = (p.themes || []).filter(t => t.nb >= 3 && t.win_rate != null).slice(0, 6);
-      h += `<p class="mute small">Deine schwächsten Themen:</p>` + th.map(t =>
-        `<div style="margin:10px 0"><div class="row"><a href="https://lichess.org/training/${esc(t.key)}" target="_blank" rel="noopener">${esc(t.theme)}</a><span class="mute small">${t.win_rate} % · ${t.nb}×</span></div><div class="bar ${t.win_rate < 60 ? 'red' : t.win_rate < 75 ? 'amber' : ''}"><i style="width:${t.win_rate}%"></i></div></div>`).join('');
-    }
-    h += '</div>';
-  }
-  return h;
-}
-
-const VIEWS = { heute: viewHeute, spielen: viewSpielen, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, uebefehler: viewUebefehler, sturm: viewSturm, raten: viewRaten, lernen: viewLernen, blind: viewBlind, freunde: viewOnline, freund: viewFreund, konto: viewKonto, online: viewOnlinePartie, duell: viewDuell, profil: viewProfil };
+const VIEWS = { heute: viewHeute, spielen: viewSpielen, partien: viewPartien, fehler: viewFehler, uebefehler: viewUebefehler, sturm: viewSturm, raten: viewRaten, lernen: viewLernen, blind: viewBlind, freunde: viewOnline, freund: viewFreund, konto: viewKonto, online: viewOnlinePartie, duell: viewDuell, profil: viewProfil };
 
 function render(keepScroll) {
   const y = scrollStand();
@@ -381,7 +346,6 @@ document.addEventListener('click', async e => {
   else if (act === 'bild-foto') fotoWaehlen(setzeBild, f => { S.bildFehler = f.message; render(true); });
   else if (act === 'bild-weg') await setzeBild('');
   else if (act === 'resync') { location.hash = '#heute'; await sync(); }
-  else if (act === 'li-login') { store.setProfile({ ...(S.profile || DEFAULT_PROFILE), ...draftProfile() }); await src.lichessLogin(); }
   else if (act === 'wipe') {
     if (confirm('Alle Daten auf diesem Gerät löschen? Ein Konto und das dort Gespeicherte bleiben bestehen.')) {
       await pushAusschalten(api).catch(() => {}); await api.abmelden();
@@ -395,7 +359,7 @@ document.addEventListener('input', e => {
   if (d.f) formState()[d.f] = e.target.value;
   if (d.acc != null) formState().accounts[Number(d.acc)] = e.target.value;
 });
-// Zurück von Chess.com oder Lichess: neu zeichnen und die heutigen Partien neu zählen
+// Zurück von Chess.com: neu zeichnen und die heutigen Partien neu zählen
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !S.profile) return;
   weiterrechnen(); vorbereiten();
@@ -408,7 +372,7 @@ window.addEventListener('hashchange', () => { S.bildFehler = null; S.form = null
 // Beim Registrieren gehören Name und Schach-Accounts gleich zum Konto
 kontoHaken({
   felder: () => `<h2>Dein Schach</h2>${schachFelder()}<div class="card">${zeitFeld()}</div>`,
-  pruefe: () => { const d = draftProfile(); return d.chesscom.length || d.lichess ? '' : OHNE_ACCOUNT; },
+  pruefe: () => { const d = draftProfile(); return d.chesscom.length ? '' : OHNE_ACCOUNT; },
   name: () => draftProfile().name,
   speichere: () => { saveForm(); },
 });
@@ -441,16 +405,8 @@ function startWeg() {
 }
 
 (async () => {
-  try {
-    const token = await src.lichessHandleRedirect();
-    if (token) {
-      const base = S.profile || { ...DEFAULT_PROFILE };
-      S.profile = { ...base, lichessToken: token };
-      if (!S.profile.lichess) { try { const r = await fetch('https://lichess.org/api/account', { headers: { Authorization: 'Bearer ' + token } }); if (r.ok) S.profile.lichess = (await r.json()).username || ''; } catch (e) { /* egal */ } }
-      if (S.profile.chesscom.length || S.profile.lichess) store.setProfile(S.profile); else S.profile = null;
-      S.form = null;
-    }
-  } catch (e) { S.error = e.message; }
+  // Ein früher gespeicherter Schlüssel für Puzzle-Statistiken wird nicht mehr gebraucht
+  if (S.profile?.lichessToken) { delete S.profile.lichessToken; store.setProfile(S.profile); }
   // Einmal am Anfang nach dem Konto fragen (lässt sich überspringen)
   if (S.profile && !api.nutzer() && !localStorage.getItem('sc.kontoFrage') && !location.hash.includes(':')) { localStorage.setItem('sc.kontoFrage', '1'); location.hash = '#konto'; }
   render(false); banner(); startWeg();

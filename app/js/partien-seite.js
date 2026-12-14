@@ -2,7 +2,7 @@
 // Geholt wird alles (Bullet bis Fernschach); gerechnet wird erst beim Öffnen. Das Training zählt weiter nur sein Zeitformat.
 import { Chess } from '../vendor/chess.js';
 import { kurzPgn } from './analyze.js';
-import { fetchChessCom, fetchLichessGames } from './sources.js';
+import { fetchChessCom } from './sources.js';
 import { FILTER, zusammen, kennzahlen, tagName } from './partien-core.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,7 +31,7 @@ function vorrechnen() {
 }
 
 const STAND = 2;   // Form der gemerkten Liste; ältere wird neu geholt
-const kontenVon = p => [...p.chesscom.map(u => ['chess.com', u]), ...(p.lichess ? [['lichess', p.lichess]] : [])];
+const kontenVon = p => p.chesscom.map(u => ['chess.com', u]);
 
 async function hole() {
   const p = ab.profil(), wer = JSON.stringify([STAND, kontenVon(p)]);
@@ -39,7 +39,7 @@ async function hole() {
   const alle = [], fehler = [];
   for (const [quelle, u] of kontenVon(p)) {
     try {
-      const r = quelle === 'lichess' ? await fetchLichessGames(u, { limit: JE_KONTO, timeClass: '' }) : await fetchChessCom(u, { limit: JE_KONTO, timeClass: '' });
+      const r = await fetchChessCom(u, { limit: JE_KONTO, timeClass: '' });
       alle.push(...r.games);
     } catch (e) { fehler.push(e.message); }
   }

@@ -16,7 +16,7 @@ export const mitZeitformat = (profile, z) => ({ ...profile, timeClass: z, goalTc
 
 /** Partien der eingetragenen Accounts im gewählten Zeitformat (Reihenfolge bleibt). */
 export function passendeSpiele(games, profile) {
-  const konten = new Set([...(profile.chesscom || []), profile.lichess].map(klein).filter(Boolean));
+  const konten = new Set((profile.chesscom || []).map(klein).filter(Boolean));
   const z = zeitformat(profile);
   return games.filter(g => konten.has(klein(g.account)) && g.time_class === z);
 }
@@ -30,19 +30,19 @@ export const partienZiel = (minuten, z) => (minuten >= 120 ? 3 : minuten >= 90 ?
  * auto = die App erkennt selbst, ob die Aufgabe erledigt ist (ist >= soll). Sonst hakt man selbst ab.
  * stand: {partien, fehler, puz, blind, oeff, end} = heute schon Erledigtes.
  */
-export function tagesAufgaben({ minuten = 60, z = 'rapid', pause = false, lichessSpiel = false, fehlerZahl = 0, fokus = null, picks = {}, stand = {} }) {
+export function tagesAufgaben({ minuten = 60, z = 'rapid', pause = false, fehlerZahl = 0, fokus = null, picks = {}, stand = {} }) {
   const alle = [];
   const ist = k => stand[k] || 0;
   if (!pause) {
     const n = partienZiel(minuten, z);
-    alle.push({ key: 'partien', titel: `${n} ${n === 1 ? 'Partie' : 'Partien'} ${ZEITFORMATE[z]}`, info: `${lichessSpiel ? 'Lichess' : 'Chess.com'} · ${PARTIE[z].tempo}`,
-      min: n * PARTIE[z].min, soll: n, ist: ist('partien'), auto: true, url: lichessSpiel ? 'https://lichess.org/' : 'https://www.chess.com/play/online' });
+    alle.push({ key: 'partien', titel: `${n} ${n === 1 ? 'Partie' : 'Partien'} ${ZEITFORMATE[z]}`, info: `Chess.com · ${PARTIE[z].tempo}`,
+      min: n * PARTIE[z].min, soll: n, ist: ist('partien'), auto: true, url: 'https://www.chess.com/play/online' });
   }
   if (fehlerZahl > 0) {
     const n = Math.min(3, fehlerZahl);
     alle.push({ key: 'fehler', titel: `${n} eigene ${n === 1 ? 'Fehlerstellung' : 'Fehlerstellungen'}`, info: 'Fehler ansehen', min: 5, soll: n, ist: ist('fehler'), auto: true, url: '#fehler' });
   }
-  if (fokus) alle.push({ key: 'fokus', titel: `Fokus: ${fokus.tag}`, info: 'Lichess-Puzzles · selbst abhaken', min: 10, soll: 1, ist: 0, auto: false, url: fokus.url });
+  if (fokus) alle.push({ key: 'fokus', titel: `Fokus: ${fokus.tag}`, info: 'Puzzles · selbst abhaken', min: 10, soll: 1, ist: 0, auto: false, url: '#lernen', ln: fokus.ln });
   if (picks.puz) alle.push({ key: 'puz', titel: `3 Puzzles: ${picks.puz.name}`, info: 'Lernen', min: 5, soll: 3, ist: ist('puz'), auto: true, url: '#lernen', ln: `puz:${picks.puz.id}` });
   alle.push({ key: 'blind', titel: 'Blindschach-Training', info: 'Blind · 10 Karten', min: 5, soll: 10, ist: ist('blind'), auto: true, url: '#blind', bl: 'kurs-auf' });
   if (picks.oeff) alle.push({ key: 'oeff', titel: picks.oeff.name, info: 'Eröffnung üben', min: 5, soll: 1, ist: ist('oeff'), auto: true, url: '#lernen', ln: `oeff:${picks.oeff.id}:ueben` });
@@ -123,7 +123,7 @@ export function kennzahl(art, punkte, jetzt = 0, tage = null) {
     besser: delta == null || delta === 0 ? null : (delta > 0) === k.hochIstGut, linie: gleitend(hier.map(p => p.v), Math.max(5, Math.ceil(hier.length / 4))) };   // viele Werte = stärker geglättet
 }
 
-/** Gesamtbilanz laut Chess.com (alle je gespielten Partien im Zeitformat); Lichess zählt nur bei der Anzahl mit. */
+/** Gesamtbilanz laut Chess.com (alle je gespielten Partien im Zeitformat); andere Quellen zählen nur bei der Anzahl mit. */
 export function bilanz(ratings) {
   const g = ratings.map(r => r.gesamt).filter(Boolean);
   const summe = k => g.reduce((s, x) => s + (x[k] || 0), 0);

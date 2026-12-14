@@ -73,14 +73,14 @@ function hub() {
     ${bereich('eroeffnungen', 'p', 'Eröffnungen', 'Mit Weiss und Schwarz', `${OEFFNUNGEN.filter(o => geuebt(o.id) > 0).length} von ${OEFFNUNGEN.length}`)}
     ${bereich('strategie', 'b', 'Mittelspiel', 'Pläne und Strategien', `${STRATEGIEN.length} Lektionen`)}
     ${bereich('endspiel', 'r', 'Endspiel', 'Bauern, Türme, Dame', `${endN.filter(i => sp.end[i]).length} von ${endN.length}`)}
-    ${bereich('puzzles', 'q', 'Puzzles', 'Nach Thema', gesamtP ? `${gesamtP} gelöst` : 'von Lichess')}
+    ${bereich('puzzles', 'q', 'Puzzles', 'Nach Thema', gesamtP ? `${gesamtP} gelöst` : '')}
     <a class="ln-bereich ln-breit" href="#blind"><span class="ln-fig">${figurSvg('n', 'b')}</span><b>Blindschach</b><span class="mute small">Spielen ohne Brett zu sehen</span></a>
-  </div><p class="mute small" style="margin:18px 4px 0">Deine Lichess-Puzzle-Statistik findest du <a href="#puzzles">hier</a>.</p>`;
+  </div>`;
 }
 
 // ------------------------------------------------------------ Themen (gespeichert oder nur live)
 const thema = g => (daten.puz && daten.puz[g]) || (LIVE_THEMEN[g] ? { name: LIVE_THEMEN[g], puzzles: [] } : null);
-const themaKachel = (g, herkunft, unter) => (thema(g) ? kachel(`puz:${g}${herkunft ? ':' + herkunft : ''}`, thema(g).name, unter || 'Puzzles von Lichess', geloest(g) ? `${geloest(g)} gelöst` : '') : '');
+const themaKachel = (g, herkunft, unter) => (thema(g) ? kachel(`puz:${g}${herkunft ? ':' + herkunft : ''}`, thema(g).name, unter || 'Puzzles', geloest(g) ? `${geloest(g)} gelöst` : '') : '');
 
 // ------------------------------------------------------------ Matt setzen
 function mattSeite() {
@@ -252,7 +252,7 @@ function ablehnen(t, von, nach, figur, grund) {
   t.markeT = setTimeout(() => { if (T === t && t.marke && t.marke.art === 'nein') { t.marke = null; neu(); gleiten(nach, von); } }, 900);
 }
 /** Endspiel ohne Matt: Jeder Zug zählt, der das Ergebnis hält (Gewinn bleibt Gewinn, Remis bleibt Remis). Das weiss die
- *  Endspieltafel von Lichess genau; der Gegner antwortet dann mit ihrem besten Zug. */
+ *  Endspieltafel genau; der Gegner antwortet dann mit ihrem besten Zug. */
 async function pruefeMitTafel(t, von, nach, umw, figur) {
   const vorher = t.chess.fen();
   const m = t.chess.moves({ verbose: true }).find(x => x.from === von && x.to === nach && (!x.promotion || x.promotion === (umw || 'q')));
@@ -343,7 +343,7 @@ function strategieSeite(id) {
   let h = kopf(s.titel, s.kurz, ['strategie', 'Mittelspiel']);
   h += `<div class="card">${s.text.map(t => `<p style="margin:0 0 10px">${esc(t)}</p>`).join('')}</div>`;
   h += `<div class="card tip"><b>Merke</b><span>${esc(s.merke)}</span></div>`;
-  h += `<h2>Passende Puzzles</h2>` + (daten.puz ? s.puzzles.map(g => kachel('puz:' + g, daten.puz[g].name, 'Puzzles von Lichess', geloest(g) ? `${geloest(g)} gelöst` : '')).join('') : warte());
+  h += `<h2>Passende Puzzles</h2>` + (daten.puz ? s.puzzles.map(g => kachel('puz:' + g, daten.puz[g].name, 'Puzzles', geloest(g) ? `${geloest(g)} gelöst` : '')).join('') : warte());
   return h;
 }
 
@@ -367,7 +367,7 @@ function endspielSeite(id) {
   if (e.ueben.length) {
     h += `<h2>Üben</h2>` + (daten.end ? e.ueben.map(i => { const s = daten.end.find(x => x.id === i); return s ? kachel('stell:' + i, s.titel, s.ziel, sp.end[i] ? 'gelöst' : '') : ''; }).join('') : warte());
   }
-  if (e.puzzles.length) h += `<h2>Passende Puzzles</h2>` + (daten.puz ? e.puzzles.map(g => kachel('puz:' + g, daten.puz[g].name, 'Puzzles von Lichess', geloest(g) ? `${geloest(g)} gelöst` : '')).join('') : warte());
+  if (e.puzzles.length) h += `<h2>Passende Puzzles</h2>` + (daten.puz ? e.puzzles.map(g => kachel('puz:' + g, daten.puz[g].name, 'Puzzles', geloest(g) ? `${geloest(g)} gelöst` : '')).join('') : warte());
   return h;
 }
 function stellungSeite(id) {
@@ -399,7 +399,7 @@ const PUZZLE_GRUPPEN = [
 function puzzleMenue() {
   let h = kopf('Puzzles', 'Wähle ein Thema', ['hub', 'Lernen']);
   if (!daten.puz) return h + warte();
-  return h + PUZZLE_GRUPPEN.map(g => `<h2>${esc(g.titel)}</h2>` + g.ids.map(id => themaKachel(id, '', LIVE_THEMEN[id] ? 'Nur mit Internet' : 'Von Lichess')).join('')).join('');
+  return h + PUZZLE_GRUPPEN.map(g => `<h2>${esc(g.titel)}</h2>` + g.ids.map(id => themaKachel(id, '', LIVE_THEMEN[id] ? 'Nur mit Internet' : 'Puzzles')).join('')).join('');
 }
 /* Vorrat: je Thema liegt das nächste Puzzle schon bereit, damit es nach dem Lösen sofort weitergeht. */
 const vorrat = {}, laedt = {};
@@ -443,7 +443,7 @@ function puzzleSeite(g) {
   const gel = ((sp.puz[g] && sp.puz[g].ids) || []).length;
   if (!T || T.art !== 'puz' || T.gruppe !== g) {
     const v = vorrat[g];
-    if (!v) { nachladen(g); return kopf(d.name, `${gel} gelöst`, zurueck) + '<div class="card mute">Hole ein Puzzle von Lichess …</div>'; }
+    if (!v) { nachladen(g); return kopf(d.name, `${gel} gelöst`, zurueck) + '<div class="card mute">Hole ein Puzzle …</div>'; }
     if (!v.p) return kopf(d.name, `${gel} gelöst`, zurueck) + '<div class="card">Dieses Thema gibt es nur mit Internet.</div><button class="bigbtn" data-ln="erneut">Nochmal versuchen</button>';
     delete vorrat[g];
     const [pid, fen, zuege, wertung] = v.p;
@@ -459,7 +459,7 @@ function puzzleSeite(g) {
     umdrehen: T.spieler === 'b',
     fertigHtml: () => '<p class="ln-weiter">Nächstes Puzzle …</p>',
   });
-  h += `<p class="ln-quelle">${T.live ? 'Live von' : 'Gespeichertes Puzzle von'} <a href="https://lichess.org/training/${esc(T.pid)}" target="_blank" rel="noopener">Lichess #${esc(T.pid)}</a></p>`;
+  if (!T.live) h += '<p class="ln-quelle">Gespeichertes Puzzle</p>';
   return h;
 }
 
