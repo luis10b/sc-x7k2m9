@@ -629,3 +629,8 @@ a.fs-ueben{display:block;text-align:center;text-decoration:none}
 .fs-art{padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700}
 .fs-art.patzer{background:var(--bad-bg);color:var(--bad-t)}.fs-art.fehler{background:var(--warn-bg);color:var(--warn-t)}
 .fs-regeln{padding:4px 18px;margin-top:18px}.fs-regeln li{margin:6px 0}
+.ba-wert{display:block;margin-top:8px;font-size:20px;color:var(--accent)}
+.rv-hinweis{margin:0 6px 12px}
+.h-um{background:var(--card2);margin:0 0 14px}
+.h-um>button{font-size:13px;padding:7px 4px}
+.h-um.h-zeit{margin:14px 0 0}

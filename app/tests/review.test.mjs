@@ -5,7 +5,7 @@ import { Chess } from '../vendor/chess.js';
 import { BUCH } from '../js/eroeffnungen.js';
 import { materialVerlust } from '../js/material.js';
 import { tagError, genauigkeit } from '../js/analyze.js';
-import { bewerte, buchStand, mattIn } from '../js/review-core.js';
+import { bewerte, buchStand, mattIn , partieWertung, erwarteterVerlust } from '../js/review-core.js';
 
 const partie = (...sans) => { const c = new Chess(); sans.forEach(s => c.move(s)); return c.history({ verbose: true }); };
 
@@ -72,4 +72,13 @@ test('Brillant nur, wenn die gezogene Figur wirklich geopfert wird', () => {
   const haengt = partie('e4', 'e5', 'Nf3', 'd6', 'Ng5', 'h6', 'd3');
   const r = bewerte(haengt, { evals: Array(8).fill(20), bests: haengt.map(m => m.from + m.to), zweit: [], pvs: [] }).reihen;
   assert.notEqual(r.at(-1).klasse, 'brillant');
+});
+
+test('Partie-Wertung: saubere Partie höher, wilde tiefer, nie weiter als 400 weg', () => {
+  const ruhig = Array(41).fill(20), wild = Array.from({ length: 41 }, (_, i) => (i % 2 ? -300 : 300));
+  const gut = partieWertung(ruhig, 'w', 1200, 'rapid'), schlecht = partieWertung(wild, 'w', 1200, 'rapid');
+  assert.ok(gut > 1200 && gut <= 1600, String(gut)); assert.ok(schlecht < 1200 && schlecht >= 800, String(schlecht));
+  assert.ok(erwarteterVerlust(400) > erwarteterVerlust(2000));
+  assert.equal(partieWertung(ruhig, 'w', 1200, 'bullet'), null); assert.equal(partieWertung(ruhig, 'w', null, 'rapid'), null);
+  assert.equal(partieWertung([20, 20, 20], 'w', 1200, 'rapid'), null);
 });

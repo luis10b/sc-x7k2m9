@@ -56,7 +56,7 @@ export function zeigeFremd(g, ply = 0) {
   const farbe = g.color === 'Weiss' ? 'w' : 'b';
   const c = new Chess(); c.loadPgn(g.pgn);
   const kopf = c.header();
-  A.fremd = { id: g.id, pgn: g.pgn, farbe, gegner: { art: 'fremd' }, namen: { w: kopf.White || 'Weiss', b: kopf.Black || 'Schwarz' }, analyse: ablage.get('review', {})[g.id] || null };
+  A.fremd = { id: g.id, pgn: g.pgn, farbe, gegner: { art: 'fremd' }, namen: { w: kopf.White || 'Weiss', b: kopf.Black || 'Schwarz' }, elo: { w: g.eloW || null, b: g.eloB || null }, format: g.format || g.time_class || null, analyse: ablage.get('review', {})[g.id] || null };
   Object.assign(A, { schirm: 'analyse', analyseId: g.id, ply });
   if (!aktuell(A.fremd.analyse)) starteAnalyse(A.fremd);
   if (location.hash === '#spielen') neuZeichnen(); else location.hash = '#spielen';

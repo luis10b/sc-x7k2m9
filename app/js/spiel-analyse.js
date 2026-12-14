@@ -6,7 +6,7 @@ import { reihe, anzahlMotoren } from './analyse-reihe.js';
 import { brett, fenKarte } from './blind-brett.js';
 import { uciToMove } from './analyze.js';
 import { zuegeAusPgn, endwert } from './blind-analyse-core.js';
-import { bewerte, chance, folge, mattIn, sanDe, KLASSEN, SCHLECHT } from './review-core.js';
+import { bewerte, chance, folge, mattIn, sanDe, partieWertung, KLASSEN, SCHLECHT } from './review-core.js';
 
 export { sanDe };
 /** Rechenaufwand je Stellung, passend zur Einstellung «Schnell / Normal / Genau». */
@@ -117,12 +117,14 @@ const symbol = k => `<span class="rv-symbol" style="background:${KLASSEN[k].farb
 const kopf = unter => `<div class="sp-kopf"><button type="button" class="chip" data-sa="zu">‹ Zurück</button><h1>Analyse</h1></div>${unter ? `<p class="rv-eroeffnung">${esc(unter)}</p>` : ''}`;
 
 function uebersicht(rec, w, namen) {
-  const seite = f => `<div class="ba-seite${rec.farbe === f && rec.gegner && rec.gegner.art !== 'zweit' ? ' ich' : ''}"><span class="rv-name"><i class="rv-farbe ${f}"></i>${esc(namen[f])}</span><b class="ba-acc">${w.acc[f] != null ? w.acc[f] : '–'}</b><small class="mute">Genauigkeit</small></div>`;
+  const wertung = f => partieWertung(w.a.evals, f, rec.elo && rec.elo[f], rec.format);
+  const zeile = f => (wertung(f) ? `<b class="ba-wert">≈ ${wertung(f)}</b><small class="mute">Partie-Wertung</small>` : '');
+  const seite = f => `<div class="ba-seite${rec.farbe === f && rec.gegner && rec.gegner.art !== 'zweit' ? ' ich' : ''}"><span class="rv-name"><i class="rv-farbe ${f}"></i>${esc(namen[f])}</span><b class="ba-acc">${w.acc[f] != null ? w.acc[f] : '–'}</b><small class="mute">Genauigkeit</small>${zeile(f)}</div>`;
   const zeilenK = ['brillant', 'grossartig', 'buch', 'bester', 'ausgezeichnet', 'gut', 'ungenau', 'verpasst', 'fehler', 'patzer'].map(k =>
     `<div class="rv-zahlzeile"><b style="color:${KLASSEN[k].farbe}">${w.zahlen.w[k]}</b><span>${symbol(k)}${KLASSEN[k].name}</span><b style="color:${KLASSEN[k].farbe}">${w.zahlen.b[k]}</b></div>`).join('');
   return `<div class="ba-seiten">${seite('w')}${seite('b')}</div>
     <button type="button" class="bigbtn" data-sa="schritt" data-d="1">Partie durchgehen</button>
-    <div class="card rv-zahlen">${zeilenK}</div>`;
+    <div class="card rv-zahlen">${zeilenK}</div>${wertung('w') || wertung('b') ? '<p class="mute small rv-hinweis">Die Partie-Wertung ist eine Schätzung aus deiner Wertung und der Qualität deiner Züge. Aus einer einzelnen Partie lässt sie sich nicht genau bestimmen.</p>' : ''}`;
 }
 
 /** Ansicht. rec: {id, pgn, farbe, gegner, analyse}, ply = angezeigter Halbzug, namen: {w, b}. */

@@ -2811,4 +2811,9 @@ export default [
 ["Besser:", "Mieux :"],
 ["Keine Fehler gefunden.", "Aucune erreur trouvée."],
 ["In deinen letzten Partien gibt es keine groben Fehler.", "Aucune erreur grave dans tes dernières parties."],
+["Partie-Wertung", "Niveau de la partie"],
+["Die Partie-Wertung ist eine Schätzung aus deiner Wertung und der Qualität deiner Züge. Aus einer einzelnen Partie lässt sie sich nicht genau bestimmen.", "Le niveau de la partie est une estimation à partir de ton classement et de la qualité de tes coups. Une seule partie ne permet pas de le déterminer exactement."],
+["1 Tag", "1 jour"],
+["Noch nicht geladen.", "Pas encore chargé."],
+["7 Tage", "7 jours"],
 ];

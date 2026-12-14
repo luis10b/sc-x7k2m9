@@ -33,6 +33,27 @@ export function accAus(a) {
   if (!a || !a.evals || a.evals.length < 2 || a.evals.some(v => v == null)) return (a && a.acc) || { w: null, b: null };
   return genauigkeit(a.evals.map(chance), a.evals.slice(1).map((_, i) => (i % 2 ? 'b' : 'w')));
 }
+/* Partie-Wertung («wie stark war diese Partie gespielt?»). Geeicht an 340 öffentlichen Chess.com-Partien (Blitz und
+ * Schnellschach, 680 Seiten): Im Schnitt verliert ein Zug 15.0 − 1.448·ln(Wertung) Prozentpunkte Gewinnchance. Eine
+ * einzelne Partie sagt wenig über die Stärke, darum ist die eigene Wertung der Ausgangspunkt und die Partie
+ * verschiebt sie um höchstens 400. */
+export const erwarteterVerlust = elo => 15.0 - 1.448 * Math.log(Math.max(200, Math.min(3000, elo)));
+export const WERTUNG_FUER = ['blitz', 'rapid'];   // für andere Zeitformate wurde nicht geeicht
+/** evals: Werte je Stellung aus Weiss-Sicht (Weiss beginnt), farbe 'w'/'b', elo: Wertung des Spielers in dieser Partie.
+ *  Gibt die Wertung auf 50 gerundet, oder null (unbekannt, unvollständig oder unter 10 eigene Züge). */
+export function partieWertung(evals, farbe, elo, format) {
+  if (!elo || !WERTUNG_FUER.includes(format) || !evals || evals.some(v => v == null)) return null;
+  let n = 0, verlust = 0;
+  for (let i = farbe === 'w' ? 0 : 1; i + 1 < evals.length; i += 2, n++) {
+    const s = farbe === 'w' ? 1 : -1, sicht = cp => (s > 0 ? chance(cp) : 100 - chance(cp));
+    verlust += Math.max(0, sicht(evals[i]) - sicht(evals[i + 1]));
+  }
+  if (n < 10) return null;
+  const erwartet = erwarteterVerlust(elo);
+  const abstand = Math.max(-400, Math.min(400, 450 * (erwartet - verlust / n) / erwartet)) * n / (n + 12);
+  return Math.max(100, Math.round((elo + abstand) / 50) * 50);
+}
+
 /** Matt in wie vielen Zügen? (positiv: Weiss setzt matt), sonst null. */
 export const mattIn = cp => (cp != null && Math.abs(cp) > MATE - 100 ? Math.sign(cp) * Math.max(0, MATE - Math.abs(cp)) : null);
 

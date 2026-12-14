@@ -1,5 +1,5 @@
 // Reiter «Analyse»: alle letzten Partien, egal welches Zeitformat. Reine Logik, von tests/partien.test.mjs geprüft.
-import { accAus } from './review-core.js';
+import { accAus, partieWertung } from './review-core.js';
 
 export const FILTER = [['alle', 'Alle'], ['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Schnell'], ['daily', 'Fern']];
 const GLEICH = { ultraBullet: 'bullet', classical: 'rapid', correspondence: 'daily' };
@@ -28,6 +28,7 @@ export function zusammen(letzte, analysiert, review, profil) {
     const a = review[g.id];
     const acc = a ? accAus(a) : null;
     if (acc && acc[g.farbe] != null) g.acc = acc[g.farbe];   // die gründliche Analyse ist genauer
+    g.wertung = a ? partieWertung(a.evals, g.farbe, g.farbe === 'w' ? g.eloW : g.eloB, g.format) : null;
   }
   return [...nach.values()].filter(g => konten.has(klein(g.account))).sort((a, b) => (b.ts || 0) - (a.ts || 0));
 }

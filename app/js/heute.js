@@ -136,7 +136,7 @@ const partienText = n => `${n} ${n === 1 ? 'Partie' : 'Partien'}`;
 // ------------------------------------------------------------ Seite
 /** ctx: {profile, p (Plan), games (passende Partien), allGames, ratings, store} */
 export function viewHeute(ctx) {
-  const { profile, games, allGames, ratings, store } = ctx;
+  const { profile, games, allGames, ratings, store, formate } = ctx;
   const { heute, aufgaben, pause, log, k, l, flamme } = tagesStand(ctx);
   const le = leiterStand(), now = new Date();
 
@@ -172,17 +172,24 @@ export function viewHeute(ctx) {
 
   // Rating und Partien: nur die letzten Tage, siehe TAGE_STATISTIK (alles zusammen steht im Profil)
   const z = zeitformat(profile), jetzt = Math.floor(Date.now() / 1000), ab = jetzt - TAGE_STATISTIK * 86400;
-  const basis = wertungsBasis(ratings);
-  const schnitt = mittelRating(basis), punkte = ratingPunkte(basis), verlauf = ratingFenster(punkte, ab);
+  // Die Karte lässt sich zwischen den Zeitformaten und zwischen 1 und 7 Tagen umschalten
+  const wahl = store.get('heute.wahl', {}), rz = ZEITFORMATE[wahl.z] ? wahl.z : z, tage = wahl.tage === 1 ? 1 : TAGE_STATISTIK;
+  const eintraege = (formate && formate[rz]) || (rz === z ? ratings : []);
+  const basis = wertungsBasis(eintraege);
+  const schnitt = mittelRating(basis), punkte = ratingPunkte(basis), verlauf = ratingFenster(punkte, jetzt - tage * 86400);
   const delta = verlauf.length > 1 && schnitt != null ? schnitt - verlauf[0] : null;
-  const ziel = profile.goal || nextGoal(schnitt);
-  const start = profile.goal ? Math.min(punkte.length ? Math.min(...punkte.map(x => x.v)) : ziel - 200, ziel - 100) : ziel - 100;
+  const eigenes = rz === z && profile.goal;   // das Ziel aus dem Profil gehört zum Zeitformat des Trainings
+  const ziel = eigenes ? profile.goal : nextGoal(schnitt);
+  const start = eigenes ? Math.min(punkte.length ? Math.min(...punkte.map(x => x.v)) : ziel - 200, ziel - 100) : ziel - 100;
   const ruhig = schnitt != null && punkte.length && !verlauf.length;
+  const knopf = (art, wert, name, an) => `<button type="button" data-${art}="${wert}" class="${an ? 'on' : ''}" aria-pressed="${an}">${name}</button>`;
   h += '</div><div>';
-  h += titel(ratingTitel(basis), `${ZEITFORMATE[z]} · ${TAGE_STATISTIK} Tage`);
-  h += `<section class="h-karte"><div class="h-rating"><div><b>${schnitt ?? '–'}</b>${ruhig ? '<span class="h-delta">keine Partie</span>' : aenderung(delta, delta > 0)}</div>${linie(verlauf, 44, 'gross')}</div>
-    ${schnitt != null ? `${balken((schnitt - start) / (ziel - start))}<div class="h-skala"><span>${schnitt < ziel ? `noch ${ziel - schnitt}` : 'erreicht'}</span><span>Ziel ${ziel}</span></div>` : `<p class="h-leer">Noch keine Wertung in ${esc(ZEITFORMATE[z])}.</p>`}
-    ${ratings.length > 1 ? `<div class="h-konten">${ratings.map(r => `<span><small>${esc(r.label)}${r.source === 'lichess' ? ' · Lichess' : ''}</small><b>${r.value ?? '–'}</b></span>`).join('')}</div>` : ''}</section>`;
+  h += titel(ratingTitel(basis));
+  h += `<section class="h-karte"><div class="umschalter h-um">${[['rapid', 'Schnell'], ['blitz', 'Blitz'], ['bullet', 'Bullet']].map(([k, n]) => knopf('hz', k, n, rz === k)).join('')}</div>
+    <div class="h-rating"><div><b>${schnitt ?? '–'}</b>${ruhig ? '<span class="h-delta">keine Partie</span>' : aenderung(delta, delta > 0)}</div>${linie(verlauf, 44, 'gross')}</div>
+    ${schnitt != null ? `${balken((schnitt - start) / (ziel - start))}<div class="h-skala"><span>${schnitt < ziel ? `noch ${ziel - schnitt}` : 'erreicht'}</span><span>Ziel ${ziel}</span></div>` : `<p class="h-leer">${formate || rz === z ? `Noch keine Wertung in ${esc(ZEITFORMATE[rz])}.` : 'Noch nicht geladen.'}</p>`}
+    ${eintraege.length > 1 ? `<div class="h-konten">${eintraege.map(r => `<span><small>${esc(r.label)}${r.source === 'lichess' ? ' · Lichess' : ''}</small><b>${r.value ?? '–'}</b></span>`).join('')}</div>` : ''}
+    <div class="umschalter h-um h-zeit">${knopf('ht', 1, '1 Tag', tage === 1)}${knopf('ht', TAGE_STATISTIK, '7 Tage', tage !== 1)}</div></section>`;
 
   // Kennzahlen
   h += titel('Deine Partien', `letzte ${TAGE_STATISTIK} Tage`);
@@ -224,6 +231,13 @@ export function gesamtHtml({ profile, games, ratings }) {
 }
 
 document.addEventListener('click', ev => {
+  const um = ev.target.closest && ev.target.closest('[data-hz],[data-ht]');
+  if (um && ablage) {
+    const w = ablage.get('heute.wahl', {});
+    ablage.set('heute.wahl', um.dataset.hz ? { ...w, z: um.dataset.hz } : { ...w, tage: Number(um.dataset.ht) });
+    neuZeichnen();
+    return;
+  }
   const t = ev.target.closest && ev.target.closest('[data-haken]');
   if (!t || !ablage) return;
   ablage.setDone(t.dataset.haken, t.getAttribute('aria-pressed') !== 'true');

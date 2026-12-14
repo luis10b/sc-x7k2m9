@@ -22,7 +22,7 @@ import { pushAusschalten } from './push.js';
 import { leereGeraet } from './abgleich.js';
 import { avatar, fotoWaehlen } from './bild.js';
 import { viewHeute as heuteSeite, startHeute, langzeitHtml, tagesStand, gesamtHtml } from './heute.js';
-import { ZEITFORMATE, zeitformat, passendeSpiele } from './heute-plan.js';
+import { ZEITFORMATE, zeitformat, passendeSpiele, wertungenAus } from './heute-plan.js';
 import { isoVon } from './heute-core.js';
 import { startBogen } from './bogen.js';
 import { fehlerHtml, fehlerKlick } from './fehler-seite.js';
@@ -134,14 +134,35 @@ async function sync() {
     if (engine) engine.terminate();
     S.engine = null; S.syncing = false; S.progress = null; S.stop = false;
     banner(); render(true);
-    if (S.nochmal) { S.nochmal = false; await sync(); } else aktualisiere();
+    if (S.nochmal) { S.nochmal = false; await sync(); } else vorbereiten();
   }
 }
 
 // ------------------------------------------------------------ Hilfen
 const currentTab = () => { const t = (location.hash || '#heute').slice(1).split(':')[0]; return VIEWS[t] ? t : 'heute'; };
 const plan = () => buildPlan({ profile: S.profile, ratings: primaryRatings(), games: meine(), puzzles: S.puzzles });
-const heuteDaten = () => ({ spiel: { laufend: laufendePartie(), wertung: appWertung().r }, profile: S.profile, p: plan(), games: meine(), allGames: S.games, ratings: S.ratings, store });
+const wertungenDa = () => { const w = store.get('formate', null); return w && S.profile && w.wer === JSON.stringify([S.profile.chesscom, S.profile.lichess]) ? w : null; };
+const heuteDaten = () => ({ formate: wertungenDa()?.je || null, spiel: { laufend: laufendePartie(), wertung: appWertung().r }, profile: S.profile, p: plan(), games: meine(), allGames: S.games, ratings: S.ratings, store });
+
+/** Rating in Schnell, Blitz und Bullet für die Karte auf «Heute», höchstens alle fünf Minuten neu. */
+let holtWertungen = false;
+async function holeWertungen() {
+  const p = S.profile, da = wertungenDa();
+  if (!p || holtWertungen || (da && Date.now() - da.am < 5 * 60 * 1000)) return;
+  holtWertungen = true;
+  const je = { rapid: [], blitz: [], bullet: [] };
+  let fehlt = false;
+  for (const [quelle, u] of [...p.chesscom.map(u => ['chess.com', u]), ...(p.lichess ? [['lichess', p.lichess]] : [])]) {
+    try {
+      const { games, aktuell } = await src.fetchWertungen(quelle, u);
+      for (const [z, r] of Object.entries(wertungenAus(games, aktuell, u, quelle))) je[z].push(r);
+    } catch (e) { fehlt = true; }
+  }
+  holtWertungen = false;
+  if (fehlt || S.profile !== p) return;   // lieber der alte Stand als ein halber
+  store.set('formate', { am: Date.now(), wer: JSON.stringify([p.chesscom, p.lichess]), je });
+  if (currentTab() === 'heute') render(true);
+}
 
 // ------------------------------------------------------------ Anmeldung / Profil
 function formState() {
@@ -321,7 +342,8 @@ document.addEventListener('click', async e => {
     if (!t.dataset.rv) return;
   }
   if (t.dataset.rv) {
-    const g = S.games.find(x => x.id === t.dataset.rv && x.pgn) || findePartie(t.dataset.rv);
+    const geholt = findePartie(t.dataset.rv), geuebt = S.games.find(x => x.id === t.dataset.rv && x.pgn);
+    const g = geholt || geuebt ? { ...geholt, ...geuebt } : null;   // die geholte kennt die Wertungen beider Seiten
     if (g && g.pgn) zeigeFremd({ ...g, color: g.color || (g.farbe === 'w' ? 'Weiss' : 'Schwarz') }, Number(t.dataset.ply) || 0);
     return;
   }
@@ -387,7 +409,7 @@ startSpiel(() => { if (currentTab() === 'spielen') render(true); }, store);
 setzeFreunde(freundKonten);
 startPartien({ ablage: store, neu: () => { if (currentTab() === 'partien') render(true); }, profil: () => S.profile, analysiert: () => S.games, rechne: rechneVor, frei: () => !S.syncing });
 // Partien holen und vorrechnen: kurz nach dem Start, dann alle fünf Minuten, solange die App offen ist
-const vorbereiten = () => { if (document.visibilityState === 'visible' && !S.syncing) aktualisiere(); };
+const vorbereiten = () => { if (document.visibilityState === 'visible' && !S.syncing) { aktualisiere(); holeWertungen(); } };
 setTimeout(vorbereiten, 4000);
 setInterval(vorbereiten, 5 * 60 * 1000);
 startModi({ neu: () => { if (['uebefehler', 'sturm', 'raten'].includes(currentTab())) render(true); }, ablage: store, partien: () => meine(), rangliste: sturmRangliste });

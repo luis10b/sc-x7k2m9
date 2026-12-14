@@ -126,3 +126,13 @@ export function bilanz(ratings) {
   const best = g.map(x => x.best).filter(Boolean);
   return { partien: mitErgebnis + summe('partien'), siegQuote: mitErgebnis ? Math.round(100 * summe('siege') / mitErgebnis) : null, best: best.length ? Math.max(...best) : null };
 }
+
+/** Rating je Zeitformat für die Karte auf «Heute». games: [{timeClass, ts, myRating, result}] eines Accounts,
+ *  aktuell: {rapid, blitz, bullet} heutige Werte. Ergebnis je Format in der Form der gespeicherten Ratings. */
+export function wertungenAus(games, aktuell, label, source) {
+  return Object.fromEntries(Object.keys(ZEITFORMATE).map(z => {
+    const hist = games.filter(g => g.timeClass === z && g.myRating != null).map(g => [g.ts, g.myRating, g.result]).sort((a, b) => a[0] - b[0]);
+    const value = aktuell[z] ?? (hist.length ? hist[hist.length - 1][1] : null);
+    return [z, { label, source, cls: z, value, hist }];
+  }));
+}

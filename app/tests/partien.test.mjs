@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { zusammen, kennzahlen, tagName, formatVon } from '../js/partien-core.js';
 import { uebersicht } from '../js/fehler-core.js';
+import { wertungenAus } from '../js/heute-plan.js';
 
 const profil = { chesscom: ['Alex'], lichess: '' };
 const neu = (id, ts, timeClass, result = 'Sieg') => ({ id, account: 'alex', ts, timeClass, result, farbe: 'w', pgn: '1. e4 *' });
@@ -34,4 +35,11 @@ test('Fehler-Seite: Muster, Phasen und Patzer, ohne Ungenauigkeiten', () => {
   const u = uebersicht([{ errors: [e('Blunder', 'Figur eingestellt', 'Endspiel'), e('Mistake', 'Figur eingestellt', 'Endspiel'), e('Inaccuracy', 'Gabel zugelassen', 'Eröffnung')] }, { errors: [] }]);
   assert.deepEqual(u.muster, [['Figur eingestellt', 2]]);
   assert.equal(u.phasen.Endspiel, 2); assert.equal(u.proPartie, 1); assert.equal(u.patzer, 1); assert.equal(u.sauber, 1);
+});
+
+test('Rating je Zeitformat für die Startseite', () => {
+  const g = (timeClass, ts, myRating) => ({ timeClass, ts, myRating, result: 'Sieg' });
+  const w = wertungenAus([g('blitz', 20, 900), g('rapid', 5, 1200), g('blitz', 10, 880)], { rapid: 1210 }, 'alex', 'chess.com');
+  assert.equal(w.rapid.value, 1210); assert.equal(w.blitz.value, 900); assert.equal(w.bullet.value, null);
+  assert.deepEqual(w.blitz.hist.map(h => h[1]), [880, 900]);
 });

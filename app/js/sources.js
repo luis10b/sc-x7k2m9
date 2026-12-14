@@ -110,6 +110,18 @@ export async function fetchLichessGames(user, { limit = 20, timeClass = 'rapid' 
   return { games, rating, gesamt };
 }
 
+/** Für die Rating-Karte: alle Partien der letzten zwei Monate eines Accounts und die heutigen Werte je Zeitformat. */
+export async function fetchWertungen(quelle, user) {
+  const u = user.trim(), lichess = quelle === 'lichess';
+  const { games } = lichess ? await fetchLichessGames(u, { limit: 100, timeClass: '' }) : await fetchChessCom(u, { limit: 3000, maxArchives: 2, timeClass: '' });
+  const aktuell = {};
+  try {
+    const d = await getJSON(lichess ? `${LI}/api/user/${encodeURIComponent(u)}` : `${CC}${encodeURIComponent(u)}/stats`);
+    for (const z of ['rapid', 'blitz', 'bullet']) aktuell[z] = (lichess ? d.perfs?.[z]?.games && d.perfs[z].rating : d['chess_' + z]?.last?.rating) || undefined;
+  } catch (e) { /* dann zählt der Wert der letzten Partie */ }
+  return { games, aktuell };
+}
+
 /** Zählt die seit «seit» (Sekunden) beendeten Partien im Zeitformat, über alle Accounts. Für den Haken «Partien spielen».
  *  Wirft, wenn ein Account nicht abgefragt werden konnte (dann bleibt der alte Stand stehen). */
 export async function countGamesSince({ chesscom = [], lichess = '' }, timeClass, seit) {

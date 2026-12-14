@@ -14,14 +14,14 @@ let ab = null;   // { ablage, neu, profil, analysiert, rechne, frei }
 const E = { filter: 'alle', konto: 'alle', menge: SEITE, laedt: false, fehler: null, versuch: 0, liste: [] };
 
 export function startPartien(haken) { ab = haken; }
-export const findePartie = id => E.liste.find(g => g.id === id);
+export const findePartie = id => E.liste.find(g => g.id === id) || (ab.ablage.get('letzte', null)?.games || []).find(g => g.id === id);
 
 /** Alle paar Minuten (js/main.js): neue Partien holen und die neusten im Voraus rechnen, damit beim Antippen nichts wartet. */
 export async function aktualisiere() {
   const p = ab.profil();
   if (!p || E.laedt) return;
   const cache = ab.ablage.get('letzte', null);
-  if (!cache || cache.wer !== JSON.stringify(kontenVon(p)) || Date.now() - cache.am > FRISCH) await hole();
+  if (!cache || cache.wer !== JSON.stringify([STAND, kontenVon(p)]) || Date.now() - cache.am > FRISCH) await hole();
   vorrechnen();
 }
 function vorrechnen() {
@@ -30,10 +30,11 @@ function vorrechnen() {
   for (const g of zusammen(cache.games, ab.analysiert(), {}, p).filter(g => g.pgn).slice(0, VORAUS)) ab.rechne(g);
 }
 
+const STAND = 2;   // Form der gemerkten Liste; ältere wird neu geholt
 const kontenVon = p => [...p.chesscom.map(u => ['chess.com', u]), ...(p.lichess ? [['lichess', p.lichess]] : [])];
 
 async function hole() {
-  const p = ab.profil(), wer = JSON.stringify(kontenVon(p));
+  const p = ab.profil(), wer = JSON.stringify([STAND, kontenVon(p)]);
   E.laedt = true; E.versuch = Date.now(); E.fehler = null;
   const alle = [], fehler = [];
   for (const [quelle, u] of kontenVon(p)) {
@@ -52,6 +53,7 @@ async function hole() {
         id: g.id, account: g.account, ts: g.ts, date: g.date, farbe: g.me, result: g.result, url: g.url, pgn: kurzPgn(c, hist),
         timeClass: g.timeClass, gegner: c.header()[g.me === 'w' ? 'Black' : 'White'] || '', gegnerElo: g.oppRating || null,
         opening: g.opening, zuege: Math.ceil(hist.length / 2),
+        eloW: Number(c.header().WhiteElo) || null, eloB: Number(c.header().BlackElo) || null,
       });
     } catch (e) { /* unlesbare Partie auslassen */ }
   }
@@ -70,7 +72,7 @@ function zeile(g) {
     <div class="m"><b>${esc(g.gegner || 'Gegner')}${g.gegnerElo ? ` <span class="pt-elo">${esc(g.gegnerElo)}</span>` : ''}</b>
       <span class="mute small">${esc(FORMAT[g.format] || g.format)} · ${farbe} · ${esc(g.zuege)} Züge</span>
       ${g.opening ? `<span class="mute small pt-eroeffnung">${esc(g.opening)}</span>` : ''}</div>
-    <div class="r">${g.acc != null ? `<b>${Math.round(g.acc)} %</b>${g.fehler != null ? `${g.fehler} Fehler` : 'Genauigkeit'}` : '<span class="pt-neu">Analysieren</span>'}</div>
+    <div class="r">${g.acc != null ? `<b>${Math.round(g.acc)} %</b>${g.wertung ? `≈ ${g.wertung}` : g.fehler != null ? `${g.fehler} Fehler` : 'Genauigkeit'}` : '<span class="pt-neu">Analysieren</span>'}</div>
     <span class="mute">›</span>`;
   return g.pgn ? `<button type="button" class="game ${esc(g.result)}" data-rv="${esc(g.id)}">${body}</button>`
     : `<a class="game ${esc(g.result)}" href="${esc(g.url)}" target="_blank" rel="noopener">${body}</a>`;
@@ -78,7 +80,7 @@ function zeile(g) {
 
 /** Inhalt des Reiters unter dem Umschalter. */
 export function partienHtml() {
-  const p = ab.profil(), cache = ab.ablage.get('letzte', null), wer = JSON.stringify(kontenVon(p));
+  const p = ab.profil(), cache = ab.ablage.get('letzte', null), wer = JSON.stringify([STAND, kontenVon(p)]);
   const passt = cache && cache.wer === wer;
   if (!E.laedt && (!passt || Date.now() - cache.am > FRISCH) && Date.now() - E.versuch > 30000) hole();
   E.liste = zusammen(passt ? cache.games : [], ab.analysiert(), ab.ablage.get('review', {}), p);
