@@ -185,10 +185,10 @@ function beende() {
   sichern(); neuZeichnen();
 }
 /** Eine geholte Partie im Voraus rechnen, damit sie beim Antippen sofort da ist. g: {id, pgn, farbe}. */
-export function rechneVor(g) {
-  if (!aktuell(ablage.get('review', {})[g.id])) starteAnalyse({ id: g.id, pgn: g.pgn, farbe: g.farbe, gegner: { art: 'fremd' } }, true);
+export function rechneVor(g, eilig = false) {
+  if (!aktuell(ablage.get('review', {})[g.id])) starteAnalyse({ id: g.id, pgn: g.pgn, farbe: g.farbe, gegner: { art: 'fremd' } }, true, eilig);
 }
-function starteAnalyse(rec, hinten = false) {
+function starteAnalyse(rec, hinten = false, eilig = false) {
   analysiere(rec, analyse => {
     if (rec.gegner.art === 'fremd') {   // die letzten 40 behalten, der Speicher im Browser ist begrenzt
       const rest = Object.entries(ablage.get('review', {})).filter(([id]) => id !== rec.id).slice(-39);
@@ -199,7 +199,7 @@ function starteAnalyse(rec, hinten = false) {
     }
     ablage.set('spiele', partien().map(r => (r.id === rec.id ? { ...r, analyse } : r)));
     if (A.partie && A.partie.id === rec.id && A.partie.rec) A.partie.rec.analyse = analyse;
-  }, hinten ? null : () => { if (location.hash === '#spielen') neuZeichnen(); }, stufe(), { hinten });
+  }, hinten ? null : () => { if (location.hash === '#spielen') neuZeichnen(); }, stufe(), { hinten, eilig });
 }
 
 // ------------------------------------------------------------ Ansichten

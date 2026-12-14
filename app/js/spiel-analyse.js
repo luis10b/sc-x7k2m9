@@ -28,10 +28,10 @@ const fest = fen => { const ende = endwert(fen); return ende ? { cp: ende.cp, be
 
 /** Rechnet eine Partie durch. rec: {id, pgn}. fertig(analyse) bekommt {v, evals, bests, zweit, pvs, acc: {w, b}}; melden() nach jedem Schritt.
  *  hinten: nur vorrechnen, wenn gerade niemand auf etwas anderes wartet. */
-export function analysiere(rec, fertig, melden, stufe = 12, { hinten = false } = {}) {
+export function analysiere(rec, fertig, melden, stufe = 12, { hinten = false, eilig = false } = {}) {
   const { fens } = zuegeAusPgn(rec.pgn);
   schlange.dazu({
-    id: rec.id, fens, fest, melden, hinten, knoten: KNOTEN[stufe] || KNOTEN[12],
+    id: rec.id, fens, fest, melden, hinten, eilig, knoten: KNOTEN[stufe] || KNOTEN[12],
     fertig: s => {
       const a = { v: 2, evals: s.evals, bests: s.bests, zweit: s.zweit, pvs: s.pvs };
       a.acc = bewerte(verlauf(rec.pgn), a).acc;

@@ -52,3 +52,10 @@ export function tagName(ts, jetzt = new Date()) {
   if (abstand === 1) return 'Gestern';
   return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
 }
+
+/** Von den zuletzt beendeten Partien je Account die, die noch nicht in der Liste stehen und noch nicht gemeldet wurden
+ *  (manche, etwa ohne Züge, kommen nie in die Liste). */
+export function unbekannte(liste, neuste, gemeldet) {
+  const da = new Set(liste.map(g => g.id));
+  return neuste.filter(id => id && !da.has(id) && !gemeldet.has(id));
+}

@@ -2,8 +2,8 @@
 // Geholt wird alles (Bullet bis Fernschach); gerechnet wird erst beim Öffnen. Das Training zählt weiter nur sein Zeitformat.
 import { Chess } from '../vendor/chess.js';
 import { kurzPgn } from './analyze.js';
-import { fetchChessCom } from './sources.js';
-import { FILTER, zusammen, kennzahlen, tagName } from './partien-core.js';
+import { fetchChessCom, neustePartieId } from './sources.js';
+import { FILTER, zusammen, kennzahlen, tagName, unbekannte } from './partien-core.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const JE_KONTO = 80, GESAMT = 150, SEITE = 30, FRISCH = 5 * 60 * 1000;
@@ -27,7 +27,26 @@ export async function aktualisiere() {
 function vorrechnen() {
   const p = ab.profil(), cache = ab.ablage.get('letzte', null);
   if (!p || !cache || !ab.frei()) return;
-  for (const g of zusammen(cache.games, ab.analysiert(), {}, p).filter(g => g.pgn).slice(0, VORAUS)) ab.rechne(g);
+  const dran = zusammen(cache.games, ab.analysiert(), {}, p).filter(g => g.pgn).slice(0, VORAUS);
+  // Eben erst gespielte kommen vor das übrige Vorrechnen (von alt nach neu eingereiht, die neuste steht dann vorne)
+  for (const g of dran.filter(g => frisch.has(g.id)).reverse()) ab.rechne(g, true);
+  for (const g of dran) ab.rechne(g);
+}
+
+const gemeldet = new Set(), frisch = new Set();
+/** Kurz nachsehen, ob eine Partie dazugekommen ist, und nur dann alles neu holen. true, wenn ja. */
+export async function blickeNach() {
+  const p = ab.profil(), cache = ab.ablage.get('letzte', null);
+  if (!p || E.laedt || !cache || cache.wer !== JSON.stringify([STAND, kontenVon(p)])) return false;
+  const neuste = [];
+  for (const u of p.chesscom) {
+    try { neuste.push(await neustePartieId(u)); } catch (e) { /* ohne Netz: beim nächsten Mal */ }
+  }
+  const neu = unbekannte(cache.games, neuste, gemeldet);
+  if (!neu.length || E.laedt) return false;
+  for (const id of neu) { gemeldet.add(id); frisch.add(id); }
+  await hole();
+  return true;
 }
 
 const STAND = 2;   // Form der gemerkten Liste; ältere wird neu geholt

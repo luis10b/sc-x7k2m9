@@ -49,3 +49,12 @@ test('Pause hält nur das Vorrechnen an; Zahl der Engines', async () => {
   assert.equal(gesehen.length, 2);
   assert.deepEqual([anzahlMotoren(2), anzahlMotoren(4), anzahlMotoren(16), anzahlMotoren(undefined)], [1, 2, 3, 2]);
 });
+
+test('Eben gespielte Partie überholt das übrige Vorrechnen', async () => {
+  const { q, gesehen, weiter } = probe(1);
+  q.dazu(auftrag('a', 2, { hinten: true }));
+  q.dazu(auftrag('b', 1, { hinten: true }));
+  q.dazu(auftrag('neu', 1, { hinten: true, eilig: true }));
+  await weiter();
+  assert.deepEqual(gesehen, ['a1', 'neu0', 'a0', 'b0']);
+});

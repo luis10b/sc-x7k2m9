@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { zusammen, kennzahlen, tagName, formatVon } from '../js/partien-core.js';
 import { uebersicht } from '../js/fehler-core.js';
+import { unbekannte } from '../js/partien-core.js';
 import { wertungenAus, zielFuer, mitZeitformat } from '../js/heute-plan.js';
 
 const profil = { chesscom: ['Alex'], lichess: '' };
@@ -50,4 +51,8 @@ test('Ziel-Rating gehört zum Zeitformat, in dem es gesetzt wurde', () => {
   const blitz = mitZeitformat(p, 'blitz');
   assert.equal(zielFuer(blitz), null);
   assert.equal(zielFuer(mitZeitformat(blitz, 'rapid')), 1200);
+});
+
+test('Neue Partie erkennen: nur was weder in der Liste steht noch schon gemeldet ist', () => {
+  assert.deepEqual(unbekannte([{ id: 'cc:1' }], ['cc:1', 'cc:2', null, 'cc:3'], new Set(['cc:3'])), ['cc:2']);
 });

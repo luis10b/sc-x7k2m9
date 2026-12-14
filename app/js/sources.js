@@ -66,6 +66,15 @@ export async function fetchChessCom(user, { limit = 20, maxArchives = 6, timeCla
   return { games, rating, gesamt };
 }
 
+/** Nur der laufende Monat: die id der zuletzt beendeten Partie, sonst null. Billig genug zum häufigen Nachsehen
+ *  (hat sich nichts geändert, antwortet Chess.com ohne Daten). */
+export async function neustePartieId(user, jetzt = new Date()) {
+  const monat = `${jetzt.getUTCFullYear()}/${String(jetzt.getUTCMonth() + 1).padStart(2, '0')}`;
+  const d = await getJSON(`${CC}${encodeURIComponent(user.trim().toLowerCase())}/games/${monat}`, { cache: 'no-cache' });
+  const g = (d.games || []).filter(g => g.rules === 'chess' && g.pgn).pop();
+  return g ? 'cc:' + (String(g.url).match(/(\d+)$/) || [, g.uuid])[1] : null;
+}
+
 /** Für die Rating-Karte: alle Partien der letzten zwei Monate eines Accounts und die heutigen Werte je Zeitformat. */
 export async function fetchWertungen(user) {
   const u = user.trim();

@@ -16,7 +16,7 @@ themeStart();
 spracheStart();
 import { viewLernen, startLernen } from './lernen.js';
 import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung, zeigeFremd, fremdHaken, fremdOffen, rechneVor } from './spiel.js';
-import { startPartien, partienHtml, partienKlick, findePartie, aktualisiere } from './partien-seite.js';
+import { startPartien, partienHtml, partienKlick, findePartie, aktualisiere, blickeNach } from './partien-seite.js';
 import { sturmRangliste, freundKonten, api, startOnline, viewKonto, viewOnline, viewOnlinePartie, viewDuell, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden, viewFreund, speichereBild, benachrichtigungen } from './online.js';
 import { pushAusschalten } from './push.js';
 import { leereGeraet } from './abgleich.js';
@@ -142,9 +142,9 @@ const heuteDaten = () => ({ formate: wertungenDa()?.je || null, spiel: { laufend
 
 /** Rating in Schnell, Blitz und Bullet für die Karte auf «Heute», höchstens alle fünf Minuten neu. */
 let holtWertungen = false;
-async function holeWertungen() {
+async function holeWertungen(sofort = false) {
   const p = S.profile, da = wertungenDa();
-  if (!p || holtWertungen || (da && Date.now() - da.am < 5 * 60 * 1000)) return;
+  if (!p || holtWertungen || (!sofort && da && Date.now() - da.am < 5 * 60 * 1000)) return;
   holtWertungen = true;
   const je = { rapid: [], blitz: [], bullet: [] };
   let fehlt = false;
@@ -362,7 +362,7 @@ document.addEventListener('input', e => {
 // Zurück von Chess.com: neu zeichnen und die heutigen Partien neu zählen
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !S.profile) return;
-  weiterrechnen(); vorbereiten();
+  weiterrechnen(); vorbereiten(); nachsehen();
   if (currentTab() === 'heute') render(true);
   if (Date.now() - S.gezaehlt > 20000) zaehleHeute();
 });
@@ -386,6 +386,15 @@ startPartien({ ablage: store, neu: () => { if (currentTab() === 'partien') rende
 const vorbereiten = () => { if (document.visibilityState === 'visible' && !S.syncing) { aktualisiere(); holeWertungen(); } };
 setTimeout(vorbereiten, 4000);
 setInterval(vorbereiten, 5 * 60 * 1000);
+// Gerade eine Partie beendet? Solange die App offen ist, alle 30 Sekunden kurz nachsehen (und sofort beim Zurückkommen)
+let schautNach = false;
+async function nachsehen() {
+  if (schautNach || document.visibilityState !== 'visible' || !S.profile || S.syncing) return;
+  schautNach = true;
+  try { if (await blickeNach()) { holeWertungen(true); zaehleHeute(); } } finally { schautNach = false; }
+}
+setInterval(nachsehen, 30 * 1000);
+window.addEventListener('focus', nachsehen);
 startModi({ neu: () => { if (['uebefehler', 'sturm', 'raten'].includes(currentTab())) render(true); }, ablage: store, partien: () => meine(), rangliste: sturmRangliste });
 fremdHaken((id, acc) => {   // die gründliche Analyse ist genauer: ihre Zahl gilt auch in der Liste
   const g = S.games.find(x => x.id === id);

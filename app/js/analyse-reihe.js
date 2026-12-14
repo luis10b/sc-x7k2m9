@@ -12,7 +12,7 @@ export function reihe({ neuerMotor, motoren = 1, pausiert = () => false }) {
 
   const stand = id => jobs.get(id)?.stand || null;
 
-  /** auftrag: {id, fens, knoten, fest(fen) → Ergebnis ohne Engine oder null, fertig(stand), melden(), hinten} */
+  /** auftrag: {id, fens, knoten, fest(fen) → Ergebnis ohne Engine oder null, fertig(stand), melden(), hinten, eilig} */
   function dazu(auftrag) {
     const da = jobs.get(auftrag.id);
     if (da) {
@@ -22,7 +22,11 @@ export function reihe({ neuerMotor, motoren = 1, pausiert = () => false }) {
     }
     const n = auftrag.fens.length;
     jobs.set(auftrag.id, { ...auftrag, naechste: n - 1, stand: { fort: 0, von: n, evals: [], bests: [], zweit: [], pvs: [] } });
-    if (auftrag.hinten) folge.push(auftrag.id); else folge.unshift(auftrag.id);
+    if (!auftrag.hinten) folge.unshift(auftrag.id);
+    else {   // eilig (gerade erst gespielt): vor das übrige Vorrechnen, aber hinter alles Angeschaute
+      const i = auftrag.eilig ? folge.findIndex(x => jobs.get(x)?.hinten) : -1;
+      folge.splice(i < 0 ? folge.length : i, 0, auftrag.id);
+    }
     verteile();
   }
 
