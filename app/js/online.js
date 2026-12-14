@@ -15,7 +15,7 @@ import { SW_DATEI } from './push.js';
 import { startOnlineBlind, blindTeile, blindEingabe, blindZuruecksetzen } from './online-blind.js';
 import { nachOben } from './seite.js';
 import { startDuell, holeDuelle, duellListe, duellId, fordereDuell, antworteDuell, zurueckDuell, viewDuell } from './duell.js';
-import { ordneDuelle, sicht, ausgang, standText, ZIEL } from './duell-core.js';
+import { ordneDuelle, sicht, ausgang, ZIEL, MAX_FEHLER } from './duell-core.js';
 
 export const api = neuerClient({ speicher: localStorage });
 export { viewDuell };
@@ -208,7 +208,7 @@ function duellEinladung(el) {
   if (!ich() || route()[0] === 'freunde') return false;
   const mein = ich().id, o = ordneDuelle(duellListe(), mein);
   const offen = o.anMich.find(d => !A.weg.has(d.id));
-  const d = offen || o.dran.find(x => x.von === mein && !sicht(x, mein).ich.start && !A.weg.has(x.id));
+  const d = offen || o.dran.find(x => x.von === mein && !sicht(x, mein).ich.start && !A.weg.has(x.id));   // angenommen, noch nicht gestartet
   if (!d) return false;
   if (!el) { el = document.createElement('div'); el.id = 'einladung'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   const name = esc(person(sicht(d, mein).er.id).anzeigename);
@@ -301,8 +301,7 @@ export function viewOnline() {
   const hin = (d, text, art = '') => `<a class="go ${art}" href="#duell:${esc(d.id)}">${text}</a>`;
   const eintraege = [
     ...du.anMich.map(d => zeile(dGegner(d), 'fordert dich heraus · Puzzle-Duell', knopf('duell-ja', d.id, 'Annehmen') + knopf('duell-nein', d.id, '×', 'ghost'))),
-    ...du.dran.map(d => { const er = sicht(d, mein).er; return zeile(dGegner(d), er.ms != null ? `Puzzle-Duell · Zeit zum Schlagen: ${standText(er)}` : 'Puzzle-Duell · du bist dran', hin(d, 'Spielen')); }),
-    ...du.wartet.map(d => zeile(dGegner(d), `Puzzle-Duell · du: ${standText(sicht(d, mein).ich)}`, hin(d, 'Ansehen', 'ghost'))),
+    ...du.dran.map(d => zeile(dGegner(d), sicht(d, mein).ich.start ? 'Puzzle-Duell · läuft' : 'Puzzle-Duell · bereit zum Start', hin(d, 'Spielen'))),
     ...du.vonMir.map(d => zeile(dGegner(d), 'Herausforderung gesendet · Puzzle-Duell', knopf('duell-zurueck', d.id, 'Zurückziehen', 'ghost'))),
     ...o.anMich.map(p => zeile(gegnerVon(p).anzeigename, `fordert dich heraus · ${p.blind ? 'Blind · ' : ''}${G.zeitText(p.zeit)} · du: ${p.weiss === mein ? 'Weiss' : 'Schwarz'}`, knopf('annehmen', p.id, 'Annehmen') + knopf('ablehnen', p.id, '×', 'ghost'))),
     ...o.laufend.map(p => zeile(gegnerVon(p).anzeigename, `${G.stand(p, mein).binDran ? 'Du bist am Zug' : `${gegnerVon(p).anzeigename} ist am Zug`} · ${p.blind ? 'Blind · ' : ''}${G.zeitText(p.zeit)}`, `<a class="go" href="#online:${esc(p.id)}">Spielen</a>`)),
@@ -311,14 +310,14 @@ export function viewOnline() {
   ];
   if (eintraege.length) h += `<div class="h-titel"><h2>Offen</h2></div><section class="fr-liste">${eintraege.join('')}</section>`;
   const vorbei = du.fertig.filter(d => Date.now() - Date.parse(d.geaendert) < 3 * 86400000).slice(0, 3);
-  if (vorbei.length) h += `<div class="h-titel"><h2>Puzzle-Duelle</h2></div><section class="fr-liste">${vorbei.map(d => zeile(dGegner(d), `${ausgang(d, mein)} · du: ${standText(sicht(d, mein).ich)}`, hin(d, 'Ansehen', 'ghost'))).join('')}</section>`;
+  if (vorbei.length) h += `<div class="h-titel"><h2>Puzzle-Duelle</h2></div><section class="fr-liste">${vorbei.map(d => zeile(dGegner(d), `${ausgang(d, mein)} · ${sicht(d, mein).ich.richtig} : ${sicht(d, mein).er.richtig}`, hin(d, 'Ansehen', 'ghost'))).join('')}</section>`;
   h += `<div class="h-titel"><h2>Deine Freunde</h2><span>du bist @${esc(A.ich.benutzername)}</span></div>`;
   h += fertig.length ? `<section class="fr-liste">${fertig.map(f => {
     const id = andere(f), s = person(id), auf = A.offen === id;
     let z = `<div class="fr-person"><button type="button" class="fr-zeile" data-on="auf" data-id="${esc(id)}" aria-expanded="${auf}">${bild(s.anzeigename)}<span class="fr-name"><b>${esc(s.anzeigename)}</b><small>@${esc(s.benutzername)}</small></span><span class="go">Herausfordern</span></button>`;
     if (auf) {
       z += `<div class="fr-mehr"><div class="umschalter">${[['normal', 'Normal'], ['blind', 'Blind'], ['duell', 'Puzzle-Duell']].map(([k, t]) => `<button type="button" data-on="art" data-id="${k}" class="${art() === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-        ${A.duell ? `<p class="mute small fr-blind">Wer zuerst ${ZIEL} schwere Puzzles löst. Falsche zählen nicht, Tipps gibt es keine.</p>` : `<div class="umschalter">${ZEITEN.map(t => `<button type="button" data-on="zeit" data-id="${t.id}" class="${A.zeit === t.id ? 'on' : ''}">${t.name}</button>`).join('')}</div>
+        ${A.duell ? `<p class="mute small fr-blind">Live gegeneinander: Wer zuerst ${ZIEL} Puzzles löst. Bei ${MAX_FEHLER} Fehlern ist verloren, Tipps gibt es keine.</p>` : `<div class="umschalter">${ZEITEN.map(t => `<button type="button" data-on="zeit" data-id="${t.id}" class="${A.zeit === t.id ? 'on' : ''}">${t.name}</button>`).join('')}</div>
         <div class="umschalter">${[['w', 'Weiss'], ['z', 'Zufall'], ['b', 'Schwarz']].map(([k, t]) => `<button type="button" data-on="farbe" data-id="${k}" class="${A.farbe === k ? 'on' : ''}">${t}</button>`).join('')}</div>
         ${A.blind ? '<p class="mute small fr-blind">Leeres Brett, nur die Feldnamen. Ein Blick auf die Stellung kostet 30 Sekunden.</p>' : ''}`}
         <div class="fr-knoepfe"><button type="button" class="bigbtn" data-on="${A.duell ? 'duell-fordern' : 'fordern'}" data-id="${esc(id)}"${A.sendet ? ' disabled' : ''}>Herausforderung senden</button><button type="button" class="bigbtn danger fr-weg" data-on="freund-entfernen" data-id="${esc(id)}" aria-label="${esc(s.anzeigename)} entfernen">×</button></div></div>`;

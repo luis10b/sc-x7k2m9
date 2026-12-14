@@ -424,9 +424,42 @@ ol.ln-liste li{margin-bottom:6px}
 .sprachwahl.oben{display:flex;width:max-content;margin:0 0 4px auto}
 
 /* ---------- Puzzle-Duell ---------- */
-.du-stand + .du-stand{margin-top:10px}
-.du-balken{height:8px;border-radius:4px;background:color-mix(in srgb,var(--text) 14%,transparent);overflow:hidden;margin-top:5px}
-.du-balken i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .3s}
+.du-tafel .du-reihe + .du-reihe{margin-top:8px}
+.du-zahl{font-size:20px;font-variant-numeric:tabular-nums}
+.du-zahl small{font-size:12px;opacity:.55;font-weight:400}
+.du-balken{height:8px;border-radius:4px;background:color-mix(in srgb,var(--text) 14%,transparent);overflow:hidden;margin-top:3px}
+.du-balken i{display:block;height:100%;background:color-mix(in srgb,var(--text) 55%,transparent);border-radius:4px;transition:width .4s}
+.du-reihe.ich .du-balken i{background:var(--accent)}
+.du-herzen i{font-style:normal;color:#ef6461;font-size:14px}
+.du-herzen i.weg{color:color-mix(in srgb,var(--text) 22%,transparent)}
+.du-marken{display:flex;flex-wrap:wrap;gap:3px;min-height:16px;margin-top:4px;font-size:12px;line-height:16px}
+.du-marken i,.du-zuege i{font-style:normal;font-weight:700}
+.du-marken .ok,.du-zuege .ok{color:#5fbf6a}
+.du-marken .nein,.du-zuege .nein{color:#ef6461}
+.du-lage{margin:6px 0 0;text-align:center;font-weight:700}
+.du-lage.vorne{color:#5fbf6a}
+.du-lage.hinten{color:#ef6461}
+.du-ja{color:#5fbf6a}
 .du-uhr{flex:none;font-variant-numeric:tabular-nums;font-weight:700;font-size:18px}
 .du-regeln{margin:8px 0 0;padding-left:18px;line-height:1.7}
-.du-ziel{margin:12px 0 0;font-weight:700}
+.du-countdown{text-align:center;padding:36px 16px}
+.du-countdown b{display:block;font-size:96px;line-height:1.1;color:var(--accent)}
+.du-sieg{text-align:center;padding:22px 16px;animation:du-rein .45s cubic-bezier(.2,1.4,.4,1)}
+.du-sieg svg{width:72px;height:72px;color:var(--accent)}
+.du-sieg h2{margin:6px 0 10px;font-size:36px;text-transform:none;letter-spacing:0;color:var(--text)}
+.du-sieg.gewonnen{box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card))}
+.du-sieg.gewonnen h2{color:var(--accent)}
+.du-sieg.verloren{box-shadow:inset 0 0 0 2px #ef6461}
+.du-sieg.verloren h2{color:#ef6461}
+.du-sieg p{margin:10px 0 0;opacity:.75}
+.du-ergebnis{display:flex;justify-content:center;align-items:flex-start;gap:18px}
+.du-ergebnis span{min-width:80px}
+.du-ergebnis b{display:block;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+.du-ergebnis small{opacity:.65}
+.du-ergebnis em{font-style:normal;font-size:36px;opacity:.5;line-height:1.1}
+.du-fehler > button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.du-fehler .du-zuege{flex:1;display:flex;gap:12px;justify-content:center}
+.du-fehler .bl-brett{margin-top:10px}
+.du-fehler:has(.bl-brett) > button{padding:4px 14px}
+@keyframes du-rein{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.du-sieg{animation:none}}

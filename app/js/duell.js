@@ -1,19 +1,25 @@
 // Puzzle-Duell gegen Freunde (Freunde → Freund → Puzzle-Duell): Seite, Brett und Senden. Rechnung in js/duell-core.js,
-// Puzzles (schwer, von Lichess, CC0) in lernen/duell.json. Keine Tipps: Ein falscher Zug, und es kommt das nächste.
+// Puzzles (mittelschwer, von Lichess, CC0) in lernen/duell.json. Ein Rennen: Beide starten gleichzeitig, wer zuerst 10 richtige
+// hat, gewinnt, wer 5 Fehler hat, verliert. Keine Tipps: Ein falscher Zug, und es kommt das nächste. Nachher sieht man die Fehler von beiden.
 import * as D from './duell-core.js';
 import { brett, fenKarte, figurSvg } from './blind-brett.js';
 import { steuern, tippeFeld, gleiten, zieht, schliessen } from './brett-zug.js';
 import { schachFeld } from './brett-logik.js';
 import { neuerTrainer, gegnerZug, spielerZug, spielerDran, ziele } from './lernen-core.js';
+import { sanDe } from './spiel-analyse.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const TAKT_MS = 2500, PAUSE_RICHTIG = 600, PAUSE_FALSCH = 1000;
+const LOBBY_MS = 1000, RENNEN_MS = 1500, BEREIT_SENDEN_MS = 3000, PAUSE_RICHTIG = 600, PAUSE_FALSCH = 1000, MELDUNG_MS = 3000;
 
 let h = null;   // von online.js: { api, ich, person, neu, melde }
 const E = {
   liste: [], d: null, pool: null, t: null, marke: null, wahl: null, timer: null,
-  richtig: 0, falsch: 0, offen: [], sendet: false, klickt: false, hinweis: '', versatz: 0, geladen: 0,
+  verlauf: [], offen: [], sendet: false, klickt: false, hinweis: '', versatz: 0, geladen: 0,
+  bereit: 0, countdown: null, meldung: '', meldungBis: 0, fehlerVon: 'ich', fehlerAuf: null,
 };
+const anzahl = () => ({ richtig: E.verlauf.filter(x => x === '1').length, falsch: E.verlauf.filter(x => x !== '1').length });
+const serverJetzt = () => Date.now() + E.versatz;
+const merkeZeit = d => { E.versatz = Date.parse(d.geaendert) - Date.now(); };
 
 const route = () => (location.hash || '#heute').slice(1).split(':');
 export const duellId = () => (route()[0] === 'duell' ? route()[1] || null : null);
@@ -61,17 +67,26 @@ function uebernimm(d) {
   if (!d || !d.id) return false;
   const gleichesDuell = E.d && E.d.id === d.id;
   if (!D.neuer(E.d, d)) return false;
-  if (!gleichesDuell) { if (duellId() && duellId() !== d.id) return false; raeume(); E.richtig = 0; E.falsch = 0; E.offen = []; E.hinweis = ''; }
-  const vorher = gleichesDuell ? JSON.stringify({ ...E.d, geaendert: 0 }) : '';
+  if (!gleichesDuell) {
+    if (duellId() && duellId() !== d.id) return false;
+    raeume(); E.verlauf = []; E.offen = []; E.hinweis = ''; E.bereit = 0; E.meldung = ''; E.fehlerVon = 'ich'; E.fehlerAuf = null;
+  }
+  const mein = h.ich().id, alt = gleichesDuell ? D.sicht(E.d, mein) : null, neu = D.sicht(d, mein);
+  // Nur was man sieht, zählt als Änderung: die Bereit-Meldungen kommen alle paar Sekunden.
+  const bild = x => JSON.stringify([x.status, x.sieger, x.von_start, x.von_verlauf, x.an_verlauf, D.bereitFrisch(D.sicht(x, mein).er.bereit, serverJetzt())]);
+  const vorher = gleichesDuell ? E.bild : '';
   E.d = d; merke(d);
-  const ich = D.sicht(d, h.ich().id).ich;
   // Was noch unterwegs ist, hat der Server noch nicht gezählt: der eigene Stand läuft nie rückwärts.
-  if (ich.richtig + ich.falsch > E.richtig + E.falsch) { E.richtig = ich.richtig; E.falsch = ich.falsch; }
+  if (neu.ich.verlauf.length > E.verlauf.length) E.verlauf = [...neu.ich.verlauf];
+  if (alt && neu.er.verlauf.length > alt.er.verlauf.length) {
+    E.meldung = neu.er.verlauf[neu.er.verlauf.length - 1] === '1' ? 'punkt' : 'fehler'; E.meldungBis = Date.now() + MELDUNG_MS;
+  }
   if (d.status !== 'laeuft') { raeume(); E.offen = []; }
-  return vorher !== JSON.stringify({ ...d, geaendert: 0 });
+  E.bild = bild(d);
+  return vorher !== E.bild;
 }
 
-function raeume() { if (E.timer) { clearTimeout(E.timer); E.timer = null; } E.t = null; E.marke = null; E.wahl = null; schliessen(); }
+function raeume() { if (E.timer) { clearTimeout(E.timer); E.timer = null; } if (E.countdown) { clearTimeout(E.countdown); E.countdown = null; } E.t = null; E.marke = null; E.wahl = null; schliessen(); }
 
 async function lade() {
   const id = duellId();
@@ -93,7 +108,7 @@ async function sende() {
   try {
     const d = await h.api.rpc('duell_puzzle', x);
     E.offen.shift();
-    if (d && d.id) { E.versatz = Date.parse(d.geaendert) - Date.now(); if (uebernimm(d)) zeichne(); }
+    if (d && d.id) { merkeZeit(d); if (uebernimm(d)) zeichne(); }
     E.hinweis = '';
   } catch (e) {
     if (!e.netz) E.offen.shift();
@@ -108,17 +123,30 @@ const zeichne = () => { if (duellId() && E.d && duellId() === E.d.id) h.neu(); }
 function takt() {
   if (!h || !h.ich() || !duellId() || document.visibilityState !== 'visible') return;
   const d = E.d && E.d.id === duellId() ? E.d : null;
-  if (!d || (!zieht() && ['angefragt', 'laeuft'].includes(d.status) && Date.now() - E.geladen >= TAKT_MS)) lade();   // nicht mitten ins Ziehen zeichnen
+  const wartet = d && d.status === 'laeuft' && !d.von_start;   // Startplatz: öfter nachschauen
+  const alle = wartet ? LOBBY_MS : RENNEN_MS;
+  if (!d || (!zieht() && ['angefragt', 'laeuft'].includes(d.status) && Date.now() - E.geladen >= alle - 100)) lade();
   if (!d || d.status !== 'laeuft') return;
   sende();
+  if (wartet && E.bereit && Date.now() - E.bereit >= BEREIT_SENDEN_MS) meldeBereit();
   const s = D.sicht(d, h.ich().id);
   const uhr = document.querySelector('[data-du-uhr]');
-  if (uhr && s.ich.start && s.ich.ms == null) uhr.textContent = D.dauerText(Date.now() + E.versatz - s.ich.start);
+  if (uhr && s.ich.start) uhr.textContent = D.dauerText(serverJetzt() - s.ich.start);
+  if (E.meldung && Date.now() > E.meldungBis && !zieht()) { E.meldung = ''; zeichne(); }
+}
+
+async function meldeBereit() {
+  E.bereit = Date.now();
+  try { const d = await h.api.rpc('duell_bereit', { duell: E.d.id });
+    if (D.sicht(d, h.ich().id).ich.bereit === Date.parse(d.geaendert)) merkeZeit(d);   // nur frisch geschrieben taugt als Uhrzeit
+    if (uebernimm(d)) zeichne();
+  }
+  catch (e) { E.hinweis = e.message; zeichne(); }
 }
 
 // ------------------------------------------------------------ Ein Puzzle nach dem anderen
 function neuesPuzzle() {
-  const d = E.d, nr = E.richtig + E.falsch;
+  const d = E.d, nr = E.verlauf.length;
   const p = E.pool && E.pool.get(d.puzzles[nr % d.puzzles.length]);
   if (!p) return false;
   const [, fen, zuege] = p;
@@ -139,11 +167,11 @@ function gegnerSpaeter(ms = 450) {
     if (m) gleiten(m.from, m.to);
   }, ms);
 }
-/** Puzzle fertig: zählen, melden, nach kurzer Pause das nächste. */
-function erledigt(richtig) {
+/** Puzzle fertig: zählen, melden, nach kurzer Pause das nächste. «fehlzug» = «Halbzug:Zug», wenn es falsch war. */
+function erledigt(richtig, fehlzug = null) {
   const t = E.t;
-  E.offen.push({ duell: E.d.id, richtig, nummer: E.richtig + E.falsch });
-  if (richtig) E.richtig++; else E.falsch++;
+  E.offen.push({ duell: E.d.id, richtig, nummer: E.verlauf.length, zug: fehlzug });
+  E.verlauf.push(richtig ? '1' : fehlzug || '0');
   E.wahl = null;
   sende();
   if (E.timer) clearTimeout(E.timer);
@@ -152,20 +180,56 @@ function erledigt(richtig) {
 function zugMachen(von, nach, umw, gezogen) {
   const t = E.t;
   if (!t || E.marke && E.marke.art === 'nein' || !spielerDran(t)) return;
-  const figur = fenKarte(t.chess.fen())[von];
+  const figur = fenKarte(t.chess.fen())[von], halb = t.i;
   const r = spielerZug(t, von, nach, umw);
   E.wahl = null;
   if (r === 'richtig') { E.marke = { art: 'ok', von, nach }; if (t.fertig) erledigt(true); else gegnerSpaeter(); }
-  else if (r === 'falsch') { E.marke = { art: 'nein', von, nach, figur }; erledigt(false); }
+  else if (r === 'falsch') { E.marke = { art: 'nein', von, nach, figur }; erledigt(false, `${halb}:${von}${nach}${umw || (figur && figur.t === 'p' && /[18]$/.test(nach) ? 'q' : '')}`); }
   zeichne();
   if (r !== 'illegal' && !gezogen) gleiten(von, nach);
 }
 
 // ------------------------------------------------------------ Ansicht
 const kopf = '<div class="sp-kopf"><a class="chip" href="#freunde">‹ Freunde</a><h1>Puzzle-Duell</h1></div>';
-const balken = (name, n, unter) => `<div class="du-stand"><div class="row"><b>${esc(name)}</b><span class="mute small">${esc(unter)}</span></div><div class="du-balken"><i style="width:${Math.min(n, D.ZIEL) * 100 / D.ZIEL}%"></i></div></div>`;
-const staende = (s, gegner) => `<div class="card">${balken('Du', E.richtig, s.ich.ms != null ? D.dauerText(s.ich.ms) : `${E.richtig} von ${D.ZIEL}`)}${balken(gegner, s.er.richtig, s.er.start ? D.standText(s.er) : 'noch nicht gestartet')}</div>`;
 const knopf = (a, text, art = '') => `<button type="button" class="bigbtn ${art}" data-du="${a}"${E.klickt ? ' disabled' : ''}>${text}</button>`;
+const herzen = falsch => `<span class="du-herzen" aria-label="${Math.max(0, D.MAX_FEHLER - falsch)} Leben">${Array.from({ length: D.MAX_FEHLER }, (_, i) => `<i class="${i < D.MAX_FEHLER - falsch ? '' : 'weg'}">♥</i>`).join('')}</span>`;
+const marken = v => v.map(x => `<i class="${x === '1' ? 'ok' : 'nein'}">${x === '1' ? '✓' : '✗'}</i>`).join('');
+const POKAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 14v3M8 20h8M10 17h4v3h-4z"/></svg>';
+
+/** Anzeigetafel: beide Stände mit Balken und jedem Puzzle als Haken oder Kreuz. */
+function tafel(s, gegner) {
+  const meine = anzahl().richtig, f = D.fuehrung(meine, s.er.richtig);
+  const reihe = (name, n, verlauf, ich) => `<div class="du-reihe${ich ? ' ich' : ''}"><div class="row"><b>${esc(name)} ${herzen(verlauf.filter(x => x !== '1').length)}</b><b class="du-zahl">${n}<small>/${D.ZIEL}</small></b></div>
+    <div class="du-balken"><i style="width:${Math.min(n, D.ZIEL) * 100 / D.ZIEL}%"></i></div><div class="du-marken">${marken(verlauf)}</div></div>`;
+  let stand = f.art === 'gleich' ? 'Gleichstand' : f.art === 'vorne' ? `Du führst mit ${f.n}` : `${esc(gegner)} führt mit ${f.n}`, art = f.art;
+  if (E.meldung === 'fehler') { stand = `${esc(gegner)} hat daneben gegriffen!`; art = 'vorne'; }
+  else if (E.meldung === 'punkt') { stand = `${esc(gegner)} hat einen Punkt geholt`; art = 'hinten'; }
+  if (D.MAX_FEHLER - s.er.falsch === 1) { stand = `${esc(gegner)} hat nur noch ein Leben!`; art = 'vorne'; }
+  if (D.MAX_FEHLER - anzahl().falsch === 1) { stand = 'Noch ein Fehler und du hast verloren!'; art = 'hinten'; }
+  if (D.ZIEL - s.er.richtig <= 2) { stand = `${esc(gegner)} braucht nur noch ${D.ZIEL - s.er.richtig}!`; art = 'hinten'; }
+  return `<div class="card du-tafel">${reihe('Du', meine, E.verlauf, true)}${reihe(gegner, s.er.richtig, s.er.verlauf, false)}<p class="du-lage ${art}">${stand}</p></div>`;
+}
+
+/** Nach dem Duell: die falsch gelösten Puzzles von beiden, mit Brett zum Aufklappen. */
+function fehlerTeil(d, s, gegner) {
+  if (!E.pool) { pool().then(zeichne).catch(() => {}); return '<div class="card mute">Lade die Puzzles …</div>'; }
+  const meine = D.fehlerListe(d.puzzles, E.verlauf.length > s.ich.verlauf.length ? E.verlauf : s.ich.verlauf, E.pool);
+  const seine = D.fehlerListe(d.puzzles, s.er.verlauf, E.pool);
+  const liste = E.fehlerVon === 'ich' ? meine : seine;
+  const reiter = [['ich', `Deine Fehler (${meine.length})`], ['er', `${esc(gegner)} (${seine.length})`]]
+    .map(([k, t]) => `<button type="button" data-du="fehler-${k}" class="${E.fehlerVon === k ? 'on' : ''}">${t}</button>`).join('');
+  const zeilen = liste.map(x => {
+    const auf = E.fehlerAuf === x.nr;
+    let z = `<div class="card du-fehler"><button type="button" data-du="zeig" data-nr="${x.nr}" aria-expanded="${auf}"><span class="mute">Puzzle ${x.nr}</span><span class="du-zuege">${x.falsch ? `<i class="nein">✗ ${esc(sanDe(x.falsch.san))}</i>` : ''}<i class="ok">✓ ${esc(sanDe(x.richtig.san))}</i></span><span class="mute">${auf ? '−' : '+'}</span></button>`;
+    if (auf) {
+      const markiert = { [x.richtig.von]: 'tipp', [x.richtig.nach]: 'bd-ok' };
+      if (x.falsch) markiert[x.falsch.nach] = x.falsch.nach === x.richtig.nach ? 'bd-ok' : 'bd-nein';
+      z += brett({ figuren: fenKarte(x.fen), umdrehen: x.farbe === 'b', klick: false, markiert, koord: true, roh: true });
+    }
+    return z + '</div>';
+  }).join('');
+  return `<div class="umschalter">${reiter}</div>${zeilen || '<div class="card mute">Kein einziger Fehler.</div>'}`;
+}
 
 export function viewDuell() {
   if (!h.ich()) return kopf + '<a class="bigbtn" href="#konto">Anmelden</a>';
@@ -177,24 +241,37 @@ export function viewDuell() {
     return kopf + (d.von === mein ? `<div class="card">Warte, bis ${esc(gegner)} annimmt …</div>${knopf('zurueck', 'Zurückziehen', 'ghost')}`
       : `<div class="card">${esc(gegner)} fordert dich zum Puzzle-Duell heraus.</div><div class="sp-knoepfe">${knopf('annehmen', 'Annehmen')}${knopf('ablehnen', 'Ablehnen', 'ghost')}</div>`) + fehler;
   }
-  if (d.status !== 'laeuft') {
-    const titel = d.status === 'beendet' ? D.ausgang(d, mein) : d.status === 'abgelehnt' ? 'Abgelehnt' : 'Zurückgezogen';
-    const grund = d.aufgegeben ? (d.aufgegeben === mein ? 'Du hast aufgegeben.' : `${gegner} hat aufgegeben.`) : '';
-    const zeile = (name, x) => `<div class="row pf-zeile"><span class="mute">${esc(name)}</span><b>${esc(D.standText(x))}${x.falsch ? ` · ${x.falsch} falsch` : ''}</b></div>`;
-    return kopf + `<div class="card sp-ende"><b>${esc(titel)}</b><span class="mute">${esc(grund)}</span></div>
-      ${d.status === 'beendet' ? `<div class="card">${zeile('Du', s.ich)}${zeile(gegner, s.er)}</div>` : ''}
-      <div class="sp-knoepfe">${knopf('revanche', 'Revanche', 'ghost')}<a class="bigbtn ghost" href="#freunde">Zu den Freunden</a></div>${fehler}`;
+  if (d.status === 'abgelehnt' || d.status === 'zurueckgezogen') {
+    return kopf + `<div class="card sp-ende"><b>${d.status === 'abgelehnt' ? 'Abgelehnt' : 'Zurückgezogen'}</b></div><a class="bigbtn ghost" href="#freunde">Zu den Freunden</a>${fehler}`;
   }
-  if (s.ich.ms != null) return kopf + staende(s, gegner) + `<div class="card sp-ende"><b>Fertig in ${D.dauerText(s.ich.ms)}</b><span class="mute">Warte auf ${esc(gegner)} …</span></div>` + fehler;
+  if (d.status === 'beendet') {
+    const gewonnen = d.sieger === mein, zeit = gewonnen ? s.ich.ms : s.er.ms;
+    const meineFehler = Math.max(s.ich.falsch, anzahl().falsch);
+    const grund = d.aufgegeben ? (d.aufgegeben === mein ? 'Du hast aufgegeben.' : `${esc(gegner)} hat aufgegeben.`)
+      : meineFehler >= D.MAX_FEHLER ? `Du hast ${D.MAX_FEHLER} Fehler gemacht.` : s.er.falsch >= D.MAX_FEHLER ? `${esc(gegner)} hat ${D.MAX_FEHLER} Fehler gemacht.`
+      : zeit != null ? `${gewonnen ? 'Du warst' : `${esc(gegner)} war`} zuerst bei ${D.ZIEL}, nach ${D.dauerText(zeit)}.` : '';
+    const zahl = (name, n) => `<span><b>${n}</b><small>${esc(name)}</small></span>`;
+    return kopf + `<div class="card du-sieg ${!d.sieger ? '' : gewonnen ? 'gewonnen' : 'verloren'}">${gewonnen ? POKAL : ''}<h2>${gewonnen ? 'Gewonnen!' : d.sieger ? 'Verloren' : 'Unentschieden'}</h2>
+      <div class="du-ergebnis">${zahl('Du', Math.max(s.ich.richtig, anzahl().richtig))}<em>:</em>${zahl(gegner, s.er.richtig)}</div><p>${grund}</p></div>
+      <div class="sp-knoepfe">${knopf('revanche', 'Revanche')}<a class="bigbtn ghost" href="#freunde">Zu den Freunden</a></div>${fehlerTeil(d, s, gegner)}${fehler}`;
+  }
   if (!s.ich.start) {
-    const ziel = s.er.ms != null ? `<p class="du-ziel">${esc(gegner)} hat ${D.dauerText(s.er.ms)} gebraucht. Schaffst du es schneller?</p>` : '';
-    return kopf + `<div class="card"><b>So geht das Duell</b><ul class="du-regeln"><li>Löse ${D.ZIEL} schwere Puzzles.</li><li>Ein falscher Zug: Das Puzzle zählt nicht, es kommt ein neues.</li><li>Keine Tipps.</li><li>Ihr bekommt beide dieselben Puzzles. Die schnellere Zeit gewinnt.</li></ul>${ziel}</div>
-      ${knopf('los', 'Los!')}${knopf('aufgeben', 'Aufgeben', 'ghost')}${fehler}`;
+    const da = D.bereitFrisch(s.er.bereit, serverJetzt());
+    const zeile = (name, ja, text) => `<div class="row pf-zeile"><span>${esc(name)}</span><b class="${ja ? 'du-ja' : 'mute'}">${text}</b></div>`;
+    return kopf + `<div class="card"><b>So geht das Duell</b><ul class="du-regeln"><li>Ihr startet gleichzeitig.</li><li>Wer zuerst ${D.ZIEL} Puzzles gelöst hat, gewinnt.</li><li>Ein falscher Zug: Das Puzzle zählt nicht, es kommt ein neues.</li><li>Beim ${D.MAX_FEHLER}. Fehler hast du verloren.</li><li>Keine Tipps.</li></ul></div>
+      <div class="card">${zeile('Du', E.bereit, E.bereit ? '✓ bereit' : 'noch nicht bereit')}${zeile(gegner, da, da ? '✓ bereit' : 'noch nicht da')}</div>
+      ${E.bereit ? `<div class="card mute">Sobald ${esc(gegner)} auch bereit ist, geht es los. Bleib auf dieser Seite.</div>` : knopf('bereit', 'Ich bin bereit')}${knopf('aufgeben', 'Aufgeben', 'ghost')}${fehler}`;
   }
-  if (E.richtig >= D.ZIEL) return kopf + staende(s, gegner) + '<div class="card mute">Sende deine Zeit …</div>' + fehler;
   if (!E.pool) { pool().then(zeichne).catch(e => { E.hinweis = e.message; zeichne(); }); return kopf + '<div class="card mute">Lade die Puzzles …</div>' + fehler; }
+  const rest = s.ich.start - serverJetzt();
+  if (rest > 0) {   // Countdown, für beide gleich
+    if (E.countdown) clearTimeout(E.countdown);
+    E.countdown = setTimeout(() => { E.countdown = null; zeichne(); }, rest % 1000 || 1000);
+    return kopf + `<div class="card du-countdown"><span>Gegen ${esc(gegner)}</span><b>${Math.ceil(rest / 1000)}</b></div>`;
+  }
+  if (anzahl().richtig >= D.ZIEL || anzahl().falsch >= D.MAX_FEHLER) return kopf + tafel(s, gegner) + '<div class="card mute">Sende dein Ergebnis …</div>' + fehler;
   if (!E.t && !neuesPuzzle()) return kopf + '<div class="card warn">Dieses Puzzle kennt deine App noch nicht. Bitte lade die Seite neu.</div>';
-  return kopf + staende(s, gegner) + puzzleAnsicht(s) + fehler + knopf('aufgeben', 'Aufgeben', 'ghost');
+  return kopf + tafel(s, gegner) + puzzleAnsicht(s) + fehler + knopf('aufgeben', 'Aufgeben', 'ghost');
 }
 
 function puzzleAnsicht(s) {
@@ -210,7 +287,7 @@ function puzzleAnsicht(s) {
   if (E.wahl && spielerDran(t)) ziele(t.chess, E.wahl).forEach(x => dazu(x, 'ziel'));
   if (zieht()) dazu(zieht(), 'zieht');
   const status = nein ? 'Falsch. Nächstes Puzzle …' : t.fertig ? 'Richtig!' : spielerDran(t) ? `${t.spieler === 'w' ? 'Weiss' : 'Schwarz'} am Zug` : 'Der Gegner zieht …';
-  return `<div class="ln-blase"><span class="av">${figurSvg('n', 'b')}</span><span class="tx">${status}</span><span class="du-uhr" data-du-uhr>${D.dauerText(Date.now() + E.versatz - s.ich.start)}</span></div>`
+  return `<div class="ln-blase"><span class="av">${figurSvg('n', 'b')}</span><span class="tx">${status}</span><span class="du-uhr" data-du-uhr>${D.dauerText(serverJetzt() - s.ich.start)}</span></div>`
     + brett({ figuren, wahl: E.wahl, umdrehen: t.spieler === 'b', klick: !t.fertig && !nein, markiert, attr: 'du', koord: true, zug: !t.fertig && !nein });
 }
 
@@ -221,10 +298,12 @@ async function tun(was) {
   try { await was(); } catch (e) { E.hinweis = e.message; }
   E.klickt = false; h.neu();
 }
-function klick(a) {
+function klick(a, nr) {
   const d = E.d;
   if (!d) return;
-  if (a === 'los') tun(async () => { await pool(); const neu = await h.api.rpc('duell_start', { duell: d.id }); E.versatz = Date.parse(neu.geaendert) - Date.now(); uebernimm(neu); });
+  if (a === 'bereit') tun(async () => { await pool(); await meldeBereit(); });
+  else if (a === 'fehler-ich' || a === 'fehler-er') { E.fehlerVon = a.slice(7); E.fehlerAuf = null; h.neu(); }
+  else if (a === 'zeig') { E.fehlerAuf = E.fehlerAuf === Number(nr) ? null : Number(nr); h.neu(); }
   else if (a === 'annehmen' || a === 'ablehnen') tun(() => antworteDuell(d.id, a === 'annehmen'));
   else if (a === 'zurueck') tun(async () => { await zurueckDuell(d.id); location.hash = '#freunde'; });
   else if (a === 'revanche') tun(() => fordereDuell(D.sicht(d, h.ich().id).er.id));
@@ -248,7 +327,7 @@ if (typeof document !== 'undefined') {
     const x = e.target.closest && e.target.closest('[data-du]');
     if (!x) return;
     if (x.dataset.du === 'feld') { if (e.detail === 0) tippeFeld(x.dataset.sq); return; }   // Maus und Finger laufen über brett-zug.js
-    klick(x.dataset.du);
+    klick(x.dataset.du, x.dataset.nr);
   });
-  window.addEventListener('hashchange', () => { if (!duellId()) { raeume(); E.d = null; } E.hinweis = ''; E.geladen = 0; });
+  window.addEventListener('hashchange', () => { if (!duellId()) { raeume(); E.d = null; E.bereit = 0; } E.hinweis = ''; E.geladen = 0; });
 }
