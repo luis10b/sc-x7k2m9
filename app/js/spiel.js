@@ -1,12 +1,13 @@
 // Reiter «Partien» → «Spielen»: gegen Bots oder zu zweit an einem Gerät, mit Uhr, App-Wertung und Analyse danach.
 // Alles wird nach jedem Zug auf dem Gerät gespeichert. Regeln und Bots in js/spiel-core.js, Analyse in js/spiel-analyse.js.
 import * as K from './spiel-core.js';
+import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
 import { brett, fenKarte, figurSvg } from './blind-brett.js';
 import { steuern, tippeFeld, gleiten, zieht, schliessen } from './brett-zug.js';
 import { schachFeld, vorZiele, mitPremoves } from './brett-logik.js';
-import { analysiere, analyseHtml, naechsterFehler, fortschritt, sanDe } from './spiel-analyse.js';
-import { zuegeAusPgn, zeilen } from './blind-analyse-core.js';
+import { analysiere, analyseHtml, analyseKlick, aktuell, fortschritt, sanDe } from './spiel-analyse.js';
+import { zuegeAusPgn } from './blind-analyse-core.js';
 import { nachOben } from './seite.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,6 +20,7 @@ const A = {
   wahl: { gegner: 'leo', farbe: 'w', zeit: '10+0' },
   partie: null,                  // laufende oder eben beendete Partie
   feld: null, vor: [], umdrehen: false, denkt: false, analyseId: null, ply: 0,
+  fremd: null,                   // gerade geöffnete Partie von Chess.com oder Lichess
 };
 let botEngine = null, takt = null, letzterTakt = 0;
 const uhrStoppen = () => { clearInterval(takt); takt = null; };
@@ -29,7 +31,7 @@ const wertung = () => ablage.get('wertung', null) || { r: K.startWertung(ablage.
 const sichern = () => ablage.set('spiel.laufend', A.partie && !A.partie.ende ? { partie: A.partie, umdrehen: A.umdrehen } : null);
 const sichtbar = () => location.hash === '#spielen' && document.visibilityState === 'visible';
 const gegnerName = p => (p.gegner.art === 'bot' ? K.bot(p.gegner.id).name : p.gegner.art === 'freund' ? p.gegner.name : 'Gegenüber');
-const namen = p => (p.gegner.art !== 'zweit' ? { [p.farbe]: name(), [p.farbe === 'w' ? 'b' : 'w']: gegnerName(p) } : { w: 'Weiss', b: 'Schwarz' });
+const namen = p => (p.namen ? p.namen : p.gegner.art !== 'zweit' ? { [p.farbe]: name(), [p.farbe === 'w' ? 'b' : 'w']: gegnerName(p) } : { w: 'Weiss', b: 'Schwarz' });
 
 export function startSpiel(rerender, store) {
   neuZeichnen = rerender; ablage = store;
@@ -37,8 +39,25 @@ export function startSpiel(rerender, store) {
   const l = store.get('spiel.laufend', null);
   if (l && l.partie && !l.partie.ende) { A.partie = l.partie; A.umdrehen = !!l.umdrehen; A.schirm = 'partie'; }
 }
+/** Die Partie, die gerade analysiert wird: eine eigene App-Partie oder eine geholte. */
+const akte = () => (A.fremd && A.fremd.id === A.analyseId ? A.fremd : partien().find(r => r.id === A.analyseId));
+let beiFremd = () => {};
+export const fremdHaken = fn => { beiFremd = fn; };
+const stufe = () => (ablage.profile() || {}).depth || 12;
+
+/** Partie von Chess.com oder Lichess analysieren (aus «Verlauf» oder «Fehler»). g: gespeicherte Partie mit PGN. */
+export function zeigeFremd(g, ply = 0) {
+  const farbe = g.color === 'Weiss' ? 'w' : 'b';
+  const c = new Chess(); c.loadPgn(g.pgn);
+  const kopf = c.header();
+  A.fremd = { id: g.id, pgn: g.pgn, farbe, gegner: { art: 'fremd' }, namen: { w: kopf.White || 'Weiss', b: kopf.Black || 'Schwarz' }, analyse: ablage.get('review', {})[g.id] || null };
+  Object.assign(A, { schirm: 'analyse', analyseId: g.id, ply });
+  if (!aktuell(A.fremd.analyse)) starteAnalyse(A.fremd);
+  if (location.hash === '#spielen') neuZeichnen(); else location.hash = '#spielen';
+  nachOben();
+}
 /** Läuft gerade eine Partie oder Analyse? Dann zeigt die Seite keinen Kopf mit Umschalter. */
-export const imSpiel = () => (A.schirm === 'partie' && !!A.partie) || (A.schirm === 'analyse' && !!partien().find(r => r.id === A.analyseId));
+export const imSpiel = () => (A.schirm === 'partie' && !!A.partie) || (A.schirm === 'analyse' && !!akte());
 export const laufendePartie = () => (A.partie && !A.partie.ende ? gegnerName(A.partie) : null);
 export const appWertung = () => wertung();
 
@@ -53,7 +72,7 @@ export function zeigeAnalyse(id) {
   const r = partien().find(x => x.id === id);
   if (!r) return;
   Object.assign(A, { schirm: 'analyse', analyseId: id, ply: 0 });
-  if (!r.analyse) starteAnalyse(r);
+  if (!aktuell(r.analyse)) starteAnalyse(r);
   if (location.hash === '#spielen') neuZeichnen(); else location.hash = '#spielen';
   nachOben();
 }
@@ -149,9 +168,16 @@ function beende() {
 }
 function starteAnalyse(rec) {
   analysiere(rec, analyse => {
+    if (rec.gegner.art === 'fremd') {   // die letzten 25 behalten, der Speicher im Browser ist begrenzt
+      const rest = Object.entries(ablage.get('review', {})).filter(([id]) => id !== rec.id).slice(-24);
+      ablage.set('review', Object.fromEntries([...rest, [rec.id, analyse]]));
+      rec.analyse = analyse;
+      beiFremd(rec.id, analyse.acc[rec.farbe]);
+      return;
+    }
     ablage.set('spiele', partien().map(r => (r.id === rec.id ? { ...r, analyse } : r)));
     if (A.partie && A.partie.id === rec.id && A.partie.rec) A.partie.rec.analyse = analyse;
-  }, () => { if (location.hash === '#spielen') neuZeichnen(); });
+  }, () => { if (location.hash === '#spielen') neuZeichnen(); }, stufe());
 }
 
 // ------------------------------------------------------------ Ansichten
@@ -236,7 +262,7 @@ function endeKarte(p) {
 export function viewSpielen() {
   try {
     if (A.schirm === 'analyse') {
-      const r = partien().find(x => x.id === A.analyseId);
+      const r = akte();
       if (r) return analyseHtml(r, A.ply, namen(r));
       A.schirm = 'menue';
     }
@@ -250,7 +276,7 @@ export function viewSpielen() {
 
 // ------------------------------------------------------------ Ereignisse
 function schritt(d) {
-  const r = partien().find(x => x.id === A.analyseId);
+  const r = akte();
   if (!r) return;
   A.ply = Math.max(0, Math.min(zuegeAusPgn(r.pgn).zuege.length, A.ply + d));
   neuZeichnen();
@@ -277,16 +303,18 @@ if (typeof document !== 'undefined') {
     if (!ablage) return;
     const sa = e.target.closest && e.target.closest('[data-sa]');
     if (sa && A.schirm === 'analyse') {
-      const a = sa.dataset.sa;
-      if (a === 'zu') { A.schirm = A.partie && A.partie.id === A.analyseId ? 'partie' : 'menue'; neuZeichnen(); nachOben(); }
-      else if (a === 'schritt') schritt(Number(sa.dataset.d));
-      else if (a === 'gehe') { A.ply = Number(sa.dataset.n); neuZeichnen(); nachOben(); }
-      else if (a === 'neu-analysieren') { const r = partien().find(x => x.id === A.analyseId); if (r) { starteAnalyse(r); neuZeichnen(); } }
-      else if (a === 'naechster') {
-        const r = partien().find(x => x.id === A.analyseId);
-        const reihen = zeilen(zuegeAusPgn(r.pgn).zuege, r.analyse.evals, r.analyse.bests);
-        A.ply = naechsterFehler(reihen, A.ply, r.gegner.art !== 'zweit' ? r.farbe : null);
-        neuZeichnen(); nachOben();
+      const a = sa.dataset.sa, r = akte();
+      if (!r) return;
+      if (a === 'zu') {
+        if (A.fremd && A.fremd.id === A.analyseId) { A.fremd = null; A.schirm = 'menue'; location.hash = '#partien'; }
+        else { A.schirm = A.partie && A.partie.id === A.analyseId ? 'partie' : 'menue'; neuZeichnen(); }
+        nachOben();
+      } else if (a === 'neu-analysieren') { starteAnalyse(r); neuZeichnen(); }
+      else {
+        const vorher = A.ply;
+        A.ply = analyseKlick(r, sa, A.ply, e);
+        neuZeichnen();
+        if (a !== 'feld' && a !== 'schritt' && a !== 'versuchen' && A.ply !== vorher) nachOben();
       }
       return;
     }
@@ -313,7 +341,7 @@ if (typeof document !== 'undefined') {
       const r = partien().find(x => x.id === t.dataset.id);
       if (!r) return;
       Object.assign(A, { schirm: 'analyse', analyseId: r.id, ply: 0 });
-      if (!r.analyse) starteAnalyse(r);
+      if (!aktuell(r.analyse)) starteAnalyse(r);
       neuZeichnen(); nachOben();
     }
   });

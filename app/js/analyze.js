@@ -1,6 +1,7 @@
 // Partie-Analyse: Fehler finden (Inaccuracy / Mistake / Blunder) und in Muster einordnen.
 // Reine Logik, läuft im Browser und in Node (siehe tests/).
 import { Chess } from '../vendor/chess.js';
+import { materialVerlust } from './material.js';
 
 export const MATE = 10000;
 // Fehlerstufen = Verlust an Gewinnchance in Prozentpunkten (wie chesskit / Lichess)
@@ -14,6 +15,30 @@ export const moveAccuracy = (before, after) => {
 };
 export const classify = drop =>
   drop >= THRESH.blunder ? 'Blunder' : drop >= THRESH.mistake ? 'Mistake' : drop >= THRESH.inaccuracy ? 'Inaccuracy' : null;
+
+const streuung = l => { const m = l.reduce((a, b) => a + b, 0) / l.length; return Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / l.length); };
+
+/** Genauigkeit beider Seiten wie bei Lichess: In unruhigen Phasen zählt ein Zug mehr, und grobe Fehler ziehen stärker
+ *  nach unten (Mittel aus gewichtetem und harmonischem Mittel). chancen[i] = Gewinnchance von Weiss vor Halbzug i. */
+export function genauigkeit(chancen, farben) {
+  const n = farben.length;
+  if (!n || chancen.length < n + 1) return { w: null, b: null };
+  const fenster = Math.max(2, Math.min(8, Math.floor(n / 10)));
+  const teile = [];
+  for (let i = 0; i < Math.min(fenster - 2, n); i++) teile.push(chancen.slice(0, fenster));
+  for (let i = 0; i + fenster <= chancen.length; i++) teile.push(chancen.slice(i, i + fenster));
+  const seite = f => {
+    let summe = 0, gewichte = 0, kehr = 0, zahl = 0;
+    for (let i = 0; i < n; i++) {
+      if (farben[i] !== f) continue;
+      const vor = f === 'w' ? chancen[i] : 100 - chancen[i], nach = f === 'w' ? chancen[i + 1] : 100 - chancen[i + 1];
+      const acc = moveAccuracy(vor, nach), g = Math.max(0.5, Math.min(12, streuung(teile[i] || teile[teile.length - 1])));
+      summe += acc * g; gewichte += g; kehr += 1 / Math.max(1, acc); zahl++;
+    }
+    return zahl ? Math.round((summe / gewichte + zahl / kehr) / 2 * 10) / 10 : null;
+  };
+  return { w: seite('w'), b: seite('b') };
+}
 
 export function phaseOf(chess, moveNumber) {
   let pieces = 0;
@@ -48,7 +73,9 @@ export function tagError(fenBefore, myMove, myBestUci, oppBestUci, evalAfterMove
       const defended = board.attackers(p.square, mover).length > 0;
       if (VALUE[p.type] > attackerValue || !defended) targets++;
     }
-    if (capturedValue >= 3) return 'Figur eingestellt';
+    // Nur wenn unter dem Strich wirklich Material weg ist: ein normaler Abtausch zählt nicht
+    const nachMeinem = new Chess(fenBefore), mein = nachMeinem.move(myMove);
+    if (capturedValue >= 3 && materialVerlust(nachMeinem.fen(), mein.captured ? VALUE[mein.captured] : 0).netto >= 2) return 'Figur eingestellt';
     if (targets >= 2) return 'Gabel zugelassen';
     if (givesCheck) return 'Gegnerisches Schach übersehen';
 
@@ -60,6 +87,14 @@ export function tagError(fenBefore, myMove, myBestUci, oppBestUci, evalAfterMove
     }
   } catch (e) { /* unklare Stellung: unten Standardwert */ }
   return 'Sonstiger Fehler';
+}
+
+/** Die Partie ohne Uhrzeiten und Kommentare, nur Namen und Züge: genug, um sie später zu analysieren. */
+export function kurzPgn(chess, hist = chess.history({ verbose: true })) {
+  const kurz = new Chess(), kopf = chess.header();
+  for (const m of hist) kurz.move(m.san);
+  for (const k of ['White', 'Black', 'Result']) if (kopf[k]) kurz.header(k, kopf[k]);
+  return kurz.pgn();
 }
 
 /** Gibt {cp (aus Weiss-Sicht), best (UCI)} zurück, ohne Engine bei Matt/Remis. */
@@ -96,12 +131,10 @@ export async function analyzeGame(game, engine, { depth = 12, onProgress, should
   const sign = mine === 'w' ? 1 : -1;
   const counts = { Inaccuracy: 0, Mistake: 0, Blunder: 0 };
   const errors = [];
-  const accs = [];
   hist.forEach((move, i) => {
     if (move.color !== mine) return;
     const wb = winPercent(evals[i].cp * sign);
     const wa = winPercent(evals[i + 1].cp * sign);
-    accs.push(moveAccuracy(wb, wa));
     const kind = classify(wb - wa);
     if (!kind) return;
     counts[kind]++;
@@ -127,7 +160,8 @@ export async function analyzeGame(game, engine, { depth = 12, onProgress, should
     color: mine === 'w' ? 'Weiss' : 'Schwarz', result: game.result, time_class: game.timeClass,
     ts: game.ts || 0, my_rating: game.myRating ?? null, opp_rating: game.oppRating ?? null,
     opening: game.opening || 'unbekannt', moves: Math.ceil(hist.length / 2),
-    accuracy: accs.length ? Math.round((accs.reduce((a, b) => a + b, 0) / accs.length) * 10) / 10 : null,
+    accuracy: genauigkeit(evals.map(e => winPercent(Math.max(-1000, Math.min(1000, e.cp)))), hist.map(m => m.color))[mine],
+    pgn: kurzPgn(chess, hist),
     counts, errors,
   };
 }

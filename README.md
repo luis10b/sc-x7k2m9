@@ -88,7 +88,7 @@ Online (GitHub Pages, Stand von `main`):
 | `js/blind*.js`, `blind/` | Reiter «Blind» (Schach ohne Brett); «Puzzle blind» und «Matt in 2» nutzen `lernen/puzzles.json` |
 | `js/blind-brett.js` | Brett und Figuren für alle Übungen |
 | `js/brett-zug.js`, `js/brett-logik.js` | Bedienung wie bei Chess.com: Ziehen, Premoves, Umwandlung (Logik getestet) |
-| `js/freunde.js`, `js/freunde-daten.js` | Rangliste im Reiter «Freunde»: Anzeige; Laden und Rechnen (getestet) |
+| `js/spiel-analyse.js`, `js/review-core.js` | Partie-Analyse: Ansicht; Zugarten, Genauigkeit und Erklärungen (getestet) |
 | `js/online.js`, `js/online-spiel-core.js` | Konto, Freunde, Herausforderungen, Online-Partie: Oberfläche; Regeln und Uhr (getestet) |
 | `js/online-api.js` | Verbindung zu Supabase (getestet) |
 | `js/sprache*.js` | Deutsch/Französisch: Wörterbuch, Übersetzen beim Anzeigen (getestet), Umschalter «DE \| FR» |

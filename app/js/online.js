@@ -16,6 +16,7 @@ import { startOnlineBlind, blindTeile, blindEingabe, blindZuruecksetzen } from '
 import { nachOben } from './seite.js';
 import { startDuell, holeDuelle, duellListe, duellId, fordereDuell, antworteDuell, zurueckDuell, viewDuell } from './duell.js';
 import { ordneDuelle, sicht, ausgang, ZIEL, MAX_FEHLER } from './duell-core.js';
+import { avatar } from './bild.js';
 
 export const api = neuerClient({ speicher: localStorage });
 export { viewDuell };
@@ -26,7 +27,7 @@ let neuZeichnen = () => {}, ablage = null;
 const A = {
   modus: 'anmelden', form: { email: '', passwort: '', benutzername: '' }, meldung: '', sendet: false,
   geladen: false, ich: null, freundschaften: [], spieler: new Map(), partien: [],
-  offen: null, zeit: '10+0', farbe: 'z', suche: '', hinweis: '', weg: new Set(), duell: false,
+  zeit: '10+0', farbe: 'z', suche: '', sucheOffen: false, rang: new Map(), hinweis: '', weg: new Set(), duell: false,
   partie: null, feld: null, vor: [], umdrehen: false, blind: false, sicht: 0, bvon: null, zieht: false, geprueft: 0,
   wechselt: false,   // gerade am An- oder Abmelden: so lange läuft kein Abgleich nebenher
 };
@@ -76,16 +77,18 @@ async function ladeListe() {
   try {
     const [freundschaften, spieler, partien] = await Promise.all([
       api.anfrage('/rest/v1/freundschaften?select=von,an,angenommen'),
-      api.anfrage('/rest/v1/spieler?select=id,benutzername,anzeigename'),
+      api.anfrage('/rest/v1/spieler?select=id,benutzername,anzeigename,bild'),
       api.anfrage('/rest/v1/partien?select=*&order=geaendert.desc&limit=40'),
     ]);
-    const vorher = JSON.stringify([A.geladen, A.freundschaften, [...A.spieler], A.partien, A.ich, duellListe()]);
+    const rang = await api.rpc('rangliste', {}).catch(() => []);
+    const vorher = JSON.stringify([A.geladen, A.freundschaften, [...A.spieler], A.partien, A.ich, duellListe(), [...A.rang]]);
     await holeDuelle();
     A.freundschaften = freundschaften; A.spieler = new Map(spieler.map(s => [s.id, s])); A.partien = partien;
+    A.rang = new Map((rang || []).map(r => [r.id, r]));
     A.ich = A.spieler.get(ich().id) || null; A.geladen = true; A.hinweis = '';
     await meinProfil();
     partien.forEach(sichern);
-    if (JSON.stringify([A.geladen, A.freundschaften, [...A.spieler], A.partien, A.ich, duellListe()]) !== vorher && ['freunde', 'konto', 'profil'].includes(route()[0])) neuZeichnen();
+    if (JSON.stringify([A.geladen, A.freundschaften, [...A.spieler], A.partien, A.ich, duellListe(), [...A.rang]]) !== vorher && ['freunde', 'freund', 'konto', 'profil'].includes(route()[0])) neuZeichnen();
     einladung();
   } catch (e) {
     if (e.status === 401) { neuZeichnen(); }
@@ -104,6 +107,14 @@ async function meinProfil() {
     await api.anfrage('/rest/v1/spieler?id=eq.' + A.ich.id, { method: 'PATCH', body: { anzeigename: name, chesscom: (p.chesscom[0] || '').slice(0, 30), lichess: (p.lichess || '').slice(0, 30) } });
     A.ich.anzeigename = name;
   }
+  if (p.bild !== undefined && (p.bild || null) !== (A.ich.bild || null)) await speichereBild(p.bild);
+}
+
+/** Profilbild ins Konto schreiben, damit die Freunde es sehen. */
+export async function speichereBild(bild) {
+  if (!ich() || !A.ich) return;
+  await api.anfrage('/rest/v1/spieler?id=eq.' + A.ich.id, { method: 'PATCH', body: { bild: bild || null } });
+  A.ich.bild = bild || null;
 }
 
 /** Beendete Partien zu «Deine App-Partien» legen (mit Analyse). */
@@ -193,7 +204,7 @@ function einladung() {
   const o = ich() ? G.ordne(A.partien, ich().id) : null;
   const seite = route()[0];
   if (seite !== 'duell' && !(o && o.anMich.some(p => !A.weg.has(p.id))) && duellEinladung(el)) return;
-  const offen = o && !['freunde', 'online', 'duell'].includes(seite) ? o.anMich.find(p => !A.weg.has(p.id)) : null;
+  const offen = o && !['freunde', 'freund', 'online', 'duell'].includes(seite) ? o.anMich.find(p => !A.weg.has(p.id)) : null;
   const los = o && !offen && !['online', 'duell'].includes(seite) ? o.laufend.find(p => p.von === ich().id && !p.zuege.length && !A.weg.has(p.id)) : null;
   const p = offen || los;
   if (!p) { if (el) el.remove(); return; }
@@ -205,7 +216,7 @@ function einladung() {
 
 /** Dasselbe für das Puzzle-Duell. true = der Hinweis steht. */
 function duellEinladung(el) {
-  if (!ich() || route()[0] === 'freunde') return false;
+  if (!ich() || ['freunde', 'freund'].includes(route()[0])) return false;
   const mein = ich().id, o = ordneDuelle(duellListe(), mein);
   const offen = o.anMich.find(d => !A.weg.has(d.id));
   const d = offen || o.dran.find(x => x.von === mein && !sicht(x, mein).ich.start && !A.weg.has(x.id));   // angenommen, noch nicht gestartet
@@ -233,6 +244,8 @@ let haken = { felder: () => '', pruefe: () => '', name: () => '', speichere: () 
 export const kontoHaken = h => { haken = h; };
 export const kontoModus = m => { A.modus = m; A.meldung = ''; };
 export const benutzername = () => (A.ich ? A.ich.benutzername : '');
+/** Für Profil → Einstellungen. */
+export const benachrichtigungen = () => (ich() ? pushKarte() + (A.meldung ? `<div class="err-msg">${esc(A.meldung)}</div>` : '') : '');
 /** Lädt den eigenen Benutzernamen, falls er noch fehlt (für das Profil). */
 export const ladeKonto = () => { if (ich() && !A.geladen) setTimeout(ladeListe, 0); };
 
@@ -244,7 +257,7 @@ export const kontoDetails = {
     const zeileMit = (was, wert) => `<div class="row pf-zeile"><span class="mute">${was}</span><b>${esc(wert)}</b></div>`;
     return `<div class="card">${A.ich ? zeileMit('Benutzername', A.ich.benutzername) : ''}${zeileMit('E-Mail', n.email)}</div>
       ${A.geladen && !A.ich ? `<div class="card">${feld('benutzername', 'Wähle einen Benutzernamen', 'text', 'maxlength="20"')}<button type="button" class="bigbtn" data-on="name">Speichern</button></div>` : ''}
-      ${A.meldung ? `<div class="err-msg">${esc(A.meldung)}</div>` : ''}${pushKarte()}`;
+      ${A.meldung ? `<div class="err-msg">${esc(A.meldung)}</div>` : ''}`;
   },
   unten: () => (ich() ? `<button type="button" class="bigbtn ghost" data-act="abmelden"${A.sendet ? ' disabled' : ''}>Abmelden</button>` : ''),
 };
@@ -280,54 +293,98 @@ export async function abmelden() {
   location.reload();
 }
 
-// ------------------------------------------------------------ Ansicht: Freunde in der App
+// ------------------------------------------------------------ Ansicht: Freunde
 const art = () => (A.duell ? 'duell' : A.blind ? 'blind' : 'normal');
-const bild = name => `<span class="fr-bild" aria-hidden="true">${esc(String(name || '?')[0].toUpperCase())}</span>`;
-const zeile = (name, unter, knoepfe) => `<div class="on-zeile">${bild(name)}<span class="fr-name"><b>${esc(name)}</b><small>${esc(unter)}</small></span><span class="on-knoepfe">${knoepfe}</span></div>`;
+const bild = id => avatar(person(id).bild, person(id).anzeigename);
+const zeile = (id, unter, knoepfe) => `<div class="on-zeile">${bild(id)}<span class="fr-name"><b>${esc(person(id).anzeigename)}</b><small>${esc(unter)}</small></span><span class="on-knoepfe">${knoepfe}</span></div>`;
 const knopf = (a, id, text, art = '') => `<button type="button" class="go ${art}" data-on="${a}" data-id="${esc(id)}"${A.sendet ? ' disabled' : ''}>${text}</button>`;
 
+/** Alles, was gerade auf eine Antwort oder einen Zug wartet; mit «nur» bloss das mit diesem Freund. */
+function offeneZeilen(nur = null) {
+  const mein = ich().id, o = G.ordne(A.partien, mein), du = ordneDuelle(duellListe(), mein);
+  const gegenD = d => sicht(d, mein).er.id, gegenP = p => (p.weiss === mein ? p.schwarz : p.weiss);
+  const hin = (d, text) => `<a class="go" href="#duell:${esc(d.id)}">${text}</a>`;
+  const art = p => `${p.blind ? 'Blind · ' : ''}${G.zeitText(p.zeit)}`;
+  const alle = [
+    ...du.anMich.map(d => [gegenD(d), 'fordert dich heraus · Puzzle-Duell', knopf('duell-ja', d.id, 'Annehmen') + knopf('duell-nein', d.id, '×', 'ghost')]),
+    ...du.dran.map(d => [gegenD(d), sicht(d, mein).ich.start ? 'Puzzle-Duell · läuft' : 'Puzzle-Duell · bereit zum Start', hin(d, 'Spielen')]),
+    ...o.anMich.map(p => [gegenP(p), `fordert dich heraus · ${art(p)} · du: ${p.weiss === mein ? 'Weiss' : 'Schwarz'}`, knopf('annehmen', p.id, 'Annehmen') + knopf('ablehnen', p.id, '×', 'ghost')]),
+    ...o.laufend.map(p => [gegenP(p), `${G.stand(p, mein).binDran ? 'Du bist am Zug' : `${gegnerVon(p).anzeigename} ist am Zug`} · ${art(p)}`, `<a class="go" href="#online:${esc(p.id)}">Spielen</a>`]),
+    ...du.vonMir.map(d => [gegenD(d), 'Herausforderung gesendet · Puzzle-Duell', knopf('duell-zurueck', d.id, 'Zurückziehen', 'ghost')]),
+    ...o.vonMir.map(p => [gegenP(p), `Herausforderung gesendet · ${art(p)}`, knopf('zurueck', p.id, 'Zurückziehen', 'ghost')]),
+    ...A.freundschaften.filter(f => !f.angenommen && f.an === mein).map(f => [f.von, `@${person(f.von).benutzername} möchte mit dir befreundet sein`, knopf('freund-ja', f.von, 'Annehmen') + knopf('freund-weg', f.von, '×', 'ghost')]),
+  ];
+  return alle.filter(([id]) => !nur || id === nur).map(x => zeile(...x));
+}
+
+const meineFreunde = () => A.freundschaften.filter(f => f.angenommen).map(f => (f.von === ich().id ? f.an : f.von));
+const stand = id => A.rang.get(id) || { siege: 0, remis: 0, niederlagen: 0, du_siege: 0, du_remis: 0, du_niederlagen: 0 };
+/** Erst Siege (ein Remis zählt halb), bei Gleichstand weniger Niederlagen, dann der Name. */
+export const nachRang = (a, b) => (b.siege + b.remis / 2) - (a.siege + a.remis / 2) || a.niederlagen - b.niederlagen || a.name.localeCompare(b.name);
+
 export function viewOnline() {
+  const titel = '<h1>Freunde</h1>';
   if (!ich()) {
-    return `<div class="card tip" style="flex-direction:column"><b>Online gegen deine Freunde</b><span class="mute small">Mit einem Konto forderst du sie heraus und wirst benachrichtigt.</span><a class="bigbtn" href="#konto">Anmelden oder Konto erstellen</a></div>`;
+    return titel + `<div class="card tip" style="flex-direction:column"><b>Online gegen deine Freunde</b><span class="mute small">Mit einem Konto forderst du sie heraus und wirst benachrichtigt.</span><a class="bigbtn" href="#konto">Anmelden oder Konto erstellen</a></div>`;
   }
   setTimeout(() => { if (Date.now() - letzte.liste > 2000) ladeListe(); }, 0);
   let h = A.hinweis ? `<div class="err-msg">${esc(A.hinweis)}</div>` : '';
-  if (!A.geladen) return h + '<div class="card mute">Lade deine Freunde …</div>';
-  if (!A.ich) return h + '<a class="bigbtn" href="#konto">Benutzernamen wählen</a>';
-  const mein = ich().id, o = G.ordne(A.partien, mein);
-  const andere = f => (f.von === mein ? f.an : f.von);
-  const fertig = A.freundschaften.filter(f => f.angenommen), anMich = A.freundschaften.filter(f => !f.angenommen && f.an === mein), vonMir = A.freundschaften.filter(f => !f.angenommen && f.von === mein);
-  const du = ordneDuelle(duellListe(), mein), dGegner = d => person(sicht(d, mein).er.id).anzeigename;
-  const hin = (d, text, art = '') => `<a class="go ${art}" href="#duell:${esc(d.id)}">${text}</a>`;
-  const eintraege = [
-    ...du.anMich.map(d => zeile(dGegner(d), 'fordert dich heraus · Puzzle-Duell', knopf('duell-ja', d.id, 'Annehmen') + knopf('duell-nein', d.id, '×', 'ghost'))),
-    ...du.dran.map(d => zeile(dGegner(d), sicht(d, mein).ich.start ? 'Puzzle-Duell · läuft' : 'Puzzle-Duell · bereit zum Start', hin(d, 'Spielen'))),
-    ...du.vonMir.map(d => zeile(dGegner(d), 'Herausforderung gesendet · Puzzle-Duell', knopf('duell-zurueck', d.id, 'Zurückziehen', 'ghost'))),
-    ...o.anMich.map(p => zeile(gegnerVon(p).anzeigename, `fordert dich heraus · ${p.blind ? 'Blind · ' : ''}${G.zeitText(p.zeit)} · du: ${p.weiss === mein ? 'Weiss' : 'Schwarz'}`, knopf('annehmen', p.id, 'Annehmen') + knopf('ablehnen', p.id, '×', 'ghost'))),
-    ...o.laufend.map(p => zeile(gegnerVon(p).anzeigename, `${G.stand(p, mein).binDran ? 'Du bist am Zug' : `${gegnerVon(p).anzeigename} ist am Zug`} · ${p.blind ? 'Blind · ' : ''}${G.zeitText(p.zeit)}`, `<a class="go" href="#online:${esc(p.id)}">Spielen</a>`)),
-    ...o.vonMir.map(p => zeile(gegnerVon(p).anzeigename, `Herausforderung gesendet · ${p.blind ? 'Blind · ' : ''}${G.zeitText(p.zeit)}`, knopf('zurueck', p.id, 'Zurückziehen', 'ghost'))),
-    ...anMich.map(f => zeile(person(f.von).anzeigename, `@${person(f.von).benutzername} möchte mit dir befreundet sein`, knopf('freund-ja', f.von, 'Annehmen') + knopf('freund-weg', f.von, '×', 'ghost'))),
-  ];
-  if (eintraege.length) h += `<div class="h-titel"><h2>Offen</h2></div><section class="fr-liste">${eintraege.join('')}</section>`;
-  const vorbei = du.fertig.filter(d => Date.now() - Date.parse(d.geaendert) < 3 * 86400000).slice(0, 3);
-  if (vorbei.length) h += `<div class="h-titel"><h2>Puzzle-Duelle</h2></div><section class="fr-liste">${vorbei.map(d => zeile(dGegner(d), `${ausgang(d, mein)} · ${sicht(d, mein).ich.richtig} : ${sicht(d, mein).er.richtig}`, hin(d, 'Ansehen', 'ghost'))).join('')}</section>`;
-  h += `<div class="h-titel"><h2>Deine Freunde</h2><span>du bist @${esc(A.ich.benutzername)}</span></div>`;
-  h += fertig.length ? `<section class="fr-liste">${fertig.map(f => {
-    const id = andere(f), s = person(id), auf = A.offen === id;
-    let z = `<div class="fr-person"><button type="button" class="fr-zeile" data-on="auf" data-id="${esc(id)}" aria-expanded="${auf}">${bild(s.anzeigename)}<span class="fr-name"><b>${esc(s.anzeigename)}</b><small>@${esc(s.benutzername)}</small></span><span class="go">Herausfordern</span></button>`;
-    if (auf) {
-      z += `<div class="fr-mehr"><div class="umschalter">${[['normal', 'Normal'], ['blind', 'Blind'], ['duell', 'Puzzle-Duell']].map(([k, t]) => `<button type="button" data-on="art" data-id="${k}" class="${art() === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-        ${A.duell ? `<p class="mute small fr-blind">Live gegeneinander: Wer zuerst ${ZIEL} Puzzles löst. Bei ${MAX_FEHLER} Fehlern ist verloren, Tipps gibt es keine.</p>` : `<div class="umschalter">${ZEITEN.map(t => `<button type="button" data-on="zeit" data-id="${t.id}" class="${A.zeit === t.id ? 'on' : ''}">${t.name}</button>`).join('')}</div>
-        <div class="umschalter">${[['w', 'Weiss'], ['z', 'Zufall'], ['b', 'Schwarz']].map(([k, t]) => `<button type="button" data-on="farbe" data-id="${k}" class="${A.farbe === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-        ${A.blind ? '<p class="mute small fr-blind">Leeres Brett, nur die Feldnamen. Ein Blick auf die Stellung kostet 30 Sekunden.</p>' : ''}`}
-        <div class="fr-knoepfe"><button type="button" class="bigbtn" data-on="${A.duell ? 'duell-fordern' : 'fordern'}" data-id="${esc(id)}"${A.sendet ? ' disabled' : ''}>Herausforderung senden</button><button type="button" class="bigbtn danger fr-weg" data-on="freund-entfernen" data-id="${esc(id)}" aria-label="${esc(s.anzeigename)} entfernen">×</button></div></div>`;
-    }
-    return z + '</div>';
-  }).join('')}</section>` : '<div class="card mute small">Noch keine Freunde. Frag sie nach ihrem Benutzernamen und füge sie unten hinzu.</div>';
-  if (vonMir.length) h += `<section class="fr-liste" style="margin-top:8px">${vonMir.map(f => zeile(person(f.an).anzeigename, `@${person(f.an).benutzername} · Anfrage gesendet`, knopf('freund-weg', f.an, 'Zurückziehen', 'ghost'))).join('')}</section>`;
-  h += `<form class="on-suche" data-on-form novalidate><input data-on-f="suche" type="text" value="${esc(A.suche)}" placeholder="Name deines Freundes" aria-label="Benutzername eines Freundes" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="20"><button type="submit" class="go"${A.sendet ? ' disabled' : ''}>Hinzufügen</button></form>`;
+  if (!A.geladen) return titel + h + '<div class="card mute">Lade deine Freunde …</div>';
+  if (!A.ich) return titel + h + '<a class="bigbtn" href="#konto">Benutzernamen wählen</a>';
+  const mein = ich().id, freunde = meineFreunde(), suche = A.sucheOffen || !freunde.length;
+  h = `<div class="fr-kopf"><h1>Freunde</h1>${freunde.length ? `<button type="button" class="go${suche ? ' ghost' : ''}" data-on="suche-auf" aria-expanded="${suche}">${suche ? 'Schliessen' : '+ Hinzufügen'}</button>` : ''}</div>` + h;
+  if (suche) {
+    h += `<div class="card"><b>Freund hinzufügen</b><p class="mute small fr-blind">Du bist @${esc(A.ich.benutzername)}. Gib den Benutzernamen deines Freundes ein.</p>
+      <form class="on-suche" data-on-form novalidate><input data-on-f="suche" type="text" value="${esc(A.suche)}" placeholder="Name deines Freundes" aria-label="Benutzername eines Freundes" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="20"><button type="submit" class="go"${A.sendet ? ' disabled' : ''}>Hinzufügen</button></form>
+      ${A.meldung ? `<div class="err-msg">${esc(A.meldung)}</div>` : ''}</div>`;
+  } else if (A.meldung) h += `<div class="err-msg">${esc(A.meldung)}</div>`;
+  const offen = offeneZeilen();
+  if (offen.length) h += `<div class="h-titel"><h2>Offen</h2></div><section class="fr-liste">${offen.join('')}</section>`;
+  if (freunde.length) {
+    const reihen = [mein, ...freunde].map(id => ({ id, name: id === mein ? A.ich.anzeigename : person(id).anzeigename, ...stand(id) })).sort(nachRang);
+    h += `<div class="h-titel"><h2>Rangliste</h2><span>Partien und Duelle</span></div><section class="fr-liste">${reihen.map((r, i) => {
+      const ichBin = r.id === mein, n = r.siege + r.remis + r.niederlagen;
+      const innen = `<span class="fr-platz${n && i < 3 ? ' p' + (i + 1) : ''}">${i + 1}</span>${avatar(ichBin ? A.ich.bild : person(r.id).bild, r.name)}
+        <span class="fr-name"><b>${esc(r.name)}${ichBin ? ' <em>du</em>' : ''}</b><small>${n ? `${n} ${n === 1 ? 'Spiel' : 'Spiele'} · ${r.niederlagen} verloren` : 'noch kein Spiel'}</small></span>
+        <span class="fr-wert"><b>${r.siege}</b><small>${r.siege === 1 ? 'Sieg' : 'Siege'}</small></span>`;
+      return ichBin ? `<div class="fr-person ich"><div class="fr-zeile">${innen}<span class="fr-pfeil"></span></div></div>`
+        : `<div class="fr-person"><a class="fr-zeile" href="#freund:${esc(r.id)}">${innen}<span class="fr-pfeil">›</span></a></div>`;
+    }).join('')}</section>`;
+  }
+  const unterwegs = A.freundschaften.filter(f => !f.angenommen && f.von === mein);
+  if (unterwegs.length) h += `<section class="fr-liste" style="margin-top:8px">${unterwegs.map(f => zeile(f.an, `@${person(f.an).benutzername} · Anfrage gesendet`, knopf('freund-weg', f.an, 'Zurückziehen', 'ghost'))).join('')}</section>`;
+  return h;
+}
+
+const ARTEN = [['normal', 'Partie', 'n'], ['blind', 'Blind', 'k'], ['duell', 'Puzzle-Duell', 'q']];
+
+/** Eine Seite je Freund: Bilanz gegeneinander und in drei Schritten herausfordern. */
+export function viewFreund() {
+  const kopf = '<div class="sp-kopf"><a class="chip" href="#freunde">‹ Freunde</a></div>';
+  if (!ich()) return kopf + '<a class="bigbtn" href="#konto">Anmelden</a>';
+  if (!A.geladen) { setTimeout(ladeListe, 0); return kopf + '<div class="card mute">Lade …</div>'; }
+  const id = route()[1];
+  if (!meineFreunde().includes(id)) return kopf + '<div class="card mute">Ihr seid nicht befreundet.</div>';
+  const s = person(id), r = stand(id), mein = ich().id;
+  let h = kopf + `<div class="pf-kopf">${avatar(s.bild, s.anzeigename, 'pf-bild')}<h1>${esc(s.anzeigename)}</h1><p class="sub">@${esc(s.benutzername)}</p></div>
+    <div class="card fr-bilanz"><div><b>${r.du_siege}</b><span>Du</span></div><i>:</i><div><b>${r.du_niederlagen}</b><span>${esc(s.anzeigename)}</span></div>
+      ${r.du_remis ? `<small>${r.du_remis} Remis</small>` : ''}</div>`;
+  if (A.hinweis) h += `<div class="err-msg">${esc(A.hinweis)}</div>`;
+  const offen = offeneZeilen(id);
+  if (offen.length) h += `<section class="fr-liste">${offen.join('')}</section>`;
+  h += `<div class="h-titel"><h2>Herausfordern</h2></div>
+    <div class="fr-arten">${ARTEN.map(([k, t, f]) => `<button type="button" data-on="art" data-id="${k}" class="${art() === k ? 'on' : ''}" aria-pressed="${art() === k}">${figurSvg(f, 'w')}<b>${t}</b></button>`).join('')}</div>`;
+  if (A.duell) h += `<p class="card mute small">Live gegeneinander: Wer zuerst ${ZIEL} Puzzles löst. Bei ${MAX_FEHLER} Fehlern ist verloren, Tipps gibt es keine.</p>`;
+  else {
+    if (A.blind) h += '<p class="card mute small">Leeres Brett, nur die Feldnamen. Ein Blick auf die Stellung kostet 30 Sekunden.</p>';
+    h += `<p class="fr-frage">Bedenkzeit</p><div class="fr-zeiten">${ZEITEN.map(t => `<button type="button" data-on="zeit" data-id="${t.id}" class="${A.zeit === t.id ? 'on' : ''}">${t.name}</button>`).join('')}</div>
+      <p class="fr-frage">Deine Farbe</p><div class="umschalter">${[['w', 'Weiss'], ['z', 'Zufall'], ['b', 'Schwarz']].map(([k, t]) => `<button type="button" data-on="farbe" data-id="${k}" class="${A.farbe === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  }
+  h += `<button type="button" class="bigbtn" data-on="${A.duell ? 'duell-fordern' : 'fordern'}" data-id="${esc(id)}"${A.sendet ? ' disabled' : ''}>Herausforderung senden</button>`;
   if (A.meldung) h += `<div class="err-msg">${esc(A.meldung)}</div>`;
-  return h + pushKarte();
+  const vorbei = ordneDuelle(duellListe(), mein).fertig.filter(d => sicht(d, mein).er.id === id).slice(0, 3);
+  if (vorbei.length) h += `<div class="h-titel"><h2>Letzte Duelle</h2></div><section class="fr-liste">${vorbei.map(d => zeile(id, `${ausgang(d, mein)} · ${sicht(d, mein).ich.richtig} : ${sicht(d, mein).er.richtig}`, `<a class="go ghost" href="#duell:${esc(d.id)}">Ansehen</a>`)).join('')}</section>`;
+  return h + `<p class="fr-fuss"><button type="button" class="fr-link" data-on="freund-entfernen" data-id="${esc(id)}">Freund entfernen</button></p>`;
 }
 
 // ------------------------------------------------------------ Ansicht: Online-Partie
@@ -436,7 +493,7 @@ function absenden() {
       if (da && !da.angenommen && da.von === s.id) { await api.anfrage(`/rest/v1/freundschaften?von=eq.${s.id}&an=eq.${ich().id}`, { method: 'PATCH', body: { angenommen: true } }); melde('freund', { an: s.id }); }
       else if (da) throw new Error(da.angenommen ? `${s.anzeigename} ist schon dein Freund.` : 'Deine Anfrage ist schon unterwegs.');
       else { await api.anfrage('/rest/v1/freundschaften', { method: 'POST', body: { von: ich().id, an: s.id } }); melde('anfrage', { an: s.id }); }
-      A.suche = ''; letzte.liste = 0; laedt = false; await ladeListe();
+      A.suche = ''; A.sucheOffen = false; letzte.liste = 0; laedt = false; await ladeListe();
     });
     return;
   }
@@ -461,11 +518,11 @@ function klick(a, id) {
   const mein = ich() && ich().id;
   if (a === 'modus') { A.modus = id; A.meldung = ''; }
   else if (a === 'schliessen') { A.weg.add(id); einladung(); return; }
-  else if (a === 'auf') A.offen = A.offen === id ? null : id;
+  else if (a === 'suche-auf') { A.sucheOffen = !A.sucheOffen; A.meldung = ''; }
   else if (a === 'zeit') A.zeit = id;
   else if (a === 'farbe') A.farbe = id;
   else if (a === 'art') { A.blind = id === 'blind'; A.duell = id === 'duell'; }
-  else if (a === 'duell-fordern') { mitServer(async () => { await fordereDuell(id); A.offen = null; }); return; }
+  else if (a === 'duell-fordern') { mitServer(() => fordereDuell(id)); return; }
   else if (a === 'duell-ja' || a === 'duell-nein') { mitServer(() => antworteDuell(id, a === 'duell-ja')); return; }
   else if (a === 'duell-zurueck') { mitServer(() => zurueckDuell(id)); return; }
   else if (a === 'blick') { blick(id); return; }
@@ -480,7 +537,7 @@ function klick(a, id) {
   } else if (a === 'fordern') {
     mitServer(async () => { if (A.blind && A.zeit === '0') throw new Error('Blind braucht eine Bedenkzeit.');
       const p = await api.rpc('fordere_heraus', { gegner: id, bedenkzeit: A.zeit, farbe: A.farbe, ...(A.blind ? { blind: true } : {}) })
-        .catch(e => { throw new Error(A.blind && /function|schema cache|PGRST202|blind/i.test(e.message) ? 'Blind ist auf dem Server noch nicht eingerichtet (Migration 20261203_blind.sql fehlt). Normal geht schon.' : e.message); }); melde('herausforderung', { partie: p.id }); A.offen = null; await frisch(); location.hash = '#online:' + p.id; });
+        .catch(e => { throw new Error(A.blind && /function|schema cache|PGRST202|blind/i.test(e.message) ? 'Blind ist auf dem Server noch nicht eingerichtet (Migration 20261203_blind.sql fehlt). Normal geht schon.' : e.message); }); melde('herausforderung', { partie: p.id }); await frisch(); location.hash = '#online:' + p.id; });
     return;
   } else if (a === 'annehmen') {
     mitServer(async () => { const p = await api.rpc('antworte', { partie: id, annehmen: true }); melde('angenommen', { partie: p.id }); await frisch(); if (partieId() === p.id) uebernimm(p); else location.hash = '#online:' + p.id; });
@@ -490,7 +547,7 @@ function klick(a, id) {
   else if (a === 'freund-ja') { mitServer(async () => { await api.anfrage(`/rest/v1/freundschaften?von=eq.${id}&an=eq.${mein}`, { method: 'PATCH', body: { angenommen: true } }); melde('freund', { an: id }); await frisch(); }); return; }
   else if (a === 'freund-weg' || a === 'freund-entfernen') {
     if (a === 'freund-entfernen' && !confirm(`${person(id).anzeigename} aus deinen Freunden entfernen?`)) return;
-    mitServer(async () => { await api.anfrage(`/rest/v1/freundschaften?or=(and(von.eq.${mein},an.eq.${id}),and(von.eq.${id},an.eq.${mein}))`, { method: 'DELETE' }); A.offen = null; await frisch(); });
+    mitServer(async () => { await api.anfrage(`/rest/v1/freundschaften?or=(and(von.eq.${mein},an.eq.${id}),and(von.eq.${id},an.eq.${mein}))`, { method: 'DELETE' }); await frisch(); if (route()[0] === 'freund') location.hash = '#freunde'; });
     return;
   } else if (a === 'aufgeben') {
     const p = A.partie;
@@ -540,7 +597,7 @@ if (typeof document !== 'undefined') {
   });
   window.addEventListener('hashchange', () => {
     A.meldung = ''; A.hinweis = '';
-    if (route()[0] === 'duell') nachOben();
+    if (['duell', 'freund', 'freunde'].includes(route()[0])) nachOben();
     if (route()[0] === 'online') { A.vor = []; A.feld = null; A.bvon = null; A.sicht = 0; blindZuruecksetzen(); letzte.partie = 0; nachOben(); }
     einladung();
   });

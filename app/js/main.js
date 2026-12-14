@@ -1,6 +1,7 @@
 // Oberfläche und Ablauf: Start oder Anmeldung -> Partien laden -> im Browser analysieren -> Plan anzeigen.
 import { Engine } from './engine.js';
-import { analyzeGame } from './analyze.js';
+import { analyzeGame, kurzPgn } from './analyze.js';
+import { Chess } from '../vendor/chess.js';
 import * as src from './sources.js';
 import { buildPlan, nextGoal } from './plan.js';
 import { store, DEFAULT_PROFILE } from './store.js';
@@ -12,11 +13,12 @@ import { sprachwahl, spracheStart } from './sprache.js';
 themeStart();
 spracheStart();
 import { viewLernen, startLernen } from './lernen.js';
-import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung } from './spiel.js';
-import { api, startOnline, viewKonto, viewOnline, viewOnlinePartie, viewDuell, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden } from './online.js';
+import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung, zeigeFremd, fremdHaken } from './spiel.js';
+import { api, startOnline, viewKonto, viewOnline, viewOnlinePartie, viewDuell, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden, viewFreund, speichereBild, benachrichtigungen } from './online.js';
 import { pushAusschalten } from './push.js';
 import { leereGeraet } from './abgleich.js';
-import { viewFreunde, startFreunde } from './freunde.js';
+import { avatar, bildAusDatei, FIGUREN } from './bild.js';
+import { figurSvg } from './blind-brett.js';
 import { viewHeute as heuteSeite, startHeute, langzeitHtml, tagesStand, gesamtHtml } from './heute.js';
 import { ZEITFORMATE, zeitformat, passendeSpiele } from './heute-plan.js';
 import { isoVon } from './heute-core.js';
@@ -89,6 +91,14 @@ async function sync() {
     S.ratings = ratings; store.setRatings(ratings);
     if (!lists.length && !meine().length) throw new Error(fehler[0] || `Keine Partien in ${ZEITFORMATE[z]} gefunden. Wähle im Profil ein anderes Zeitformat.`);
     if (fehler.length) S.error = fehler.join(' ');
+    // Schon analysierte Partien, denen die Züge noch fehlen (ältere Fassung der App): Züge nachtragen
+    const geholt = new Map(lists.map(g => [g.id, g]));
+    let nachgetragen = false;
+    for (const g of S.games) {
+      if (g.pgn || !geholt.has(g.id)) continue;
+      try { const c = new Chess(); c.loadPgn(geholt.get(g.id).pgn); g.pgn = kurzPgn(c); nachgetragen = true; } catch (e) { /* ohne Züge weiter */ }
+    }
+    if (nachgetragen) store.setGames(S.games);
     const known = new Set(S.games.map(g => g.id));
     const todo = lists.filter(g => !known.has(g.id)).sort((a, b) => b.ts - a.ts);
     if (todo.length) {
@@ -178,11 +188,26 @@ function viewProfil() {
   ladeKonto();
   const p = S.profile, angemeldet = !!api.nutzer(), name = p.name || benutzername() || 'Du';
   const accounts = [...p.chesscom, ...(p.lichess ? [p.lichess] : [])].join(', ');
-  return `<div class="pf-kopf"><span class="pf-bild" aria-hidden="true">${esc(name[0].toUpperCase())}</span><h1>${esc(name)}</h1>
+  return `<div class="pf-kopf"><button type="button" class="pf-bildknopf" data-act="bild-auf" aria-expanded="${!!S.bildWahl}" aria-label="Profilbild ändern">${avatar(p.bild, name, 'pf-bild')}<i aria-hidden="true">✎</i></button><h1>${esc(name)}</h1>
       <p class="sub">${benutzername() ? '@' + esc(benutzername()) : angemeldet ? esc(api.nutzer().email) : 'Ohne Konto'}</p></div>
+    ${S.bildWahl ? bildWahl(p.bild) : ''}
     ${zeileZu('#profil:konto', 'Konto', accounts || 'Noch kein Schach-Account')}
     ${zeileZu('#profil:statistik', 'Statistik', 'Rating, Genauigkeit und Verlauf')}
     ${zeileZu('#profil:einstellungen', 'Einstellungen', 'Training, Analyse und Darstellung')}`;
+}
+/** Profilbild: eigenes Foto oder eine Figur. */
+function bildWahl(bild) {
+  return `<div class="card"><b>Profilbild</b>
+    <label class="bigbtn" for="f-bild">Foto wählen</label><input id="f-bild" type="file" accept="image/*" hidden>
+    <div class="pf-figuren">${FIGUREN.map(f => `<button type="button" data-act="bild" data-v="figur:${f}" class="${bild === 'figur:' + f ? 'on' : ''}" aria-label="Figur ${f}">${figurSvg(f, 'w')}</button>`).join('')}</div>
+    ${bild ? '<button type="button" class="fr-link" data-act="bild" data-v="">Bild entfernen</button>' : ''}
+    ${S.bildFehler ? `<div class="err-msg">${esc(S.bildFehler)}</div>` : ''}</div>`;
+}
+async function setzeBild(bild) {
+  S.profile = { ...S.profile, bild };
+  store.setProfile(S.profile);
+  S.bildWahl = false; S.bildFehler = null; render(true);
+  try { await speichereBild(bild); } catch (e) { S.bildFehler = e.message; S.bildWahl = true; render(true); }
 }
 function profilKonto() {
   return zurueckZuProfil('Konto') + meldung() + kontoDetails.oben() + '<h2>Deine Angaben</h2>' + schachFelder()
@@ -206,6 +231,7 @@ function profilEinstellungen() {
       <p class="mute small" style="margin-top:0">Auf lichess.org/account/oauth/token einen Token mit dem Recht «puzzle:read» erstellen und hier einfügen.</p>
       <input data-f="token" type="password" value="${esc(f.token)}" placeholder="lip_…" autocomplete="off"></details></div>
     <button class="bigbtn" type="button" data-act="save">Speichern</button>
+    ${benachrichtigungen() ? '<h2>Benachrichtigungen</h2>' + benachrichtigungen() : ''}
     <h2>Darstellung</h2>${themeHtml()}
     <div class="card"><label>Sprache / Langue</label>${sprachwahl()}</div>
     <p class="fr-fuss"><button type="button" class="fr-link" data-act="wipe">Alle Daten auf diesem Gerät löschen</button></p>`;
@@ -248,6 +274,7 @@ function viewPartien() {
     const bad = g.counts.Blunder + g.counts.Mistake;
     const body = `<span class="res"></span><div class="m"><b>${esc(g.opening)}</b><span class="mute small">${esc(fmtDate(g.date))} · ${esc(g.color)} · ${esc(g.time_class || '')} · ${g.moves} Züge</span></div>
       <div class="r"><b>${g.accuracy != null ? Math.round(g.accuracy) + ' %' : '–'}</b>${bad} Fehler</div>`;
+    if (g.pgn) return `<button type="button" class="game ${esc(g.result)}" data-rv="${esc(g.id)}">${body}</button>`;
     return g.url ? `<a class="game ${esc(g.result)}" href="${esc(g.url)}" target="_blank" rel="noopener">${body}</a>` : `<div class="game ${esc(g.result)}">${body}</div>`;
   }).join('') + '</div>';
   return h;
@@ -281,7 +308,8 @@ function viewFehler() {
       const col = g.color === 'Weiss' ? 'white' : 'black';
       h += `<div class="err"><span class="pill ${esc(e.class)}">${esc(e.class)}</span> Zug ${e.move_number}: <b>${esc(e.san)}</b>${e.best ? `, besser <b>${esc(e.best)}</b>` : ''}
         <div class="mute small" style="margin:4px 0 8px">${esc(e.tag || '')}</div>
-        <a class="go ghost" data-review="${esc(g.id)}:${e.move_number}" href="https://lichess.org/analysis/${esc(fen)}?color=${col}" target="_blank" rel="noopener">Stellung ansehen</a></div>`;
+        ${g.pgn ? `<button type="button" class="go ghost" data-rv="${esc(g.id)}" data-ply="${(e.move_number - 1) * 2 + (g.color === 'Weiss' ? 1 : 2)}" data-review="${esc(g.id)}:${e.move_number}">Zug ansehen</button>`
+          : `<a class="go ghost" data-review="${esc(g.id)}:${e.move_number}" href="https://lichess.org/analysis/${esc(fen)}?color=${col}" target="_blank" rel="noopener">Stellung ansehen</a>`}</div>`;
     }
     h += '</div>';
   }
@@ -312,14 +340,14 @@ function viewPuzzles() {
   return h;
 }
 
-const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => `<h1>Freunde</h1>${viewOnline()}${viewFreunde(S.profile)}`, konto: viewKonto, online: viewOnlinePartie, duell: viewDuell, profil: viewProfil };
+const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: viewOnline, freund: viewFreund, konto: viewKonto, online: viewOnlinePartie, duell: viewDuell, profil: viewProfil };
 
 function render(keepScroll) {
   const y = scrollStand();
   const first = !S.profile;
   const tab = first ? (currentTab() === 'konto' ? 'konto' : 'start') : currentTab();
   document.body.dataset.tab = tab;   // für das Aussehen auf dem Laptop (web/web.css)
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (tab === 'fehler' || tab === 'spielen' ? 'partien' : tab === 'online' || tab === 'duell' ? 'freunde' : tab === 'konto' ? 'profil' : tab)));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (tab === 'fehler' || tab === 'spielen' ? 'partien' : tab === 'online' || tab === 'duell' || tab === 'freund' ? 'freunde' : tab === 'konto' ? 'profil' : tab)));
   $('#nav').style.display = first ? 'none' : '';
   try {
     $('#view').innerHTML = tab === 'start' ? viewStart() : VIEWS[tab]();
@@ -331,12 +359,17 @@ function render(keepScroll) {
 
 // ------------------------------------------------------------ Ereignisse
 document.addEventListener('click', async e => {
-  const t = e.target.closest && e.target.closest('[data-filter],[data-seg],[data-tc],[data-act],[data-review],[data-start]');
+  const t = e.target.closest && e.target.closest('[data-filter],[data-seg],[data-tc],[data-act],[data-review],[data-start],[data-rv]');
   if (!t) return;
   if (t.dataset.review) {   // angesehene Fehlerstellung zählt für die Tagesaufgabe; der Link öffnet sich normal
     const datum = isoVon(new Date()), alt = store.get('tag.fehler', {});
     const ids = alt.datum === datum ? alt.ids : [];
     if (!ids.includes(t.dataset.review)) store.set('tag.fehler', { datum, ids: [...ids, t.dataset.review] });
+    if (!t.dataset.rv) return;
+  }
+  if (t.dataset.rv) {
+    const g = S.games.find(x => x.id === t.dataset.rv);
+    if (g && g.pgn) zeigeFremd(g, Number(t.dataset.ply) || 0);
     return;
   }
   if (t.dataset.filter) { e.preventDefault(); S.filter = t.dataset.filter; render(true); return; }
@@ -359,6 +392,8 @@ document.addEventListener('click', async e => {
   } else if (act === 'start-neu' || act === 'start-anmelden') { kontoModus(act === 'start-neu' ? 'neu' : 'anmelden'); location.hash = '#konto'; }
   else if (act === 'start-gast' || act === 'start-zurueck') { S.gast = act === 'start-gast'; S.error = null; render(false); }
   else if (act === 'abmelden') await abmelden();
+  else if (act === 'bild-auf') { S.bildWahl = !S.bildWahl; S.bildFehler = null; render(true); }
+  else if (act === 'bild') await setzeBild(t.dataset.v);
   else if (act === 'resync') { location.hash = '#heute'; await sync(); }
   else if (act === 'li-login') { store.setProfile({ ...(S.profile || DEFAULT_PROFILE), ...draftProfile() }); await src.lichessLogin(); }
   else if (act === 'wipe') {
@@ -374,6 +409,11 @@ document.addEventListener('input', e => {
   if (d.f) formState()[d.f] = e.target.value;
   if (d.acc != null) formState().accounts[Number(d.acc)] = e.target.value;
 });
+document.addEventListener('change', async e => {
+  if (!e.target || e.target.id !== 'f-bild' || !e.target.files[0]) return;
+  try { await setzeBild(await bildAusDatei(e.target.files[0])); }
+  catch (err) { S.bildFehler = err.message; render(true); }
+});
 // Zurück von Chess.com oder Lichess: neu zeichnen und die heutigen Partien neu zählen
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !S.profile) return;
@@ -382,7 +422,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // iPhone: Nach dem Schliessen der Tastatur bleibt die Ansicht manchmal verschoben. Zurücksetzen, wenn kein Feld mehr aktiv ist.
 document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) window.scrollTo(0, 0); }, 80));
-window.addEventListener('hashchange', () => { S.form = null; S.gespeichert = false; S.error = S.profile ? S.error : null; render(false); });
+window.addEventListener('hashchange', () => { S.bildWahl = false; S.form = null; S.gespeichert = false; S.error = S.profile ? S.error : null; render(false); });
 // Beim Registrieren gehören Name und Schach-Accounts gleich zum Konto
 kontoHaken({
   felder: () => `<h2>Dein Schach</h2>${schachFelder()}<div class="card">${zeitFeld()}</div>`,
@@ -394,11 +434,14 @@ kontoHaken({
 startBlind(() => render(true));
 startLernen(() => render(true));
 startSpiel(() => { if (currentTab() === 'spielen') render(true); }, store);
+fremdHaken((id, acc) => {   // die gründliche Analyse ist genauer: ihre Zahl gilt auch in der Liste
+  const g = S.games.find(x => x.id === id);
+  if (g && acc != null) { g.accuracy = acc; store.setGames(S.games); }
+});
 navigator.storage?.persist?.();   // bittet den Browser, die gespeicherten Daten nicht von selbst zu löschen
 startHeute(() => render(true), store);
 startBogen();
-startOnline(() => { if (['freunde', 'konto', 'online', 'duell', 'profil'].includes(currentTab())) render(true); }, store);
-startFreunde(() => { if (currentTab() === 'freunde') render(true); }, store);
+startOnline(() => { if (['freunde', 'freund', 'konto', 'online', 'duell', 'profil'].includes(currentTab())) render(true); }, store);
 
 // ------------------------------------------------------------ Start
 function startWeg() {

@@ -56,6 +56,33 @@ export class Engine {
     return this.chain;
   }
 
+  /** Gründliche Bewertung für die Analyse: die zwei besten Züge mit Fortsetzung. «knoten» = Rechenaufwand.
+   *  Gibt {cp (Weiss-Sicht), best, zweit (Wert des zweitbesten Zugs oder null), pv: [UCI …]}. */
+  analyse(fen, { knoten = 400000 } = {}) {
+    const run = async () => {
+      await this.ready;
+      this._send('setoption name MultiPV value 2');
+      return new Promise(resolve => {
+        const s = fen.split(' ')[1] !== 'b' ? 1 : -1, linien = {};
+        this.listener = line => {
+          if (line.startsWith('info') && !line.includes('lowerbound') && !line.includes('upperbound')) {
+            const w = line.match(/ score (cp|mate) (-?\d+)/), pv = line.match(/ pv (.+)$/), nr = line.match(/ multipv (\d+)/);
+            if (!w || !pv) return;
+            linien[nr ? nr[1] : 1] = { cp: s * (w[1] === 'cp' ? Number(w[2]) : Math.sign(Number(w[2])) * (MATE - Math.abs(Number(w[2])))), pv: pv[1].trim().split(' ') };
+          } else if (line.startsWith('bestmove')) {
+            this.listener = null;
+            const best = line.split(' ')[1], a = linien[1] || { cp: 0, pv: [] };
+            resolve({ cp: a.cp, best: !best || best === '(none)' ? null : best, zweit: linien[2] ? linien[2].cp : null, pv: a.pv.slice(0, 6) });
+          }
+        };
+        this._send('position fen ' + fen);
+        this._send('go nodes ' + knoten);
+      });
+    };
+    this.chain = this.chain.then(run, run);
+    return this.chain;
+  }
+
   /** Die besten Züge einer Stellung für die Bots: {best, zuege: [{zug, cp}]}, cp aus Sicht der Seite am Zug.
    *  elo (ab 1320) lässt Stockfish absichtlich auf dieser Stärke spielen. Für Bots eine eigene Engine verwenden. */
   kandidaten(fen, { tiefe = 6, anzahl = 1, elo = null } = {}) {

@@ -21,7 +21,8 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
   - `js/online*.js` Konto, Freunde, Herausforderungen, Online-Partie; `js/abgleich*.js` Daten zwischen Geräten;
     `js/push.js` + `sw.js` Benachrichtigungen
   - `js/duell*.js` Puzzle-Duell gegen Freunde (Puzzles mit Wertung 1300 bis 1800 in `lernen/duell.json`)
-  - `js/freunde*.js` Rangliste aus öffentlichen Daten im Reiter «Freunde»
+  - Reiter «Freunde» (in `js/online.js`): Freunde der App mit Rangliste (Server-Funktion `rangliste`); `js/bild.js` Profilbild
+  - Partie-Analyse: `js/spiel-analyse.js` Ansicht, `js/review-core.js` Zugarten und Erklärungen, `js/eroeffnungen.js` Buch
   - `js/analyze.js` Fehlererkennung und Muster, `js/plan.js` Stufen und Wochenplan (beide reine Logik, mit Tests)
   - `js/sources.js` Chess.com/Lichess, `js/engine.js` Stockfish-Worker, `js/main.js` Oberfläche, `js/store.js` Speicher
   - `vendor/` chess.js und Stockfish.js lokal, nicht verändern
@@ -31,7 +32,7 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
 - Gescrollt wird in `#seite`, nicht im Dokument: `nachOben()` aus `js/seite.js` statt `window.scrollTo`.
 - `supabase/` Datenbank (SQL-Migrationen) und Funktion `benachrichtige`. Änderungen an der Datenbank immer als neue
   Datei in `supabase/migrations/` ablegen. **Eine neue Datei ändert den Server noch nicht:** Sie muss eingespielt werden (Zugang hat Luis),
-  sonst funktioniert das Feature online nicht. Beim Mergen kurz Bescheid sagen. Eingespielt: `grundlage`, `blind`, `duell`, `duell_rennen`. Neue Schlüssel unter `sc.*`, die nur auf einem Gerät gelten sollen, in
+  sonst funktioniert das Feature online nicht. Beim Mergen kurz Bescheid sagen. Eingespielt: `grundlage`, `blind`, `duell`, `duell_rennen`, `profilbild_rangliste`. Neue Schlüssel unter `sc.*`, die nur auf einem Gerät gelten sollen, in
   `NUR_HIER` (`js/abgleich-core.js`) eintragen, sonst werden sie hochgeladen.
 - «Matt setzen» gegen den König allein: Es verteidigt die Lichess-Endspieltafel, ohne Netz eine einfache Verteidigung.
   Neue Mattbilder in `js/lernen-matt-daten.js`; der Test prüft, dass jedes Matt erzwungen ist.
@@ -67,7 +68,6 @@ Verlust an Gewinnchance: Inaccuracy ab 10, Mistake ab 20, Blunder ab 30 Prozentp
 Blunders besprechen.
 
 ## Offene Punkte
-- Fehler: «Figur eingestellt» wird auch bei Abtauschen vergeben (`analyze.js` prüft nicht, ob man zurückschlägt).
 - Live-Test auf dem Handy und Lichess-Anmeldung (OAuth) fehlen noch.
 - Online: Test mit zwei echten Konten und echten Benachrichtigungen fehlt; «Passwort vergessen» gibt es nicht.
 - «Alle Daten löschen» meldet ab, löscht aber das Konto auf dem Server nicht.

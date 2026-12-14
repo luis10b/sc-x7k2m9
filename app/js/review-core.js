@@ -1,0 +1,138 @@
+// Partie-Analyse wie eine «Game Review»: Zugarten, Genauigkeit, Eröffnungsbuch und eine Erklärung je Zug.
+// Reine Rechnung ohne Oberfläche, geprüft in tests/review.test.mjs. Die Ansicht steht in js/spiel-analyse.js.
+import { Chess } from '../vendor/chess.js';
+import { winPercent, genauigkeit, classify, MATE, uciToMove } from './analyze.js';
+import { materialVerlust, WERT } from './material.js';
+import { BUCH } from './eroeffnungen.js';
+
+export { genauigkeit };
+
+export const KLASSEN = {
+  brillant: { name: 'Brillant', zeichen: '!!', farbe: 'var(--k-brillant)' },
+  grossartig: { name: 'Grossartig', zeichen: '!', farbe: 'var(--k-gross)' },
+  buch: { name: 'Buchzug', zeichen: '📖', farbe: 'var(--k-buch)' },
+  bester: { name: 'Bester Zug', zeichen: '★', farbe: 'var(--k-bester)' },
+  ausgezeichnet: { name: 'Ausgezeichnet', zeichen: '👍', farbe: 'var(--k-bester)' },
+  gut: { name: 'Gut', zeichen: '✓', farbe: 'var(--k-gut)' },
+  ungenau: { name: 'Ungenau', zeichen: '?!', farbe: 'var(--k-ungenau)' },
+  verpasst: { name: 'Verpasste Chance', zeichen: '✗', farbe: 'var(--k-verpasst)' },
+  fehler: { name: 'Fehler', zeichen: '?', farbe: 'var(--k-fehler)' },
+  patzer: { name: 'Patzer', zeichen: '??', farbe: 'var(--k-patzer)' },
+};
+export const SCHLECHT = ['ungenau', 'verpasst', 'fehler', 'patzer'];
+const FIGUR = { p: 'Bauer', n: 'Springer', b: 'Läufer', r: 'Turm', q: 'Dame', k: 'König' };
+const DE = { Q: 'D', R: 'T', B: 'L', N: 'S' };
+export const sanDe = san => String(san).replace(/^([QRBN])/, (_, c) => DE[c]).replace(/=([QRBN])/, (_, c) => '=' + DE[c]);
+
+/** Gewinnchance von Weiss in Prozent, Matt und sehr grosse Werte gekappt. */
+export const chance = cp => winPercent(Math.max(-1000, Math.min(1000, cp)));
+/** Matt in wie vielen Zügen? (positiv: Weiss setzt matt), sonst null. */
+export const mattIn = cp => (cp != null && Math.abs(cp) > MATE - 100 ? Math.sign(cp) * Math.max(0, MATE - Math.abs(cp)) : null);
+
+/** Name der Eröffnung und wie viele Züge noch im Buch waren. */
+export function buchStand(sans) {
+  const reihen = BUCH.map(([name, z]) => ({ name, z: z.split(' ') }));
+  let tiefe = 0, name = null;
+  for (let n = 1; n <= sans.length; n++) {
+    const passt = reihen.filter(r => r.z.length >= n && r.z.slice(0, n).every((s, i) => s === sans[i]));
+    if (!passt.length) break;
+    tiefe = n;
+    // Name: die Zeile, die genau hier endet, sonst die kürzeste, die noch weitergeht
+    name = (passt.find(r => r.z.length === n) || passt.sort((a, b) => a.z.length - b.z.length)[0]).name;
+  }
+  return { tiefe, name };
+}
+
+const zieheUci = (fen, uci) => { try { return new Chess(fen).move(uciToMove(uci)); } catch (e) { return null; } };
+
+/** Eine Zugfolge der Engine als lesbare Züge (höchstens n). */
+export function folge(fen, pv, n = 5) {
+  const c = new Chess(fen), aus = [];
+  for (const u of (pv || []).slice(0, n)) { try { aus.push(sanDe(c.move(uciToMove(u)).san)); } catch (e) { break; } }
+  return aus;
+}
+
+/**
+ * Alle Züge einer Partie bewerten.
+ * hist: chess.js-Verlauf (verbose). a: {evals, bests, zweit?, pvs?} je Stellung, evals aus Weiss-Sicht.
+ * Gibt {reihen, acc:{w,b}, zahlen:{w,b}, eroeffnung} zurück. Noch nicht berechnete Züge haben klasse null.
+ */
+export function bewerte(hist, a) {
+  const { evals = [], bests = [], zweit = [], pvs = [] } = a || {};
+  const buch = buchStand(hist.map(m => m.san));
+  const reihen = [];
+  for (let i = 0; i < hist.length; i++) {
+    const m = hist[i], uci = m.from + m.to + (m.promotion || '');
+    const reihe = { i, san: m.san, uci, farbe: m.color, von: m.from, nach: m.to, best: bests[i] || null, klasse: null, drop: null, text: [] };
+    reihen.push(reihe);
+    if (evals[i] == null || evals[i + 1] == null) continue;
+    const s = m.color === 'w' ? 1 : -1;
+    const sicht = cp => (s > 0 ? chance(cp) : 100 - chance(cp));
+    const vor = sicht(evals[i]), nach = sicht(evals[i + 1]), drop = vor - nach;
+    reihe.drop = Math.round(drop * 10) / 10;
+    const matt = new Chess(m.after).isCheckmate();
+    const istBester = matt || uci === bests[i];
+    const zuege = new Chess(m.before).moves().length;
+    const opfer = materialVerlust(m.after, m.captured ? WERT[m.captured] : 0);
+    const stufe = istBester ? null : classify(drop);
+    const vorige = i ? reihen[i - 1] : null;
+    let klasse;
+    if (i < buch.tiefe && drop < 10) klasse = 'buch';
+    else if (stufe === 'Blunder' || stufe === 'Mistake') {
+      const chanceVerpasst = vorige && vorige.drop >= 20 && nach >= 45;
+      const mattVerpasst = mattIn(evals[i]) * s > 0 && !(mattIn(evals[i + 1]) * s > 0) && nach >= 45;
+      klasse = chanceVerpasst || mattVerpasst ? 'verpasst' : stufe === 'Blunder' ? 'patzer' : 'fehler';
+    } else if (stufe === 'Inaccuracy') klasse = 'ungenau';
+    else if ((istBester || drop < 2) && opfer.netto >= 2 && opfer.wert >= 3 && nach >= 45 && vor <= 92 && zuege > 1 && !matt) klasse = 'brillant';
+    else if (istBester) {
+      const nurEiner = zweit[i] != null && vor - sicht(zweit[i]) >= 15;
+      const rueckschlag = i > 0 && hist[i - 1].captured && hist[i - 1].to === m.to;
+      klasse = nurEiner && !rueckschlag && zuege > 1 ? 'grossartig' : 'bester';
+    } else klasse = drop < 3 ? 'ausgezeichnet' : 'gut';
+    reihe.klasse = klasse;
+    reihe.text = erklaere({ m, reihe, klasse, evals, i, s, pvs, buch, opfer });
+  }
+  const fertig = evals.filter(v => v != null).length >= hist.length + 1;
+  const farben = hist.map(m => m.color);
+  const acc = fertig ? genauigkeit(evals.slice(0, hist.length + 1).map(chance), farben) : { w: null, b: null };
+  const zahlen = {};
+  for (const f of ['w', 'b']) zahlen[f] = Object.fromEntries(Object.keys(KLASSEN).map(k => [k, reihen.filter(r => r.farbe === f && r.klasse === k).length]));
+  return { reihen, acc, zahlen, eroeffnung: buch.name };
+}
+
+/** Kurze Erklärung eines Zugs als Liste ganzer Sätze (jeder wird einzeln übersetzt). */
+function erklaere({ m, reihe, klasse, evals, i, s, pvs, buch, opfer }) {
+  if (klasse === 'buch') return [`Bekannte Eröffnung: ${buch.name}.`];
+  if (klasse === 'brillant') return ['Ein starkes Opfer: Material hergegeben, und die Stellung ist trotzdem gut.'];
+  if (klasse === 'grossartig') return ['Der einzige gute Zug in dieser Stellung.'];
+  const matt = new Chess(m.after).isCheckmate();
+  if (matt) return ['Schachmatt.'];
+  const nachher = mattIn(evals[i + 1]), vorher = mattIn(evals[i]);
+  if (!SCHLECHT.includes(klasse)) {
+    if (nachher != null && nachher * s > 0) return [`Damit ist das Matt in ${Math.abs(nachher)} unausweichlich.`];
+    if (m.captured && WERT[m.captured] >= 3 && opfer.netto <= -2) return ['Gewinnt Material.'];
+    return [klasse === 'bester' ? 'Stärker geht es nicht.' : 'Ein ordentlicher Zug.'];
+  }
+  const saetze = [];
+  const antwort = pvs[i + 1] && pvs[i + 1][0] ? zieheUci(m.after, pvs[i + 1][0]) : null;
+  const bester = reihe.best ? zieheUci(m.before, reihe.best) : null;
+  if (nachher != null && nachher * s < 0 && !(vorher != null && vorher * s < 0)) saetze.push(`Das erlaubt ein Matt in ${Math.abs(nachher)}.`);
+  else if (vorher != null && vorher * s > 0 && !(nachher != null && nachher * s > 0)) saetze.push(`Damit geht ein Matt in ${Math.abs(vorher)} verloren.`);
+  else if (opfer.netto >= 2) saetze.push(`Danach geht Material verloren: ${FIGUR[opfer.figur]} auf ${opfer.feld}.`);
+  else if (antwort && gabel(m.after, pvs[i + 1][0])) saetze.push(`Das erlaubt eine Gabel mit ${sanDe(antwort.san)}.`);
+  else if (bester && bester.captured && materialVerlust(bester.after, WERT[bester.captured]).netto <= -2) saetze.push(`Hier war Material zu gewinnen: ${sanDe(bester.san)}.`);
+  else saetze.push(reihe.drop >= 30 ? 'Die Stellung kippt komplett.' : 'Die Stellung wird deutlich schlechter.');
+  if (bester && reihe.best !== reihe.uci) saetze.push(`Besser war ${sanDe(bester.san)}.`);
+  return saetze;
+}
+
+/** Greift der Zug danach zwei wertvolle oder ungedeckte Figuren an? */
+function gabel(fen, uci) {
+  const c = new Chess(fen), zug = c.move(uciToMove(uci)), gegner = zug.color === 'w' ? 'b' : 'w';
+  let ziele = 0;
+  for (const reihe of c.board()) for (const p of reihe) {
+    if (!p || p.color !== gegner || p.type === 'p' || !c.attackers(p.square, zug.color).includes(zug.to)) continue;
+    if (WERT[p.type] > WERT[zug.piece] || !c.attackers(p.square, gegner).length) ziele++;
+  }
+  return ziele >= 2;
+}

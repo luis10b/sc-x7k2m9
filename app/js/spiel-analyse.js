@@ -1,118 +1,197 @@
-// Analyse einer App-Partie, direkt nach dem Ende: jeder Zug eingestuft, Genauigkeit beider Seiten, Bewertungskurve und
-// bester Zug. Rechnung wie bei den Blindpartien (js/blind-analyse-core.js), Stockfish läuft im Browser.
+// Analyse einer Partie (aus der App oder von Chess.com / Lichess): Übersicht mit Genauigkeit, dann Zug für Zug mit
+// Erklärung, bestem Zug als Pfeil und «selbst versuchen». Rechnung in js/review-core.js, Stockfish läuft im Browser.
 import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
 import { brett, fenKarte } from './blind-brett.js';
-import { winPercent } from './analyze.js';
-import { zuegeAusPgn, endwert, zeilen, zusammenfassung, kurve, KLASSEN } from './blind-analyse-core.js';
+import { uciToMove } from './analyze.js';
+import { zuegeAusPgn, endwert } from './blind-analyse-core.js';
+import { bewerte, chance, folge, mattIn, sanDe, KLASSEN, SCHLECHT } from './review-core.js';
 
-const TIEFE = 12;
-const FEHLER = ['ungenau', 'fehler', 'patzer'];
+export { sanDe };
+/** Rechenaufwand je Stellung, passend zur Einstellung «Schnell / Normal / Genau». */
+const KNOTEN = { 10: 120000, 12: 250000, 14: 700000 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const sanDe = san => String(san).replace(/^([QRBN])/, (_, c) => ({ Q: 'D', R: 'T', B: 'L', N: 'S' })[c]).replace(/=([QRBN])/, (_, c) => '=' + ({ Q: 'D', R: 'T', B: 'L', N: 'S' })[c]);
+
+/** Ist diese gespeicherte Analyse vollständig und nach heutiger Art gerechnet? Ältere werden neu gerechnet. */
+export const aktuell = a => !!a && a.v === 2;
 
 let engine = null;
-const stand = {};      // id → {fort, von, evals, bests} während der Rechnung
+const stand = {};      // id → {fort, von, evals, bests, zweit, pvs} während der Rechnung
 const schlange = [];   // eine Partie nach der anderen
-
 export const fortschritt = id => stand[id] || null;
 
-/** Rechnet eine Partie durch. rec: {id, pgn}. fertig(analyse) bekommt {evals, bests, acc: {w, b}}; melden() nach jedem Schritt. */
-export function analysiere(rec, fertig, melden) {
+/** Rechnet eine Partie durch. rec: {id, pgn}. fertig(analyse) bekommt {v, evals, bests, zweit, pvs, acc: {w, b}}; melden() nach jedem Schritt. */
+export function analysiere(rec, fertig, melden, stufe = 12) {
   if (stand[rec.id]) return;
   const { fens } = zuegeAusPgn(rec.pgn);
-  stand[rec.id] = { fort: 0, von: fens.length, evals: [], bests: [] };
-  schlange.push({ rec, fens, fertig, melden });
+  stand[rec.id] = { fort: 0, von: fens.length, evals: [], bests: [], zweit: [], pvs: [] };
+  schlange.push({ rec, fens, fertig, melden, knoten: KNOTEN[stufe] || KNOTEN[12] });
   if (schlange.length === 1) arbeite();
 }
 async function arbeite() {
   while (schlange.length) {
-    const { rec, fens, fertig, melden } = schlange[0], s = stand[rec.id];
+    const { rec, fens, fertig, melden, knoten } = schlange[0], s = stand[rec.id];
     try {
-      for (const fen of fens) {
-        const ende = endwert(fen);
-        if (ende) { s.evals.push(ende.cp); s.bests.push(null); }
-        else {
-          if (!engine) engine = new Engine();
-          const r = await engine.evaluate(fen, TIEFE);
-          s.evals.push(r.cp); s.bests.push(r.best);
-        }
+      // Von hinten nach vorn: So weiss die Engine bei früheren Stellungen schon, was danach kommt
+      for (let i = fens.length - 1; i >= 0; i--) {
+        const ende = endwert(fens[i]);
+        let r = ende ? { cp: ende.cp, best: null, zweit: null, pv: [] } : null;
+        if (!r) { if (!engine) engine = new Engine(); r = await engine.analyse(fens[i], { knoten }); }
+        s.evals[i] = r.cp; s.bests[i] = r.best; s.zweit[i] = r.zweit; s.pvs[i] = r.pv;
         s.fort++; melden();
       }
-      const z = zusammenfassung(zeilen(zuegeAusPgn(rec.pgn).zuege, s.evals, s.bests));
+      const a = { v: 2, evals: s.evals, bests: s.bests, zweit: s.zweit, pvs: s.pvs };
+      a.acc = bewerte(verlauf(rec.pgn), a).acc;
       delete stand[rec.id];
-      fertig({ evals: s.evals, bests: s.bests, acc: { w: z.w.acc, b: z.b.acc } });
+      fertig(a);
     } catch (e) { delete stand[rec.id]; }
     schlange.shift(); melden();
   }
   if (engine) { engine.terminate(); engine = null; }
 }
 
-/** Nächster Zug mit Fehler nach Halbzug «ab» (1-basiert, 0 = Anfang); von vorn, wenn danach keiner mehr kommt. */
-export function naechsterFehler(reihen, ab, farbe = null) {
-  const treffer = reihen.map((r, i) => (FEHLER.includes(r.klasse) && (!farbe || r.farbe === farbe) ? i + 1 : 0)).filter(Boolean);
-  return treffer.find(n => n > ab) || treffer[0] || ab;
+const verlauf = pgn => { const c = new Chess(); c.loadPgn(pgn); return c.history({ verbose: true }); };
+let gemerkt = { key: null };
+/** Bewertung einer Partie, einmal gerechnet und gemerkt (nach jedem Schritt neu, solange noch gerechnet wird). */
+function auswertung(rec) {
+  const a = (aktuell(rec.analyse) ? rec.analyse : fortschritt(rec.id)) || rec.analyse || {};
+  const key = `${rec.id}|${a.v || a.fort || 0}|${(rec.pgn || '').length}`;
+  if (gemerkt.key !== key) {
+    const hist = verlauf(rec.pgn);
+    gemerkt = { key, a, hist, fens: hist.length ? [hist[0].before, ...hist.map(m => m.after)] : [new Chess().fen()], ...bewerte(hist, a) };
+  }
+  return gemerkt;
 }
 
-function kurveSvg(werte, reihen, ply) {
-  const W = 343, H = 84, n = werte.length;
-  if (n < 2) return '';
-  const k = kurve(werte), x = i => W * i / (n - 1), y = p => H - H * p / 100;
-  const d = k.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p).toFixed(1)}`).join('');
-  const punkte = reihen.map((r, i) => (r.klasse === 'patzer' || r.klasse === 'fehler' ? `<circle cx="${x(i + 1).toFixed(1)}" cy="${y(k[i + 1]).toFixed(1)}" r="3.4" fill="${KLASSEN[r.klasse].farbe}"/>` : '')).join('');
-  return `<svg class="ba-kurve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Bewertungskurve, oben ist Weiss besser">
-    <rect width="${W}" height="${H}" style="fill:var(--card)" rx="12"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" style="stroke:var(--bt-dunkel-c)" stroke-dasharray="3 5"/>
-    <path d="${d}L${W} ${H}L0 ${H}Z" style="fill:var(--text);fill-opacity:.1"/><path d="${d}" fill="none" style="stroke:var(--text)" stroke-width="2" vector-effect="non-scaling-stroke"/>
-    <line x1="${x(ply).toFixed(1)}" x2="${x(ply).toFixed(1)}" y1="0" y2="${H}" style="stroke:var(--accent)" stroke-width="1.5"/>${punkte}</svg>`;
+/** Nächster Zug mit Fehler nach Halbzug «ab» (1-basiert, 0 = Anfang); von vorn, wenn danach keiner mehr kommt. */
+export function naechsterFehler(reihen, ab, farbe = null) {
+  const treffer = reihen.map((r, i) => (SCHLECHT.includes(r.klasse) && (!farbe || r.farbe === farbe) ? i + 1 : 0)).filter(Boolean);
+  return treffer.find(n => n > ab) || treffer[0] || ab;
 }
 
 /** Bewertung als Text: «+1.4», «−0.3», «Matt». */
 export const wertText = cp => (Math.abs(cp) > 9000 ? 'Matt' : `${cp > 0 ? '+' : cp < 0 ? '−' : ''}${(Math.abs(cp) / 100).toFixed(1)}`);
 
-/** Ansicht. rec: gespeicherte Partie, ply = angezeigter Halbzug, namen: {w, b}. Klicks: data-sa. */
-export function analyseHtml(rec, ply, namen) {
-  const { fens, zuege } = zuegeAusPgn(rec.pgn);
-  const a = rec.analyse || fortschritt(rec.id) || { evals: [], bests: [] };
-  const fertig = !!rec.analyse;
-  const reihen = zeilen(zuege, a.evals, a.bests || []);
-  const p = Math.max(0, Math.min(zuege.length, ply)), mv = p ? zuege[p - 1] : null, r = p ? reihen[p - 1] : null;
-  const markiert = {};
-  if (mv) { markiert[mv.von] = 'letzt'; markiert[mv.nach] = 'letzt' + (r && r.klasse ? ' kl-' + r.klasse : ''); }
-  let text = mv ? `${Math.ceil(p / 2)}${mv.farbe === 'w' ? '.' : '…'} ${sanDe(mv.san)}` : 'Grundstellung', zusatz = '';
-  if (r && r.klasse) {
-    zusatz = `<span class="ba-klasse" style="color:${KLASSEN[r.klasse].farbe}">${KLASSEN[r.klasse].name}</span>`;
-    if (r.best && r.best !== mv.uci && FEHLER.includes(r.klasse)) {
-      try {
-        const b = new Chess(fens[p - 1]).move({ from: r.best.slice(0, 2), to: r.best.slice(2, 4), promotion: r.best[4] });
-        zusatz += `<span class="mute"> · besser ${esc(sanDe(b.san))}</span>`;
-        for (const sq of [b.from, b.to]) markiert[sq] = ((markiert[sq] || '') + ' tipp').trim();
-      } catch (e) { /* ohne Vorschlag */ }
+// ------------------------------------------------------------ «Selbst versuchen»
+let versuch = null;   // {id, ply, von, nach, ok}
+
+/** Klicks in der Analyse (data-sa). Gibt den neuen Halbzug zurück. rec.gegner.art 'zweit' = keine eigene Farbe. */
+export function analyseKlick(rec, t, ply, ereignis) {
+  const w = auswertung(rec), n = w.hist.length, a = t.dataset.sa;
+  const zu = p => { versuch = null; return Math.max(0, Math.min(n, p)); };
+  if (a === 'schritt') return zu(ply + Number(t.dataset.d));
+  if (a === 'gehe') return zu(Number(t.dataset.n));
+  if (a === 'naechster') return zu(naechsterFehler(w.reihen, ply, rec.gegner && rec.gegner.art === 'zweit' ? null : rec.farbe));
+  if (a === 'kurve' && ereignis) { const k = t.getBoundingClientRect(); return zu(Math.round((ereignis.clientX - k.left) / k.width * n)); }
+  if (a === 'versuchen') versuch = versuch && versuch.ply === ply ? null : { id: rec.id, ply, von: null, nach: null, ok: null };
+  if (a === 'feld' && versuch && versuch.ply === ply) {
+    const c = new Chess(w.fens[ply - 1]), sq = t.dataset.sq, p = c.get(sq);
+    if (p && p.color === c.turn()) Object.assign(versuch, { von: sq, nach: null, ok: null });
+    else if (versuch.von) {
+      const zug = c.moves({ square: versuch.von, verbose: true }).find(m => m.to === sq && (!m.promotion || m.promotion === 'q'));
+      if (zug) {
+        const uci = zug.from + zug.to + (zug.promotion || '');
+        c.move(zug);
+        Object.assign(versuch, { nach: sq, ok: uci === w.reihen[ply - 1].best || c.isCheckmate(), san: zug.san });
+      }
     }
   }
-  const cp = a.evals[p];
-  let h = `<div class="sp-kopf"><button type="button" class="chip" data-sa="zu">‹ Zurück</button><h1>Analyse</h1></div>`;
-  h += `<div class="sp-wert" role="img" aria-label="Bewertung"><i style="width:${cp == null ? 50 : winPercent(Math.max(-1500, Math.min(1500, cp))).toFixed(1)}%"></i><b>${cp == null ? '…' : wertText(cp)}</b></div>`;
-  h += brett({ figuren: fenKarte(fens[p]), umdrehen: rec.farbe === 'b', klick: false, markiert, koord: true, attr: 'sa' });
-  h += `<div class="ba-leiste"><button type="button" data-sa="schritt" data-d="-999" aria-label="Anfang">«</button><button type="button" data-sa="schritt" data-d="-1" aria-label="Zurück">‹</button>
-    <span class="ba-aktuell"><b>${esc(text)}</b>${zusatz ? `<small>${zusatz}</small>` : ''}</span>
-    <button type="button" data-sa="schritt" data-d="1" aria-label="Vor">›</button><button type="button" data-sa="schritt" data-d="999" aria-label="Ende">»</button></div>`;
+  return ply;
+}
+
+// ------------------------------------------------------------ Ansicht
+function kurveSvg(w, ply) {
+  const W = 343, H = 90, n = w.hist.length + 1;
+  if (n < 2) return '';
+  const x = i => W * i / (n - 1), y = i => H - H * chance(w.a.evals[i]) / 100;
+  let d = '', erster = null, letzter = null;
+  for (let i = 0; i < n; i++) if (w.a.evals[i] != null) { d += `${d ? 'L' : 'M'}${x(i).toFixed(1)} ${y(i).toFixed(1)}`; if (erster == null) erster = i; letzter = i; }
+  const punkte = w.reihen.map((r, i) => (['brillant', 'grossartig', 'verpasst', 'fehler', 'patzer'].includes(r.klasse) ? `<circle cx="${x(i + 1).toFixed(1)}" cy="${y(i + 1).toFixed(1)}" r="3.6" style="fill:${KLASSEN[r.klasse].farbe}"/>` : '')).join('');
+  return `<svg class="ba-kurve rv-kurve" data-sa="kurve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Bewertungskurve, oben ist Weiss besser">
+    <rect width="${W}" height="${H}" rx="12" style="fill:var(--bt-dunkel-c)"/>
+    ${d ? `<path d="${d}L${x(letzter).toFixed(1)} ${H}L${x(erster).toFixed(1)} ${H}Z" style="fill:#f1ead8"/>` : ''}
+    <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" style="stroke:var(--mute);stroke-opacity:.6" stroke-dasharray="3 5"/>
+    <line x1="${x(ply).toFixed(1)}" x2="${x(ply).toFixed(1)}" y1="0" y2="${H}" style="stroke:var(--accent)" stroke-width="2"/>${punkte}</svg>`;
+}
+
+/** Pfeil vom Start- zum Zielfeld, in Brett-Koordinaten (8 × 8). */
+function pfeil(uci, umdrehen) {
+  const mitte = sq => { const f = sq.charCodeAt(0) - 97, r = Number(sq[1]); return umdrehen ? [7.5 - f, r - 0.5] : [f + 0.5, 8.5 - r]; };
+  const [x1, y1] = mitte(uci.slice(0, 2)), [x2, y2] = mitte(uci.slice(2, 4));
+  const l = Math.hypot(x2 - x1, y2 - y1) || 1, ex = (x2 - x1) / l, ey = (y2 - y1) / l, bx = x2 - ex * 0.42, by = y2 - ey * 0.42;
+  return `<svg class="rv-pfeil" viewBox="0 0 8 8" aria-hidden="true"><line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}"/>
+    <polygon points="${x2},${y2} ${bx - ey * 0.28},${by + ex * 0.28} ${bx + ey * 0.28},${by - ex * 0.28}"/></svg>`;
+}
+
+const symbol = k => `<span class="rv-symbol" style="background:${KLASSEN[k].farbe}" aria-hidden="true">${KLASSEN[k].zeichen}</span>`;
+const kopf = unter => `<div class="sp-kopf"><button type="button" class="chip" data-sa="zu">‹ Zurück</button><h1>Analyse</h1></div>${unter ? `<p class="rv-eroeffnung">${esc(unter)}</p>` : ''}`;
+
+function uebersicht(rec, w, namen) {
+  const seite = f => `<div class="ba-seite${rec.farbe === f && rec.gegner && rec.gegner.art !== 'zweit' ? ' ich' : ''}"><span class="rv-name"><i class="rv-farbe ${f}"></i>${esc(namen[f])}</span><b class="ba-acc">${w.acc[f] != null ? w.acc[f] : '–'}</b><small class="mute">Genauigkeit</small></div>`;
+  const zeilenK = ['brillant', 'grossartig', 'buch', 'bester', 'ausgezeichnet', 'gut', 'ungenau', 'verpasst', 'fehler', 'patzer'].map(k =>
+    `<div class="rv-zahlzeile"><b style="color:${KLASSEN[k].farbe}">${w.zahlen.w[k]}</b><span>${symbol(k)}${KLASSEN[k].name}</span><b style="color:${KLASSEN[k].farbe}">${w.zahlen.b[k]}</b></div>`).join('');
+  return `<div class="ba-seiten">${seite('w')}${seite('b')}</div>
+    <button type="button" class="bigbtn" data-sa="schritt" data-d="1">Partie durchgehen</button>
+    <div class="card rv-zahlen">${zeilenK}</div>`;
+}
+
+/** Ansicht. rec: {id, pgn, farbe, gegner, analyse}, ply = angezeigter Halbzug, namen: {w, b}. */
+export function analyseHtml(rec, ply, namen) {
+  const w = auswertung(rec), n = w.hist.length;
+  const p = Math.max(0, Math.min(n, ply)), fertig = aktuell(rec.analyse), s = fortschritt(rec.id);
+  if (versuch && (versuch.id !== rec.id || versuch.ply !== p)) versuch = null;
+  const umdrehen = rec.farbe === 'b';
+  let h = kopf(w.eroeffnung);
   if (!fertig) {
-    const s = fortschritt(rec.id);
     h += s ? `<div class="card"><span>Analysiere Stellung ${s.fort} von ${s.von} …</span><div class="prog" style="margin-top:10px"><i style="width:${Math.round(100 * s.fort / s.von)}%"></i></div></div>`
       : '<button type="button" class="bigbtn" data-sa="neu-analysieren">Analyse starten</button>';
   }
-  h += kurveSvg(a.evals.slice(0, fens.length), reihen.filter(x => x.klasse), Math.min(p, Math.max(0, a.evals.length - 1)));
-  if (fertig) {
-    const s = zusammenfassung(reihen);
-    h += `<button type="button" class="bigbtn" data-sa="naechster">Nächster Fehler</button>`;
-    h += `<div class="ba-seiten">${['w', 'b'].map(f => `<div class="ba-seite"><span class="mute small">${esc(namen[f])}</span><b class="ba-acc">${s[f].acc != null ? s[f].acc + ' %' : '–'}</b><small class="mute">Genauigkeit</small>
-      <div class="sp-zahlen">${[['bester', 'Beste'], ['ungenau', 'Ungenau'], ['fehler', 'Fehler'], ['patzer', 'Patzer']].map(([k, n]) => `<span><i style="background:${KLASSEN[k].farbe}"></i>${n}<b>${s[f][k]}</b></span>`).join('')}</div></div>`).join('')}</div>`;
+  if (p === 0 && fertig) return h + kurveSvg(w, 0) + uebersicht(rec, w, namen);
+
+  const mv = p ? w.hist[p - 1] : null, r = p ? w.reihen[p - 1] : null, cp = w.a.evals ? w.a.evals[p] : null;
+  const probiert = versuch && versuch.ply === p;
+  const markiert = {};
+  if (mv && !probiert) { markiert[mv.from] = 'letzt'; markiert[mv.to] = 'letzt' + (r.klasse ? ' kl-' + r.klasse : ''); }
+  if (probiert && versuch.von) markiert[versuch.von] = 'sel';
+  if (probiert && versuch.nach) markiert[versuch.nach] = versuch.ok ? 'bd-ok' : 'bd-nein';
+
+  // Sprechblase: was war das für ein Zug?
+  if (probiert) {
+    h += `<div class="rv-coach"><b>${versuch.ok ? 'Richtig!' : versuch.nach ? 'Noch nicht. Probier es nochmal.' : 'Finde den besten Zug.'}</b>${versuch.ok ? `<span>${esc(sanDe(versuch.san))}</span>` : ''}</div>`;
+  } else if (r && r.klasse) {
+    h += `<div class="rv-coach">${symbol(r.klasse)}<div><b><span>${esc(sanDe(mv.san))}</span> <span style="color:${KLASSEN[r.klasse].farbe}">${KLASSEN[r.klasse].name}</span></b>${r.text.map(t => `<span>${esc(t)}</span>`).join(' ')}</div></div>`;
+  } else {
+    h += `<div class="rv-coach"><div><b>${mv ? esc(sanDe(mv.san)) : 'Grundstellung'}</b></div></div>`;
   }
+
+  const weiss = cp == null ? 50 : chance(cp);
+  const fen = probiert ? (versuch.nach ? nachZug(w.fens[p - 1], versuch) : w.fens[p - 1]) : w.fens[p];
+  const zeigePfeil = !probiert && r && r.best && r.best !== r.uci && SCHLECHT.includes(r.klasse);
+  h += `<div class="rv-brettreihe"><div class="rv-wert${umdrehen ? ' um' : ''}" role="img" aria-label="Bewertung"><i style="height:${weiss.toFixed(1)}%"></i></div>
+    <div class="rv-brett">${brett({ figuren: fenKarte(fen), umdrehen, klick: probiert, markiert, koord: true, attr: 'sa', roh: true })}${zeigePfeil ? pfeil(r.best, umdrehen) : ''}</div></div>`;
+  h += `<div class="ba-leiste rv-leiste"><button type="button" data-sa="schritt" data-d="-999" aria-label="Anfang">«</button><button type="button" data-sa="schritt" data-d="-1" aria-label="Zurück">‹</button>
+    <span class="rv-stand">${cp == null ? '…' : esc(mattIn(cp) != null ? `Matt in ${Math.abs(mattIn(cp))}` : wertText(cp))}</span>
+    <button type="button" data-sa="schritt" data-d="1" aria-label="Vor">›</button><button type="button" data-sa="schritt" data-d="999" aria-label="Ende">»</button></div>`;
+
+  if (fertig) {
+    const fehler = r && r.best && SCHLECHT.includes(r.klasse);
+    h += `<div class="sp-knoepfe">${fehler ? `<button type="button" class="bigbtn ghost" data-sa="versuchen">${probiert ? 'Zug zeigen' : 'Selbst versuchen'}</button>` : ''}<button type="button" class="bigbtn" data-sa="naechster">Nächster Fehler</button></div>`;
+    if (fehler && !probiert) {
+      const zuege = folge(w.fens[p - 1], w.a.pvs && w.a.pvs[p - 1]);
+      if (zuege.length) h += `<div class="card rv-folge"><span class="mute small">Beste Fortsetzung</span><b data-nt>${esc(zuege.join('  '))}</b></div>`;
+    }
+  }
+  h += kurveSvg(w, p);
   let liste = '';
-  for (let i = 0; i < zuege.length; i += 2) {
-    const chip = j => { const kl = reihen[j] && reihen[j].klasse; return zuege[j] ? `<button type="button" class="ba-zug${p === j + 1 ? ' on' : ''}" data-sa="gehe" data-n="${j + 1}">${kl ? `<i style="background:${KLASSEN[kl].farbe}"></i>` : ''}${esc(sanDe(zuege[j].san))}</button>` : '<span></span>'; };
+  for (let i = 0; i < n; i += 2) {
+    const chip = j => { const kl = w.reihen[j] && w.reihen[j].klasse; return w.hist[j] ? `<button type="button" class="ba-zug${p === j + 1 ? ' on' : ''}" data-sa="gehe" data-n="${j + 1}">${kl ? `<i style="background:${KLASSEN[kl].farbe}"></i>` : ''}${esc(sanDe(w.hist[j].san))}</button>` : '<span></span>'; };
     liste += `<div class="ba-zeile"><span class="mute">${i / 2 + 1}.</span>${chip(i)}${chip(i + 1)}</div>`;
   }
-  h += `<h2>Züge</h2><div class="card ba-liste">${liste || '<span class="mute small">Keine Züge.</span>'}</div>`;
+  h += `<div class="h-titel"><h2>Züge</h2>${fertig ? '<button type="button" class="fr-link" data-sa="gehe" data-n="0">Übersicht</button>' : ''}</div><div class="card ba-liste">${liste || '<span class="mute small">Keine Züge.</span>'}</div>`;
   return h;
+}
+
+function nachZug(fen, v) {
+  const c = new Chess(fen);
+  try { c.move(uciToMove(v.von + v.nach + 'q')); return c.fen(); } catch (e) { return fen; }
 }
