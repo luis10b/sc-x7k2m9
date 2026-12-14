@@ -1,7 +1,7 @@
 // Partie-Analyse wie eine «Game Review»: Zugarten, Genauigkeit, Eröffnungsbuch und eine Erklärung je Zug.
 // Reine Rechnung ohne Oberfläche, geprüft in tests/review.test.mjs. Die Ansicht steht in js/spiel-analyse.js.
 import { Chess } from '../vendor/chess.js';
-import { winPercent, genauigkeit, classify, MATE, uciToMove } from './analyze.js';
+import { chance, genauigkeit, MATE, uciToMove } from './analyze.js';
 import { materialVerlust, WERT } from './material.js';
 import { BUCH } from './eroeffnungen.js';
 
@@ -24,8 +24,15 @@ const FIGUR = { p: 'Bauer', n: 'Springer', b: 'Läufer', r: 'Turm', q: 'Dame', k
 const DE = { Q: 'D', R: 'T', B: 'L', N: 'S' };
 export const sanDe = san => String(san).replace(/^([QRBN])/, (_, c) => DE[c]).replace(/=([QRBN])/, (_, c) => '=' + DE[c]);
 
-/** Gewinnchance von Weiss in Prozent, Matt und sehr grosse Werte gekappt. */
-export const chance = cp => winPercent(Math.max(-1000, Math.min(1000, cp)));
+/** Verlust an Gewinnchance in Prozentpunkten ab dem ein Zug ungenau, ein Fehler oder ein Patzer ist (wie Lichess). */
+export const AB = { ungenau: 5, fehler: 10, patzer: 15 };
+
+export { chance };
+/** Genauigkeit einer gespeicherten Analyse einer ganzen Partie (Weiss beginnt), immer nach heutiger Rechnung. */
+export function accAus(a) {
+  if (!a || !a.evals || a.evals.length < 2 || a.evals.some(v => v == null)) return (a && a.acc) || { w: null, b: null };
+  return genauigkeit(a.evals.map(chance), a.evals.slice(1).map((_, i) => (i % 2 ? 'b' : 'w')));
+}
 /** Matt in wie vielen Zügen? (positiv: Weiss setzt matt), sonst null. */
 export const mattIn = cp => (cp != null && Math.abs(cp) > MATE - 100 ? Math.sign(cp) * Math.max(0, MATE - Math.abs(cp)) : null);
 
@@ -74,21 +81,21 @@ export function bewerte(hist, a) {
     const istBester = matt || uci === bests[i];
     const zuege = new Chess(m.before).moves().length;
     const opfer = materialVerlust(m.after, m.captured ? WERT[m.captured] : 0);
-    const stufe = istBester ? null : classify(drop);
+    const stufe = istBester ? null : drop >= AB.patzer ? 'patzer' : drop >= AB.fehler ? 'fehler' : drop >= AB.ungenau ? 'ungenau' : null;
     const vorige = i ? reihen[i - 1] : null;
     let klasse;
-    if (i < buch.tiefe && drop < 10) klasse = 'buch';
-    else if (stufe === 'Blunder' || stufe === 'Mistake') {
-      const chanceVerpasst = vorige && vorige.drop >= 20 && nach >= 45;
+    if (i < buch.tiefe && drop < AB.fehler) klasse = 'buch';
+    else if (stufe === 'patzer' || stufe === 'fehler') {
+      const chanceVerpasst = vorige && vorige.drop >= AB.fehler && nach >= 45;
       const mattVerpasst = mattIn(evals[i]) * s > 0 && !(mattIn(evals[i + 1]) * s > 0) && nach >= 45;
-      klasse = chanceVerpasst || mattVerpasst ? 'verpasst' : stufe === 'Blunder' ? 'patzer' : 'fehler';
-    } else if (stufe === 'Inaccuracy') klasse = 'ungenau';
-    else if ((istBester || drop < 2) && opfer.netto >= 2 && opfer.wert >= 3 && nach >= 45 && vor <= 92 && zuege > 1 && !matt) klasse = 'brillant';
+      klasse = chanceVerpasst || mattVerpasst ? 'verpasst' : stufe;
+    } else if (stufe === 'ungenau') klasse = 'ungenau';
+    else if ((istBester || drop < 2) && nach >= 50 && vor <= 90 && (zweit[i] == null || sicht(zweit[i]) <= 85) && zuege > 1 && !matt && echtesOpfer(m, opfer)) klasse = 'brillant';
     else if (istBester) {
       const nurEiner = zweit[i] != null && vor - sicht(zweit[i]) >= 15;
       const rueckschlag = i > 0 && hist[i - 1].captured && hist[i - 1].to === m.to;
       klasse = nurEiner && !rueckschlag && zuege > 1 ? 'grossartig' : 'bester';
-    } else klasse = drop < 3 ? 'ausgezeichnet' : 'gut';
+    } else klasse = drop < 2 ? 'ausgezeichnet' : 'gut';
     reihe.klasse = klasse;
     reihe.text = erklaere({ m, reihe, klasse, evals, i, s, pvs, buch, opfer });
   }
@@ -121,9 +128,33 @@ function erklaere({ m, reihe, klasse, evals, i, s, pvs, buch, opfer }) {
   else if (opfer.netto >= 2) saetze.push(`Danach geht Material verloren: ${FIGUR[opfer.figur]} auf ${opfer.feld}.`);
   else if (antwort && gabel(m.after, pvs[i + 1][0])) saetze.push(`Das erlaubt eine Gabel mit ${sanDe(antwort.san)}.`);
   else if (bester && bester.captured && materialVerlust(bester.after, WERT[bester.captured]).netto <= -2) saetze.push(`Hier war Material zu gewinnen: ${sanDe(bester.san)}.`);
-  else saetze.push(reihe.drop >= 30 ? 'Die Stellung kippt komplett.' : 'Die Stellung wird deutlich schlechter.');
+  else saetze.push(reihe.drop >= AB.patzer * 2 ? 'Die Stellung kippt komplett.' : 'Die Stellung wird deutlich schlechter.');
   if (bester && reihe.best !== reihe.uci) saetze.push(`Besser war ${sanDe(bester.san)}.`);
   return saetze;
+}
+
+/** Brillant nur, wenn die gezogene Figur selbst geopfert wird: mindestens Leichtfigur, unter dem Strich 2 Punkte weg.
+ *  Eine Figur, die schon vorher hing und einfach stehen bleibt, ist kein Opfer. */
+function echtesOpfer(m, opfer) {
+  return opfer.netto >= 2 && opfer.wert >= 3 && opfer.feld === m.to && !m.promotion && m.piece !== 'k' && m.piece !== 'p'
+    && !new Chess(m.before).inCheck() && !haengtSchon(m.before, m.from) && !holtZurueck(m, opfer.netto);
+}
+/** Gewinnt man nach dem Schlagen sofort ebenso viel anderswo zurück, ist es eine Taktik und kein Opfer. */
+function holtZurueck(m, netto) {
+  const c = new Chess(m.after);
+  const nehmen = c.moves({ verbose: true }).filter(x => x.to === m.to && x.captured).sort((a, b) => WERT[a.piece] - WERT[b.piece])[0];
+  if (!nehmen) return true;
+  c.move(nehmen);
+  return materialVerlust(c.fen(), WERT[nehmen.captured] - (m.captured ? WERT[m.captured] : 0)).netto >= 0;
+}
+/** Konnte der Gegner die Figur auf diesem Feld schon vor dem Zug mit Gewinn schlagen? */
+function haengtSchon(fen, feld) {
+  const t = fen.split(' ');
+  t[1] = t[1] === 'w' ? 'b' : 'w'; t[3] = '-';
+  try {
+    const v = materialVerlust(t.join(' '));
+    return v.feld === feld && v.netto >= 2;
+  } catch (e) { return false; }
 }
 
 /** Greift der Zug danach zwei wertvolle oder ungedeckte Figuren an? */

@@ -9,6 +9,11 @@ export const THRESH = { inaccuracy: 10, mistake: 20, blunder: 30 };
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 
 export const winPercent = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+// An 22 Partien mit Lichess verglichen (Dezember 2026): Unsere kleine Stockfish-Fassung meldet rund ein Viertel kleinere
+// Werte als der Lichess-Server, darum SKALA für Genauigkeit und Partie-Analyse.
+export const SKALA = 1.35;
+/** Gewinnchance von Weiss aus einem Wert unserer Engine, Matt und sehr grosse Werte gekappt. */
+export const chance = cp => winPercent(Math.max(-1000, Math.min(1000, cp * SKALA)));
 export const moveAccuracy = (before, after) => {
   const drop = Math.max(0, before - after);
   return Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * drop) - 3.1669 + 1));
@@ -160,7 +165,7 @@ export async function analyzeGame(game, engine, { depth = 12, onProgress, should
     color: mine === 'w' ? 'Weiss' : 'Schwarz', result: game.result, time_class: game.timeClass,
     ts: game.ts || 0, my_rating: game.myRating ?? null, opp_rating: game.oppRating ?? null,
     opening: game.opening || 'unbekannt', moves: Math.ceil(hist.length / 2),
-    accuracy: genauigkeit(evals.map(e => winPercent(Math.max(-1000, Math.min(1000, e.cp)))), hist.map(m => m.color))[mine],
+    accuracy: genauigkeit(evals.map(e => chance(e.cp)), hist.map(m => m.color))[mine],
     pgn: kurzPgn(chess, hist),
     counts, errors,
   };

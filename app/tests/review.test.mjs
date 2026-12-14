@@ -60,3 +60,16 @@ test('Genauigkeit: fehlerfrei ist 100, ein grober Fehler zieht stark nach unten'
   assert.ok(mit.w < 60, String(mit.w));
   assert.equal(mattIn(9997), 3); assert.equal(mattIn(-9998), -2); assert.equal(mattIn(150), null);
 });
+
+test('Brillant nur, wenn die gezogene Figur wirklich geopfert wird', () => {
+  // Läuferopfer auf h7: Der gezogene Läufer kann einfach geschlagen werden und das ist trotzdem der beste Zug
+  const hist = partie('d4', 'd5', 'e3', 'e6', 'Bd3', 'Nf6', 'Nf3', 'Be7', 'O-O', 'O-O', 'Bxh7+');
+  const evals = Array(hist.length + 1).fill(20);
+  const bests = hist.map(m => m.from + m.to);
+  const opfer = bewerte(hist, { evals, bests, zweit: [], pvs: [] }).reihen.at(-1);
+  assert.equal(opfer.klasse, 'brillant');
+  // Eine Figur, die schon vorher hing und stehen bleibt, ist kein Opfer
+  const haengt = partie('e4', 'e5', 'Nf3', 'd6', 'Ng5', 'h6', 'd3');
+  const r = bewerte(haengt, { evals: Array(8).fill(20), bests: haengt.map(m => m.from + m.to), zweit: [], pvs: [] }).reihen;
+  assert.notEqual(r.at(-1).klasse, 'brillant');
+});

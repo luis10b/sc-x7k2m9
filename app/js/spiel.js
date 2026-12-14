@@ -8,6 +8,7 @@ import { steuern, tippeFeld, gleiten, zieht, schliessen } from './brett-zug.js';
 import { schachFeld, vorZiele, mitPremoves } from './brett-logik.js';
 import { analysiere, analyseHtml, analyseKlick, aktuell, fortschritt, sanDe } from './spiel-analyse.js';
 import { zuegeAusPgn } from './blind-analyse-core.js';
+import { accAus } from './review-core.js';
 import { nachOben } from './seite.js';
 import * as Dp from './doppel.js';
 import { doppelHtml, doppelKlick, doppelTippt } from './doppel-seite.js';
@@ -220,7 +221,7 @@ function menue() {
     <div class="h-skala"><span>${zahl('sieg')} Siege</span><span>${zahl('remis')} Remis</span><span>${zahl('niederlage')} Niederlagen</span></div></section>`;
   if (liste.length) h += '<div class="h-titel"><h2>Zuletzt gespielt</h2></div>';
   h += liste.slice(0, 5).map(r => {
-    const acc = r.analyse && r.analyse.acc[r.farbe];
+    const acc = r.analyse && accAus(r.analyse)[r.farbe];
     const diff = r.wertungNach != null ? r.wertungNach - r.wertungVor : null;
     return `<button type="button" class="ln-kachel" data-sp="analyse" data-id="${esc(r.id)}"><span class="m"><b>${esc(ergebnisText(r))} · ${esc(gegnerName(r))}</b><span class="mute small">${kurzDatum(r.am)} · ${Math.ceil(r.zuege / 2)} Züge${diff != null ? ` · Wertung ${diff >= 0 ? '+' : ''}${diff}` : ''}</span></span><span class="mute small">${r.gegner.art !== 'zweit' && acc != null ? acc + ' %' : ''}</span><span class="mute">›</span></button>`;
   }).join('');
@@ -267,7 +268,7 @@ function partieAnsicht() {
 function endeKarte(p) {
   const r = p.rec, diff = r && r.wertungNach != null ? r.wertungNach - r.wertungVor : null;
   const gespeichert = r && p.zuege.length > 1, s = gespeichert ? fortschritt(r.id) : null;
-  const acc = gespeichert && r.analyse ? r.analyse.acc : null;
+  const acc = gespeichert && r.analyse ? accAus(r.analyse) : null;
   return `<div class="card sp-ende"><b>${esc(ergebnisText({ ...p }))}</b><span class="mute">${esc(p.ende.grund)}</span>
     ${diff != null ? `<span class="sp-diff">App-Wertung ${r.wertungVor} → <b>${r.wertungNach}</b> (${diff >= 0 ? '+' : ''}${diff})</span>` : ''}
     ${acc ? `<span class="mute small">Genauigkeit: ${esc(namen(p).w)} ${acc.w ?? '–'} % · ${esc(namen(p).b)} ${acc.b ?? '–'} %</span>` : s ? `<div class="prog" style="margin:8px 0 0"><i style="width:${Math.round(100 * s.fort / s.von)}%"></i></div><span class="mute small">Die Partie wird analysiert …</span>` : ''}</div>

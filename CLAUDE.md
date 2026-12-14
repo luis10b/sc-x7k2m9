@@ -18,7 +18,7 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
   - `main` ist der gemeinsame Stand und online: <https://luis10b.github.io/sc-x7k2m9/app/>
   - `js/heute*.js` Seite «Heute», `js/lernen*.js` + `lernen/` Reiter «Lernen», `js/blind*.js` + `blind/` Reiter «Blind»
   - `js/spiel*.js` Reiter «Spielen»: gegen Bots oder zu zweit; «Deine Partien» (Verlauf, Fehler) liegt darunter
-  - `js/doppel*.js` Doppelgänger: Bot, der aus Chess.com-/Lichess-Partien lernt, wie jemand spielt (bleibt auf dem Gerät)
+  - `js/doppel*.js` Doppelgänger: Bot, der aus Chess.com-Partien lernt, wie jemand spielt (bleibt auf dem Gerät)
   - `js/modi.js` mit `fehler-core`, `sturm-core`, `raten-core`: «Deine Fehler», «Puzzle-Sturm», «Wertung raten»
   - `js/online*.js` Konto, Freunde, Herausforderungen, Online-Partie; `js/abgleich*.js` Daten zwischen Geräten;
     `js/push.js` + `sw.js` Benachrichtigungen
@@ -68,6 +68,9 @@ Arbeit des anderen nie überschreiben (kein `push --force`). Bei Konflikten beid
 ## Fehlerstufen (wie chesskit/Lichess)
 Verlust an Gewinnchance: Inaccuracy ab 10, Mistake ab 20, Blunder ab 30 Prozentpunkte. Im Training nur Mistakes und
 Blunders besprechen.
+
+Die Partie-Analyse (Game Review) ist an Lichess geeicht: ungenau ab 5, Fehler ab 10, Patzer ab 15 Prozentpunkte, Engine-Werte mal
+`SKALA` (`js/analyze.js`). Die Stufen oben gelten fürs Training.
 
 ## Offene Punkte
 - Live-Test auf dem Handy und Lichess-Anmeldung (OAuth) fehlen noch.
