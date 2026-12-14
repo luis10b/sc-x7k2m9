@@ -41,6 +41,8 @@ export function startSpiel(rerender, store) {
   A.wahl = { ...A.wahl, ...store.get('spiel.wahl', {}) };
   const l = store.get('spiel.laufend', null);
   if (l && l.partie && !l.partie.ende) { A.partie = l.partie; A.umdrehen = !!l.umdrehen; A.schirm = 'partie'; }
+  // Wer die Analyse über die Leiste verlässt, sieht unter «Spielen» wieder das Menü
+  addEventListener('hashchange', () => { if (location.hash !== '#spielen' && fremdOffen()) { A.fremd = null; A.schirm = 'menue'; } });
 }
 /** Die Partie, die gerade analysiert wird: eine eigene App-Partie oder eine geholte. */
 const akte = () => (A.fremd && A.fremd.id === A.analyseId ? A.fremd : partien().find(r => r.id === A.analyseId));
@@ -61,6 +63,8 @@ export function zeigeFremd(g, ply = 0) {
 }
 /** Läuft gerade eine Partie oder Analyse? Dann zeigt die Seite keinen Kopf mit Umschalter. */
 export const imSpiel = () => (A.schirm === 'partie' && !!A.partie) || (A.schirm === 'analyse' && !!akte());
+/** Ist gerade die Analyse einer geholten Partie offen? Dann gehört die Seite zum Reiter «Analyse». */
+export const fremdOffen = () => A.schirm === 'analyse' && !!A.fremd && A.fremd.id === A.analyseId;
 export const laufendePartie = () => (A.partie && !A.partie.ende ? gegnerName(A.partie) : null);
 export const appWertung = () => wertung();
 
@@ -225,7 +229,6 @@ function menue() {
     const diff = r.wertungNach != null ? r.wertungNach - r.wertungVor : null;
     return `<button type="button" class="ln-kachel" data-sp="analyse" data-id="${esc(r.id)}"><span class="m"><b>${esc(ergebnisText(r))} · ${esc(gegnerName(r))}</b><span class="mute small">${kurzDatum(r.am)} · ${Math.ceil(r.zuege / 2)} Züge${diff != null ? ` · Wertung ${diff >= 0 ? '+' : ''}${diff}` : ''}</span></span><span class="mute small">${r.gegner.art !== 'zweit' && acc != null ? acc + ' %' : ''}</span><span class="mute">›</span></button>`;
   }).join('');
-  h += `<a class="ln-kachel" href="#partien"><span class="m"><b>Deine Partien und Fehler</b><span class="mute small">Von Chess.com und Lichess, mit Analyse</span></span><span class="mute">›</span></a>`;
   return h + '</div></div>';
 }
 

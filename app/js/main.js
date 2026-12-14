@@ -15,7 +15,8 @@ import { sprachwahl, spracheStart } from './sprache.js';
 themeStart();
 spracheStart();
 import { viewLernen, startLernen } from './lernen.js';
-import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung, zeigeFremd, fremdHaken } from './spiel.js';
+import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung, zeigeFremd, fremdHaken, fremdOffen } from './spiel.js';
+import { startPartien, partienHtml, partienKlick, findePartie } from './partien-seite.js';
 import { sturmRangliste, freundKonten, api, startOnline, viewKonto, viewOnline, viewOnlinePartie, viewDuell, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden, viewFreund, speichereBild, benachrichtigungen } from './online.js';
 import { pushAusschalten } from './push.js';
 import { leereGeraet } from './abgleich.js';
@@ -32,7 +33,7 @@ const fmtDate = d => { if (!d) return ''; const p = String(d).slice(0, 10).split
 
 const S = {
   profile: store.profile(), games: store.games(), ratings: store.ratings(), puzzles: store.puzzles(),
-  syncing: false, progress: null, error: null, form: null, filter: 'alle', engine: null, stop: false, nochmal: false, gezaehlt: 0, gast: false, gespeichert: false,
+  syncing: false, progress: null, error: null, form: null, engine: null, stop: false, nochmal: false, gezaehlt: 0, gast: false, gespeichert: false,
 };
 
 // ------------------------------------------------------------ Ablauf
@@ -254,26 +255,11 @@ function saveForm() {
 // ------------------------------------------------------------ Ansichten
 function viewHeute() { return heuteSeite(heuteDaten()); }
 
-/** Kopf von «Deine Partien» (unter «Spielen»): zwischen Verlauf und Fehlern wird umgeschaltet. */
-const partienKopf = (aktiv, unter = '') => `<p class="sp-zurueck"><a class="fr-zurueck" href="#spielen">‹ Spielen</a></p><h1>Deine Partien</h1>${unter ? `<p class="sub">${unter}</p>` : ''}
-  <div class="umschalter">${[['partien', 'Verlauf'], ['fehler', 'Fehler']].map(([k, n]) => `<a href="#${k}" class="${k === aktiv ? 'on' : ''}"${k === aktiv ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</div>`;
+/** Kopf des Reiters «Analyse»: zwischen Partien und Fehlern wird umgeschaltet. */
+const partienKopf = (aktiv, unter = '') => `<h1>Analyse</h1>${unter ? `<p class="sub">${unter}</p>` : ''}
+  <div class="umschalter">${[['partien', 'Partien'], ['fehler', 'Fehler']].map(([k, n]) => `<a href="#${k}" class="${k === aktiv ? 'on' : ''}"${k === aktiv ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</div>`;
 
-function viewPartien() {
-  const all = meine();
-  if (!all.length) return `${partienKopf('partien')}<div class="card mute">${S.syncing ? 'Die erste Analyse läuft …' : 'Noch keine analysierten Partien.'}</div>`;
-  const accounts = [...new Set(all.map(g => g.account))];
-  const games = S.filter === 'alle' ? all : all.filter(g => g.account === S.filter);
-  let h = partienKopf('partien', `${accounts.length > 1 ? 'Alle Accounts zusammen' : esc(accounts[0] || '')} · ${ZEITFORMATE[zeitformat(S.profile)]}`);
-  if (accounts.length > 1) h += `<div>${['alle', ...accounts].map(a => `<a class="chip" href="#partien" data-filter="${esc(a)}" style="${a === S.filter ? 'background:var(--accent);color:var(--accent-d);font-weight:700' : ''}">${a === 'alle' ? 'Alle' : esc(a)}</a>`).join('')}</div>`;
-  h += '<div class="gitter">' + games.map(g => {
-    const bad = g.counts.Blunder + g.counts.Mistake;
-    const body = `<span class="res"></span><div class="m"><b>${esc(g.opening)}</b><span class="mute small">${esc(fmtDate(g.date))} · ${esc(g.color)} · ${esc(g.time_class || '')} · ${g.moves} Züge</span></div>
-      <div class="r"><b>${g.accuracy != null ? Math.round(g.accuracy) + ' %' : '–'}</b>${bad} Fehler</div>`;
-    if (g.pgn) return `<button type="button" class="game ${esc(g.result)}" data-rv="${esc(g.id)}">${body}</button>`;
-    return g.url ? `<a class="game ${esc(g.result)}" href="${esc(g.url)}" target="_blank" rel="noopener">${body}</a>` : `<div class="game ${esc(g.result)}">${body}</div>`;
-  }).join('') + '</div>';
-  return h;
-}
+const viewPartien = () => partienKopf('partien') + partienHtml();
 
 function bars(entries, cls) {
   if (!entries.length) return '<p class="mute small">Noch nichts gefunden.</p>';
@@ -342,7 +328,8 @@ function render(keepScroll) {
   const first = !S.profile;
   const tab = first ? (currentTab() === 'konto' ? 'konto' : 'start') : currentTab();
   document.body.dataset.tab = tab;   // für das Aussehen auf dem Laptop (web/web.css)
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (['partien', 'fehler', 'sturm', 'uebefehler', 'raten'].includes(tab) ? 'spielen' : tab === 'blind' ? 'lernen' : tab === 'online' || tab === 'duell' || tab === 'freund' ? 'freunde' : tab === 'konto' ? 'profil' : tab)));
+  const analyse = tab === 'partien' || tab === 'fehler' || (tab === 'spielen' && fremdOffen());
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (analyse ? 'partien' : ['sturm', 'uebefehler', 'raten'].includes(tab) ? 'spielen' : tab === 'blind' ? 'lernen' : tab === 'online' || tab === 'duell' || tab === 'freund' ? 'freunde' : tab === 'konto' ? 'profil' : tab)));
   $('#nav').style.display = first ? 'none' : '';
   try {
     $('#view').innerHTML = tab === 'start' ? viewStart() : VIEWS[tab]();
@@ -354,7 +341,7 @@ function render(keepScroll) {
 
 // ------------------------------------------------------------ Ereignisse
 document.addEventListener('click', async e => {
-  const t = e.target.closest && e.target.closest('[data-filter],[data-seg],[data-tc],[data-act],[data-review],[data-start],[data-rv]');
+  const t = e.target.closest && e.target.closest('[data-pt],[data-seg],[data-tc],[data-act],[data-review],[data-start],[data-rv]');
   if (!t) return;
   if (t.dataset.review) {   // angesehene Fehlerstellung zählt für die Tagesaufgabe; der Link öffnet sich normal
     const datum = isoVon(new Date()), alt = store.get('tag.fehler', {});
@@ -363,11 +350,11 @@ document.addEventListener('click', async e => {
     if (!t.dataset.rv) return;
   }
   if (t.dataset.rv) {
-    const g = S.games.find(x => x.id === t.dataset.rv);
-    if (g && g.pgn) zeigeFremd(g, Number(t.dataset.ply) || 0);
+    const g = S.games.find(x => x.id === t.dataset.rv && x.pgn) || findePartie(t.dataset.rv);
+    if (g && g.pgn) zeigeFremd({ ...g, color: g.color || (g.farbe === 'w' ? 'Weiss' : 'Schwarz') }, Number(t.dataset.ply) || 0);
     return;
   }
-  if (t.dataset.filter) { e.preventDefault(); S.filter = t.dataset.filter; render(true); return; }
+  if (t.dataset.pt) { if (partienKlick(t)) render(true); return; }
   if (t.dataset.start) { S.gast = true; if (location.hash === '#heute') render(false); return; }   // «Ohne Konto weiter» beim ersten Start
   if (t.dataset.seg) { formState()[t.dataset.seg] = Number(t.dataset.v); render(true); return; }
   if (t.dataset.tc) { const f = formState(); f.timeClass = f.timeClass === t.dataset.tc ? '' : t.dataset.tc; render(true); return; }
@@ -425,6 +412,7 @@ startBlind(() => render(true));
 startLernen(() => render(true));
 startSpiel(() => { if (currentTab() === 'spielen') render(true); }, store);
 setzeFreunde(freundKonten);
+startPartien({ ablage: store, neu: () => { if (currentTab() === 'partien') render(true); }, profil: () => S.profile, analysiert: () => S.games });
 startModi({ neu: () => { if (['uebefehler', 'sturm', 'raten'].includes(currentTab())) render(true); }, ablage: store, partien: () => meine(), rangliste: sturmRangliste });
 fremdHaken((id, acc) => {   // die gründliche Analyse ist genauer: ihre Zahl gilt auch in der Liste
   const g = S.games.find(x => x.id === id);

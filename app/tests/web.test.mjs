@@ -12,7 +12,7 @@ const teil = (html, muster) => { const m = html.match(muster); assert.ok(m, Stri
 test('Leiste, Startbildschirm und Seitenaufbau sind in beiden gleich', () => {
   const reiter = html => teil(html, /<nav id="nav">[\s\S]*?<\/nav>/).match(/<a [\s\S]*?<\/a>/g);
   assert.deepEqual(reiter(web), reiter(app));
-  assert.deepEqual(reiter(app).map(a => a.replace(/<svg[\s\S]*<\/svg>/, '').replace(/<[^>]+>/g, '')), ['Home', 'Spielen', 'Lernen', 'Freunde', 'Profil']);
+  assert.deepEqual(reiter(app).map(a => a.replace(/<svg[\s\S]*<\/svg>/, '').replace(/<[^>]+>/g, '')), ['Home', 'Spielen', 'Analyse', 'Lernen', 'Freunde', 'Profil']);
   for (const muster of [/<div id="start"[\s\S]*?<div id="seite">[\s\S]*?<\/div>\n<nav/, /<style>[\s\S]*?<\/style>/]) assert.equal(teil(web, muster), teil(app, muster));
 });
 test('Jede Datei, auf die die Laptop-Fassung zeigt, gibt es', () => {

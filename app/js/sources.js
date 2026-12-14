@@ -40,7 +40,7 @@ export async function fetchChessCom(user, { limit = 20, maxArchives = 6, timeCla
     let month;
     try { month = await getJSON(url); } catch (e) { continue; }
     for (const g of (month.games || []).slice().reverse()) {
-      if (g.rules !== 'chess' || !g.pgn || g.time_class !== timeClass) continue;
+      if (g.rules !== 'chess' || !g.pgn || (timeClass && g.time_class !== timeClass)) continue;
       const white = g.white.username.toLowerCase() === u.toLowerCase();
       const me = white ? g.white : g.black, opp = white ? g.black : g.white;
       games.push({
@@ -55,6 +55,7 @@ export async function fetchChessCom(user, { limit = 20, maxArchives = 6, timeCla
   }
   // Aktuelles Rating im gewählten Zeitformat
   let rating = null, gesamt = null;
+  if (!timeClass) return { games, rating, gesamt };   // alle Formate: nur die Partien
   try {
     const stats = await getJSON(`${CC}${encodeURIComponent(u)}/stats`);
     const s = stats['chess_' + timeClass];
@@ -71,7 +72,7 @@ export async function fetchLichessGames(user, { limit = 20, timeClass = 'rapid' 
   const u = user.trim();
   let text;
   try {
-    const r = await fetch(`${LI}/api/games/user/${encodeURIComponent(u)}?max=${limit}&perfType=${timeClass}&pgnInJson=true&opening=true`,
+    const r = await fetch(`${LI}/api/games/user/${encodeURIComponent(u)}?max=${limit}${timeClass ? '&perfType=' + timeClass : ''}&pgnInJson=true&opening=true`,
       { headers: { Accept: 'application/x-ndjson' } });
     if (r.status === 404) throw new Error(`Lichess-Benutzer «${u}» nicht gefunden.`);
     if (!r.ok) throw new Error('Lichess ist gerade nicht erreichbar.');
@@ -99,6 +100,7 @@ export async function fetchLichessGames(user, { limit = 20, timeClass = 'rapid' 
     });
   }
   let rating = null, gesamt = null;
+  if (!timeClass) return { games, rating, gesamt };
   try {
     const info = await getJSON(`${LI}/api/user/${encodeURIComponent(u)}`);
     const perf = info.perfs && info.perfs[timeClass];

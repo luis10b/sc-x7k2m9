@@ -2,7 +2,7 @@
 // Reine Logik, geprüft in tests/online.test.mjs. Ausgeführt wird der Abgleich in js/abgleich.js.
 
 /** Diese Einträge bleiben immer auf dem Gerät: Anmeldung, Zwischenspeicher, laufende Bot-Partie. */
-export const NUR_HIER = new Set(['sc.sitzung', 'sc.abgleich', 'sc.spiel.laufend', 'sc.lastSync', 'sc.freunde.daten', 'sc.push', 'sc.kontoFrage', 'sc.doppel', 'sc.flamme.stand', 'sc.flamme.gesendet']);
+export const NUR_HIER = new Set(['sc.sitzung', 'sc.abgleich', 'sc.spiel.laufend', 'sc.lastSync', 'sc.freunde.daten', 'sc.push', 'sc.kontoFrage', 'sc.doppel', 'sc.flamme.stand', 'sc.flamme.gesendet', 'sc.letzte']);
 /** Wird auf jedem Gerät neu berechnet: dafür muss die App nach dem Abgleich nicht neu laden. */
 export const ABGELEITET = new Set(['sc.tag.log', 'sc.tag.auswahl', 'sc.tag.partien']);
 export const GRENZE = 1900000;   // Zeichen je Eintrag

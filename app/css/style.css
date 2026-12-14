@@ -589,3 +589,16 @@ a.fr-zeile{text-decoration:none}
 .ra-tipp{text-align:center}
 .ra-tipp b{font-size:32px}
 .ra-tipp input{width:100%;accent-color:var(--accent)}
+
+/* Reiter «Analyse» */
+#view>h1+.umschalter{margin-top:12px}
+.pt-filter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.pt-filter .chip{margin:0;border:0;font:inherit;font-size:13px;cursor:pointer}
+.pt-filter .chip.on{background:var(--accent);color:var(--accent-d);font-weight:700}
+.pt-zahlen{display:grid;grid-template-columns:1fr 1.7fr 1fr;gap:8px;text-align:center}
+.pt-zahlen b{display:block;font-size:19px}.pt-zahlen i{font-style:normal}
+.pt-zahlen .pt-s{color:var(--accent)}.pt-zahlen .pt-n{color:var(--bad)}.pt-zahlen .pt-r{color:var(--mute)}
+.game .m .small{display:block}
+.pt-elo{font-weight:400;color:var(--mute);font-size:13px}
+.pt-eroeffnung{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-neu{color:var(--accent);font-weight:700}

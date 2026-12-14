@@ -17,7 +17,8 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
 - `app/` ist die Basis-App (hier wird gearbeitet). Details stehen in `README.md`.
   - `main` ist der gemeinsame Stand und online: <https://luis10b.github.io/sc-x7k2m9/app/>
   - `js/heute*.js` Seite «Heute», `js/lernen*.js` + `lernen/` Reiter «Lernen», `js/blind*.js` + `blind/` Reiter «Blind»
-  - `js/spiel*.js` Reiter «Spielen»: gegen Bots oder zu zweit; «Deine Partien» (Verlauf, Fehler) liegt darunter
+  - `js/spiel*.js` Reiter «Spielen»: gegen Bots oder zu zweit
+  - `js/partien*.js` Reiter «Analyse»: alle letzten Partien jedes Zeitformats (Partien, Fehler)
   - `js/doppel*.js` Doppelgänger: Bot, der aus Chess.com-Partien lernt, wie jemand spielt (bleibt auf dem Gerät)
   - `js/modi.js` mit `fehler-core`, `sturm-core`, `raten-core`: «Deine Fehler», «Puzzle-Sturm», «Wertung raten»
   - `js/online*.js` Konto, Freunde, Herausforderungen, Online-Partie; `js/abgleich*.js` Daten zwischen Geräten;

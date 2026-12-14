@@ -29,11 +29,12 @@ Online-Partien, Benachrichtigungen) gibt es einen gratis Server bei Supabase.
    - die **schwächsten Puzzle-Themen** (wenn Lichess verbunden),
    - das **Zeitbudget pro Tag** (30 bis 120 Minuten),
    - die Regel «nach 2 Niederlagen in Folge Pause».
-5. Anzeige in sechs Reitern (am Handy über den Bogen am Strich unten, am Laptop im Dock unten):
+5. Anzeige in diesen Reitern (am Handy über den Bogen am Strich unten, am Laptop im Dock unten):
    - **Home:** Aufgaben des Tages (direkt anklickbar, die meisten haken sich selbst ab) mit Wochenübersicht, Rating
      (Durchschnitt aller Accounts) und Kennzahlen der letzten 7 Tage, Trainingsstand
    - **Spielen:** gegen sechs Bots, einen Doppelgänger (spielt wie ein bestimmter Chess.com-Spieler) oder zu
-     zweit; dazu «Puzzle-Sturm», «Deine Fehler», «Wertung raten» und darunter deine Partien mit Verlauf und Fehlern
+     zweit; dazu «Puzzle-Sturm», «Deine Fehler», «Wertung raten»
+   - **Analyse:** deine letzten Partien in jedem Zeitformat, antippen für die Partie-Analyse; daneben deine Fehler
    - **Lernen:** sechs Bereiche: Matt setzen (gegen den König allein und Mattbilder), Taktik, Eröffnungen, Mittelspiel,
      Endspiel und Puzzles nach Thema
    - **Blind** (unter «Lernen»): Schach ohne Brett (Kurs mit 64 Schritten, Leiter mit 29 Levels, freie Blindpartie)
