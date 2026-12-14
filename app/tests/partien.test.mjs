@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { zusammen, kennzahlen, tagName, formatVon } from '../js/partien-core.js';
+import { uebersicht } from '../js/fehler-core.js';
 
 const profil = { chesscom: ['Alex'], lichess: '' };
 const neu = (id, ts, timeClass, result = 'Sieg') => ({ id, account: 'alex', ts, timeClass, result, farbe: 'w', pgn: '1. e4 *' });
@@ -26,4 +27,11 @@ test('Kennzahlen und Tagesnamen', () => {
   assert.equal(tagName(s(new Date(2026, 11, 13, 23)), jetzt), 'Gestern');
   assert.equal(tagName(s(new Date(2026, 11, 2, 12)), jetzt), '02.12.');
   assert.equal(formatVon('classical'), 'rapid');
+});
+
+test('Fehler-Seite: Muster, Phasen und Patzer, ohne Ungenauigkeiten', () => {
+  const e = (cls, tag, phase) => ({ class: cls, tag, phase, fen_before: 'x w - -', move_number: 3 });
+  const u = uebersicht([{ errors: [e('Blunder', 'Figur eingestellt', 'Endspiel'), e('Mistake', 'Figur eingestellt', 'Endspiel'), e('Inaccuracy', 'Gabel zugelassen', 'Eröffnung')] }, { errors: [] }]);
+  assert.deepEqual(u.muster, [['Figur eingestellt', 2]]);
+  assert.equal(u.phasen.Endspiel, 2); assert.equal(u.proPartie, 1); assert.equal(u.patzer, 1); assert.equal(u.sauber, 1);
 });

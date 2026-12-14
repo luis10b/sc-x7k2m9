@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { reihe, anzahlMotoren } from '../js/analyse-reihe.js';
+
+/** Engine zum Anfassen: merkt sich, was sie rechnen soll, und antwortet erst auf «weiter». */
+function probe(motoren, pausiert) {
+  const offen = [], gesehen = [];
+  const q = reihe({ motoren, pausiert, neuerMotor: () => ({ terminate() {}, analyse: fen => new Promise(r => { gesehen.push(fen); offen.push(() => r({ cp: 1, best: null, zweit: null, pv: [] })); }) }) });
+  const weiter = async () => { while (offen.length) { offen.shift()(); await new Promise(r => setImmediate(r)); } };
+  return { q, gesehen, weiter };
+}
+const auftrag = (id, n, extra = {}) => ({ id, fens: Array.from({ length: n }, (_, i) => id + i), knoten: 1, fertig() {}, ...extra });
+
+test('Alle Stellungen werden gerechnet, mehrere gleichzeitig', async () => {
+  const { q, gesehen, weiter } = probe(3);
+  let ergebnis = null;
+  q.dazu(auftrag('a', 5, { fertig: s => { ergebnis = s; } }));
+  assert.deepEqual(gesehen, ['a4', 'a3', 'a2']);
+  await weiter();
+  assert.equal(ergebnis.fort, 5); assert.equal(ergebnis.evals.length, 5); assert.equal(q.stand('a'), null);
+});
+
+test('Angeschautes überholt das Vorrechnen, Vorrechnen lässt eine Engine frei', async () => {
+  const { q, gesehen, weiter } = probe(2);
+  q.dazu(auftrag('h', 4, { hinten: true }));
+  assert.deepEqual(gesehen, ['h3']);
+  q.dazu(auftrag('v', 2));
+  assert.deepEqual(gesehen, ['h3', 'v1']);
+  await weiter();
+  assert.deepEqual(gesehen.slice(0, 3), ['h3', 'v1', 'v0']);
+  assert.equal(gesehen.length, 6);
+});
+
+test('Wird eine vorgerechnete Partie angetippt, gilt der neue Empfänger', async () => {
+  const { q, weiter } = probe(2);
+  const wer = [];
+  q.dazu(auftrag('a', 3, { hinten: true, fertig: () => wer.push('hinten') }));
+  q.dazu(auftrag('a', 3, { fertig: () => wer.push('vorne') }));
+  await weiter();
+  assert.deepEqual(wer, ['vorne']);
+});
+
+test('Pause hält nur das Vorrechnen an; Zahl der Engines', async () => {
+  let pause = true;
+  const { q, gesehen, weiter } = probe(3, () => pause);
+  q.dazu(auftrag('h', 2, { hinten: true }));
+  assert.equal(gesehen.length, 0);
+  pause = false; q.weiter(); await weiter();
+  assert.equal(gesehen.length, 2);
+  assert.deepEqual([anzahlMotoren(2), anzahlMotoren(4), anzahlMotoren(16), anzahlMotoren(undefined)], [1, 2, 3, 2]);
+});

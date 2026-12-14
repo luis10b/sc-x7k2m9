@@ -7,13 +7,28 @@ import { FILTER, zusammen, kennzahlen, tagName } from './partien-core.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const JE_KONTO = 80, GESAMT = 150, SEITE = 30, FRISCH = 5 * 60 * 1000;
+const VORAUS = 10;   // so viele der neusten Partien werden im Voraus gerechnet
 const FORMAT = Object.fromEntries(FILTER);
 
-let ab = null;   // { ablage, neu, profil, analysiert }
+let ab = null;   // { ablage, neu, profil, analysiert, rechne, frei }
 const E = { filter: 'alle', konto: 'alle', menge: SEITE, laedt: false, fehler: null, versuch: 0, liste: [] };
 
 export function startPartien(haken) { ab = haken; }
 export const findePartie = id => E.liste.find(g => g.id === id);
+
+/** Alle paar Minuten (js/main.js): neue Partien holen und die neusten im Voraus rechnen, damit beim Antippen nichts wartet. */
+export async function aktualisiere() {
+  const p = ab.profil();
+  if (!p || E.laedt) return;
+  const cache = ab.ablage.get('letzte', null);
+  if (!cache || cache.wer !== JSON.stringify(kontenVon(p)) || Date.now() - cache.am > FRISCH) await hole();
+  vorrechnen();
+}
+function vorrechnen() {
+  const p = ab.profil(), cache = ab.ablage.get('letzte', null);
+  if (!p || !cache || !ab.frei()) return;
+  for (const g of zusammen(cache.games, ab.analysiert(), {}, p).filter(g => g.pgn).slice(0, VORAUS)) ab.rechne(g);
+}
 
 const kontenVon = p => [...p.chesscom.map(u => ['chess.com', u]), ...(p.lichess ? [['lichess', p.lichess]] : [])];
 
@@ -44,12 +59,14 @@ async function hole() {
   // Fehlt ein Account, bleibt der alte Stand stehen, statt Partien verschwinden zu lassen
   if (!fehler.length) ab.ablage.set('letzte', { am: Date.now(), wer, games });
   else if (games.length) ab.ablage.set('letzte', { am: 0, wer, games });
+  vorrechnen();
   ab.neu();
 }
 
 function zeile(g) {
   const farbe = g.farbe === 'w' ? 'Weiss' : 'Schwarz';
-  const body = `<span class="res"></span>
+  const punkte = g.result === 'Sieg' ? '1' : g.result === 'Niederlage' ? '0' : '½';
+  const body = `<span class="pt-ergebnis" role="img" aria-label="${esc(g.result)}">${punkte}</span>
     <div class="m"><b>${esc(g.gegner || 'Gegner')}${g.gegnerElo ? ` <span class="pt-elo">${esc(g.gegnerElo)}</span>` : ''}</b>
       <span class="mute small">${esc(FORMAT[g.format] || g.format)} · ${farbe} · ${esc(g.zuege)} Züge</span>
       ${g.opening ? `<span class="mute small pt-eroeffnung">${esc(g.opening)}</span>` : ''}</div>
@@ -86,7 +103,7 @@ export function partienHtml() {
   let tag = null;
   for (const g of gewaehlt.slice(0, E.menge)) {
     const t = tagName(g.ts);
-    if (t !== tag) { h += `${tag ? '</div>' : ''}<h2>${t}</h2><div class="gitter">`; tag = t; }
+    if (t !== tag) { h += `${tag ? '</div>' : ''}<h2>${t}</h2><div class="pt-tag">`; tag = t; }
     h += zeile(g);
   }
   h += '</div>';

@@ -98,3 +98,5 @@
   #seite{margin-top:env(titlebar-area-height,33px);padding-top:4px}
   .bt,.ba{padding-top:calc(env(titlebar-area-height,33px) + 6px)!important}   /* Übungen und Analyse beginnen unter dem Streifen */
 }
+/* Analyse: eine ruhige Spalte statt Kacheln nebeneinander */
+@media (min-width:900px){ body[data-tab="partien"] #view,body[data-tab="fehler"] #view{max-width:680px} }

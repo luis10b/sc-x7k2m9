@@ -6,7 +6,7 @@ import { Engine } from './engine.js';
 import { brett, fenKarte, figurSvg } from './blind-brett.js';
 import { steuern, tippeFeld, gleiten, zieht, schliessen } from './brett-zug.js';
 import { schachFeld, vorZiele, mitPremoves } from './brett-logik.js';
-import { analysiere, analyseHtml, analyseKlick, aktuell, fortschritt, sanDe } from './spiel-analyse.js';
+import { analysiere, analyseHtml, analyseKlick, aktuell, fortschritt, sanDe, setzeRuhe } from './spiel-analyse.js';
 import { zuegeAusPgn } from './blind-analyse-core.js';
 import { accAus } from './review-core.js';
 import { nachOben } from './seite.js';
@@ -38,6 +38,7 @@ const namen = p => (p.namen ? p.namen : p.gegner.art !== 'zweit' ? { [p.farbe]: 
 
 export function startSpiel(rerender, store) {
   neuZeichnen = rerender; ablage = store;
+  setzeRuhe(() => document.visibilityState !== 'visible' || spielLaeuft());
   A.wahl = { ...A.wahl, ...store.get('spiel.wahl', {}) };
   const l = store.get('spiel.laufend', null);
   if (l && l.partie && !l.partie.ende) { A.partie = l.partie; A.umdrehen = !!l.umdrehen; A.schirm = 'partie'; }
@@ -183,10 +184,14 @@ function beende() {
   p.rec = rec;
   sichern(); neuZeichnen();
 }
-function starteAnalyse(rec) {
+/** Eine geholte Partie im Voraus rechnen, damit sie beim Antippen sofort da ist. g: {id, pgn, farbe}. */
+export function rechneVor(g) {
+  if (!aktuell(ablage.get('review', {})[g.id])) starteAnalyse({ id: g.id, pgn: g.pgn, farbe: g.farbe, gegner: { art: 'fremd' } }, true);
+}
+function starteAnalyse(rec, hinten = false) {
   analysiere(rec, analyse => {
-    if (rec.gegner.art === 'fremd') {   // die letzten 25 behalten, der Speicher im Browser ist begrenzt
-      const rest = Object.entries(ablage.get('review', {})).filter(([id]) => id !== rec.id).slice(-24);
+    if (rec.gegner.art === 'fremd') {   // die letzten 40 behalten, der Speicher im Browser ist begrenzt
+      const rest = Object.entries(ablage.get('review', {})).filter(([id]) => id !== rec.id).slice(-39);
       ablage.set('review', Object.fromEntries([...rest, [rec.id, analyse]]));
       rec.analyse = analyse;
       beiFremd(rec.id, analyse.acc[rec.farbe]);
@@ -194,7 +199,7 @@ function starteAnalyse(rec) {
     }
     ablage.set('spiele', partien().map(r => (r.id === rec.id ? { ...r, analyse } : r)));
     if (A.partie && A.partie.id === rec.id && A.partie.rec) A.partie.rec.analyse = analyse;
-  }, () => { if (location.hash === '#spielen') neuZeichnen(); }, stufe());
+  }, hinten ? null : () => { if (location.hash === '#spielen') neuZeichnen(); }, stufe(), { hinten });
 }
 
 // ------------------------------------------------------------ Ansichten

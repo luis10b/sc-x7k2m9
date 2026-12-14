@@ -2,6 +2,7 @@
 // Erklärung, bestem Zug als Pfeil und «selbst versuchen». Rechnung in js/review-core.js, Stockfish läuft im Browser.
 import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
+import { reihe, anzahlMotoren } from './analyse-reihe.js';
 import { brett, fenKarte } from './blind-brett.js';
 import { uciToMove } from './analyze.js';
 import { zuegeAusPgn, endwert } from './blind-analyse-core.js';
@@ -15,39 +16,28 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 /** Ist diese gespeicherte Analyse vollständig und nach heutiger Art gerechnet? Ältere werden neu gerechnet. */
 export const aktuell = a => !!a && a.v === 2;
 
-let engine = null;
-const stand = {};      // id → {fort, von, evals, bests, zweit, pvs} während der Rechnung
-const schlange = [];   // eine Partie nach der anderen
-export const fortschritt = id => stand[id] || null;
+let ruht = () => false;
+/** Wann das Vorrechnen warten soll (laufende Partie, App nicht sichtbar …). */
+export const setzeRuhe = fn => { ruht = fn; };
+const schlange = reihe({ neuerMotor: () => new Engine(), motoren: anzahlMotoren(globalThis.navigator?.hardwareConcurrency), pausiert: () => ruht() });
+export const fortschritt = id => schlange.stand(id);
+export const weiterrechnen = () => schlange.weiter();
 
-/** Rechnet eine Partie durch. rec: {id, pgn}. fertig(analyse) bekommt {v, evals, bests, zweit, pvs, acc: {w, b}}; melden() nach jedem Schritt. */
-export function analysiere(rec, fertig, melden, stufe = 12) {
-  if (stand[rec.id]) return;
+/** Endstellungen brauchen keine Engine. */
+const fest = fen => { const ende = endwert(fen); return ende ? { cp: ende.cp, best: null, zweit: null, pv: [] } : null; };
+
+/** Rechnet eine Partie durch. rec: {id, pgn}. fertig(analyse) bekommt {v, evals, bests, zweit, pvs, acc: {w, b}}; melden() nach jedem Schritt.
+ *  hinten: nur vorrechnen, wenn gerade niemand auf etwas anderes wartet. */
+export function analysiere(rec, fertig, melden, stufe = 12, { hinten = false } = {}) {
   const { fens } = zuegeAusPgn(rec.pgn);
-  stand[rec.id] = { fort: 0, von: fens.length, evals: [], bests: [], zweit: [], pvs: [] };
-  schlange.push({ rec, fens, fertig, melden, knoten: KNOTEN[stufe] || KNOTEN[12] });
-  if (schlange.length === 1) arbeite();
-}
-async function arbeite() {
-  while (schlange.length) {
-    const { rec, fens, fertig, melden, knoten } = schlange[0], s = stand[rec.id];
-    try {
-      // Von hinten nach vorn: So weiss die Engine bei früheren Stellungen schon, was danach kommt
-      for (let i = fens.length - 1; i >= 0; i--) {
-        const ende = endwert(fens[i]);
-        let r = ende ? { cp: ende.cp, best: null, zweit: null, pv: [] } : null;
-        if (!r) { if (!engine) engine = new Engine(); r = await engine.analyse(fens[i], { knoten }); }
-        s.evals[i] = r.cp; s.bests[i] = r.best; s.zweit[i] = r.zweit; s.pvs[i] = r.pv;
-        s.fort++; melden();
-      }
+  schlange.dazu({
+    id: rec.id, fens, fest, melden, hinten, knoten: KNOTEN[stufe] || KNOTEN[12],
+    fertig: s => {
       const a = { v: 2, evals: s.evals, bests: s.bests, zweit: s.zweit, pvs: s.pvs };
       a.acc = bewerte(verlauf(rec.pgn), a).acc;
-      delete stand[rec.id];
       fertig(a);
-    } catch (e) { delete stand[rec.id]; }
-    schlange.shift(); melden();
-  }
-  if (engine) { engine.terminate(); engine = null; }
+    },
+  });
 }
 
 const verlauf = pgn => { const c = new Chess(); c.loadPgn(pgn); return c.history({ verbose: true }); };

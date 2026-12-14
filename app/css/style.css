@@ -602,3 +602,30 @@ a.fr-zeile{text-decoration:none}
 .pt-elo{font-weight:400;color:var(--mute);font-size:13px}
 .pt-eroeffnung{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pt-neu{color:var(--accent);font-weight:700}
+.pt-tag{background:var(--card);border-radius:18px;overflow:hidden}
+.pt-tag .game{background:none;border-radius:0;margin:0;gap:12px}
+.pt-tag .game+.game{border-top:1px solid var(--line)}
+.pt-ergebnis{flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;background:var(--card2);color:var(--mute)}
+.Sieg>.pt-ergebnis{background:var(--accent);color:var(--accent-d)}
+.Niederlage>.pt-ergebnis{background:var(--bad-bg);color:var(--bad-t)}
+/* Fehler-Seite */
+.fs-zahlen{grid-template-columns:1fr 1fr 1fr}
+a.fs-ueben{display:block;text-align:center;text-decoration:none}
+.fs-muster button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;border:0;border-radius:12px;background:none;color:var(--text);font:inherit;text-align:left;padding:9px 8px;cursor:pointer}
+.fs-muster button.on{background:var(--card2)}
+.fs-muster i{grid-column:1/-1;height:7px;border-radius:5px;background:var(--bad)}
+.fs-rat{margin:10px 8px 0;font-size:14px;color:var(--mute)}
+.fs-phasen{display:flex;gap:3px;height:14px;border-radius:8px;overflow:hidden}
+.fs-legende{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:13px}
+.fs-legende>span>i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.fs-phasen .p0,.fs-legende .p0{background:var(--k-gross)}.fs-phasen .p1,.fs-legende .p1{background:var(--accent)}.fs-phasen .p2,.fs-legende .p2{background:var(--k-brillant)}
+.fs-liste{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.fs-karte{display:flex;gap:14px;width:100%;padding:12px;border:0;border-radius:18px;background:var(--card);color:var(--text);font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.fs-brett{flex:none;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:132px;height:132px;border-radius:8px;overflow:hidden}
+.fs-brett i{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+.fs-brett i.l{background:var(--brett-hell)}.fs-brett i.d{background:var(--brett-dunkel)}
+.fs-brett svg{width:94%;height:94%}
+.fs-text{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.fs-art{padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.fs-art.patzer{background:var(--bad-bg);color:var(--bad-t)}.fs-art.fehler{background:var(--warn-bg);color:var(--warn-t)}
+.fs-regeln{padding:4px 18px;margin-top:18px}.fs-regeln li{margin:6px 0}

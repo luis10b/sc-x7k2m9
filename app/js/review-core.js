@@ -12,7 +12,7 @@ export const KLASSEN = {
   grossartig: { name: 'Grossartig', zeichen: '!', farbe: 'var(--k-gross)' },
   buch: { name: 'Buchzug', zeichen: '📖', farbe: 'var(--k-buch)' },
   bester: { name: 'Bester Zug', zeichen: '★', farbe: 'var(--k-bester)' },
-  ausgezeichnet: { name: 'Ausgezeichnet', zeichen: '👍', farbe: 'var(--k-bester)' },
+  ausgezeichnet: { name: 'Ausgezeichnet', zeichen: '★', farbe: 'var(--k-bester)' },
   gut: { name: 'Gut', zeichen: '✓', farbe: 'var(--k-gut)' },
   ungenau: { name: 'Ungenau', zeichen: '?!', farbe: 'var(--k-ungenau)' },
   verpasst: { name: 'Verpasste Chance', zeichen: '✗', farbe: 'var(--k-verpasst)' },

@@ -42,3 +42,22 @@ export function merke(stand, id, richtig, heute) {
 
 const nackt = san => String(san).replace(/[+#!?]/g, '');
 export const istLoesung = (aufgabe, san) => nackt(aufgabe.best) === nackt(san);
+
+export const PHASEN = ['Eröffnung', 'Mittelspiel', 'Endspiel'];
+/** Zahlen für die Fehler-Seite aus geholten Partien (neueste zuerst). Ungenauigkeiten zählen nicht. */
+export function uebersicht(games) {
+  const liste = [], muster = {}, phasen = {};
+  for (const g of games) for (const e of g.errors || []) {
+    if (e.class === 'Inaccuracy' || !e.fen_before) continue;
+    liste.push({ g, e });
+    const t = e.tag || 'Sonstiger Fehler';
+    muster[t] = (muster[t] || 0) + 1;
+    phasen[e.phase] = (phasen[e.phase] || 0) + 1;
+  }
+  return {
+    liste, phasen, muster: Object.entries(muster).sort((a, b) => b[1] - a[1]),
+    proPartie: games.length ? liste.length / games.length : 0,
+    patzer: liste.filter(x => x.e.class === 'Blunder').length,
+    sauber: games.filter(g => !(g.errors || []).some(e => e.class === 'Blunder')).length,
+  };
+}

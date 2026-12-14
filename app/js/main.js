@@ -15,8 +15,8 @@ import { sprachwahl, spracheStart } from './sprache.js';
 themeStart();
 spracheStart();
 import { viewLernen, startLernen } from './lernen.js';
-import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung, zeigeFremd, fremdHaken, fremdOffen } from './spiel.js';
-import { startPartien, partienHtml, partienKlick, findePartie } from './partien-seite.js';
+import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung, zeigeFremd, fremdHaken, fremdOffen, rechneVor } from './spiel.js';
+import { startPartien, partienHtml, partienKlick, findePartie, aktualisiere } from './partien-seite.js';
 import { sturmRangliste, freundKonten, api, startOnline, viewKonto, viewOnline, viewOnlinePartie, viewDuell, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden, viewFreund, speichereBild, benachrichtigungen } from './online.js';
 import { pushAusschalten } from './push.js';
 import { leereGeraet } from './abgleich.js';
@@ -25,6 +25,8 @@ import { viewHeute as heuteSeite, startHeute, langzeitHtml, tagesStand, gesamtHt
 import { ZEITFORMATE, zeitformat, passendeSpiele } from './heute-plan.js';
 import { isoVon } from './heute-core.js';
 import { startBogen } from './bogen.js';
+import { fehlerHtml, fehlerKlick } from './fehler-seite.js';
+import { weiterrechnen } from './spiel-analyse.js';
 
 const $ = s => document.querySelector(s);
 const STAND = 2;   // Form der gespeicherten Ratings; ältere werden neu geladen
@@ -132,7 +134,7 @@ async function sync() {
     if (engine) engine.terminate();
     S.engine = null; S.syncing = false; S.progress = null; S.stop = false;
     banner(); render(true);
-    if (S.nochmal) { S.nochmal = false; await sync(); }
+    if (S.nochmal) { S.nochmal = false; await sync(); } else aktualisiere();
   }
 }
 
@@ -261,42 +263,11 @@ const partienKopf = (aktiv, unter = '') => `<h1>Analyse</h1>${unter ? `<p class=
 
 const viewPartien = () => partienKopf('partien') + partienHtml();
 
-function bars(entries, cls) {
-  if (!entries.length) return '<p class="mute small">Noch nichts gefunden.</p>';
-  const max = Math.max(...entries.map(e => e[1]));
-  return entries.map(([k, v]) => `<div style="margin:10px 0"><div class="row"><span>${esc(k)}</span><b>${v}</b></div><div class="bar ${cls || ''}"><i style="width:${(100 * v / max).toFixed(0)}%"></i></div></div>`).join('');
-}
 function viewFehler() {
   const games = meine().slice(0, 20);
   if (!games.length) return `${partienKopf('fehler')}<div class="card mute">${S.syncing ? 'Die erste Analyse läuft …' : 'Noch keine analysierten Partien.'}</div>`;
-  const tag = {}, ph = {};
-  for (const g of games) for (const e of g.errors) if (e.class !== 'Inaccuracy') {
-    tag[e.tag || 'Sonstiger Fehler'] = (tag[e.tag || 'Sonstiger Fehler'] || 0) + 1;
-    ph[e.phase] = (ph[e.phase] || 0) + 1;
-  }
-  const sorted = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
-  let h = partienKopf('fehler', `Aus deinen letzten ${games.length} Partien`);
-  h += `<div class="gitter"><div class="card"><b>Was passiert am häufigsten?</b>${bars(sorted(tag), 'red')}</div>
-    <div class="card"><b>Wann?</b>${bars(sorted(ph), 'amber')}</div></div>`;
-  h += `<h2>Zum Nachspielen</h2><p class="mute small" style="margin:0 4px 10px">Stellung öffnen und erst selbst den besten Zug suchen.</p>`;
-  h += '<div class="gitter">';
-  for (const g of games.slice(0, 6)) {
-    const errs = g.errors.filter(e => e.class !== 'Inaccuracy');
-    if (!errs.length) continue;
-    h += `<div class="card"><div class="row"><b>${esc(fmtDate(g.date))} · ${esc(g.opening)}</b><span class="mute small">${esc(g.result)}</span></div>`;
-    for (const e of errs) {
-      const fen = String(e.fen_before).replace(/ /g, '_');
-      const col = g.color === 'Weiss' ? 'white' : 'black';
-      h += `<div class="err"><span class="pill ${esc(e.class)}">${esc(e.class)}</span> Zug ${e.move_number}: <b>${esc(e.san)}</b>${e.best ? `, besser <b>${esc(e.best)}</b>` : ''}
-        <div class="mute small" style="margin:4px 0 8px">${esc(e.tag || '')}</div>
-        ${g.pgn ? `<button type="button" class="go ghost" data-rv="${esc(g.id)}" data-ply="${(e.move_number - 1) * 2 + (g.color === 'Weiss' ? 1 : 2)}" data-review="${esc(g.id)}:${e.move_number}">Zug ansehen</button>`
-          : `<a class="go ghost" data-review="${esc(g.id)}:${e.move_number}" href="https://lichess.org/analysis/${esc(fen)}?color=${col}" target="_blank" rel="noopener">Stellung ansehen</a>`}</div>`;
-    }
-    h += '</div>';
-  }
-  h += '</div>';
-  h += `<div class="card" style="padding:4px 14px;margin-top:18px"><details><summary>Vor jedem Zug</summary><div style="padding:0 4px 12px">${plan().rules.map((x, i) => `<div style="display:flex;gap:12px;padding:6px 0"><b style="color:var(--accent)">${i + 1}</b><span>${esc(x)}</span></div>`).join('')}</div></details></div>`;
-  return h;
+  return partienKopf('fehler', `Aus deinen letzten ${games.length} Partien · ${ZEITFORMATE[zeitformat(S.profile)]}`)
+    + fehlerHtml(games, store, isoVon(new Date()), plan().rules);
 }
 
 const QUICK = [['hangingPiece', 'Hanging piece'], ['fork', 'Fork'], ['pin', 'Pin'], ['skewer', 'Skewer'], ['mateIn1', 'Matt in 1'], ['mateIn2', 'Matt in 2'], ['backRankMate', 'Grundreihe'], ['discoveredAttack', 'Abzugsangriff']];
@@ -341,7 +312,7 @@ function render(keepScroll) {
 
 // ------------------------------------------------------------ Ereignisse
 document.addEventListener('click', async e => {
-  const t = e.target.closest && e.target.closest('[data-pt],[data-seg],[data-tc],[data-act],[data-review],[data-start],[data-rv]');
+  const t = e.target.closest && e.target.closest('[data-pt],[data-fs],[data-seg],[data-tc],[data-act],[data-review],[data-start],[data-rv]');
   if (!t) return;
   if (t.dataset.review) {   // angesehene Fehlerstellung zählt für die Tagesaufgabe; der Link öffnet sich normal
     const datum = isoVon(new Date()), alt = store.get('tag.fehler', {});
@@ -355,6 +326,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.pt) { if (partienKlick(t)) render(true); return; }
+  if (t.dataset.fs) { if (fehlerKlick(t)) render(true); return; }
   if (t.dataset.start) { S.gast = true; if (location.hash === '#heute') render(false); return; }   // «Ohne Konto weiter» beim ersten Start
   if (t.dataset.seg) { formState()[t.dataset.seg] = Number(t.dataset.v); render(true); return; }
   if (t.dataset.tc) { const f = formState(); f.timeClass = f.timeClass === t.dataset.tc ? '' : t.dataset.tc; render(true); return; }
@@ -394,6 +366,7 @@ document.addEventListener('input', e => {
 // Zurück von Chess.com oder Lichess: neu zeichnen und die heutigen Partien neu zählen
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !S.profile) return;
+  weiterrechnen(); vorbereiten();
   if (currentTab() === 'heute') render(true);
   if (Date.now() - S.gezaehlt > 20000) zaehleHeute();
 });
@@ -412,11 +385,16 @@ startBlind(() => render(true));
 startLernen(() => render(true));
 startSpiel(() => { if (currentTab() === 'spielen') render(true); }, store);
 setzeFreunde(freundKonten);
-startPartien({ ablage: store, neu: () => { if (currentTab() === 'partien') render(true); }, profil: () => S.profile, analysiert: () => S.games });
+startPartien({ ablage: store, neu: () => { if (currentTab() === 'partien') render(true); }, profil: () => S.profile, analysiert: () => S.games, rechne: rechneVor, frei: () => !S.syncing });
+// Partien holen und vorrechnen: kurz nach dem Start, dann alle fünf Minuten, solange die App offen ist
+const vorbereiten = () => { if (document.visibilityState === 'visible' && !S.syncing) aktualisiere(); };
+setTimeout(vorbereiten, 4000);
+setInterval(vorbereiten, 5 * 60 * 1000);
 startModi({ neu: () => { if (['uebefehler', 'sturm', 'raten'].includes(currentTab())) render(true); }, ablage: store, partien: () => meine(), rangliste: sturmRangliste });
 fremdHaken((id, acc) => {   // die gründliche Analyse ist genauer: ihre Zahl gilt auch in der Liste
   const g = S.games.find(x => x.id === id);
   if (g && acc != null) { g.accuracy = acc; store.setGames(S.games); }
+  if (currentTab() === 'partien') render(true);
 });
 navigator.storage?.persist?.();   // bittet den Browser, die gespeicherten Daten nicht von selbst zu löschen
 startHeute(() => render(true), store);
