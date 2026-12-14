@@ -8,10 +8,10 @@ import { buildPlan, levelOf, isoWeekKey, nextGoal } from '../js/plan.js';
 test('Gewinnchance und Fehlerstufen', () => {
   assert.ok(Math.abs(winPercent(0) - 50) < 1e-9);
   assert.ok(winPercent(300) > 70 && winPercent(-300) < 30);
-  assert.equal(classify(5), null);
-  assert.equal(classify(12), 'Inaccuracy');
-  assert.equal(classify(25), 'Mistake');
-  assert.equal(classify(40), 'Blunder');
+  assert.equal(classify(4), null);
+  assert.equal(classify(7), 'Inaccuracy');
+  assert.equal(classify(12), 'Mistake');
+  assert.equal(classify(20), 'Blunder');
 });
 
 test('Gabel zugelassen (Springer-Gabel mit Schach auf König und Dame)', () => {

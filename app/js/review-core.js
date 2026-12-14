@@ -1,7 +1,7 @@
 // Partie-Analyse wie eine «Game Review»: Zugarten, Genauigkeit, Eröffnungsbuch und eine Erklärung je Zug.
 // Reine Rechnung ohne Oberfläche, geprüft in tests/review.test.mjs. Die Ansicht steht in js/spiel-analyse.js.
 import { Chess } from '../vendor/chess.js';
-import { chance, genauigkeit, MATE, uciToMove } from './analyze.js';
+import { chance, genauigkeit, THRESH, MATE, uciToMove } from './analyze.js';
 import { materialVerlust, WERT } from './material.js';
 import { BUCH } from './eroeffnungen.js';
 
@@ -25,7 +25,7 @@ const DE = { Q: 'D', R: 'T', B: 'L', N: 'S' };
 export const sanDe = san => String(san).replace(/^([QRBN])/, (_, c) => DE[c]).replace(/=([QRBN])/, (_, c) => '=' + DE[c]);
 
 /** Verlust an Gewinnchance in Prozentpunkten ab dem ein Zug ungenau, ein Fehler oder ein Patzer ist (wie Lichess). */
-export const AB = { ungenau: 5, fehler: 10, patzer: 15 };
+export const AB = { ungenau: THRESH.inaccuracy, fehler: THRESH.mistake, patzer: THRESH.blunder };
 
 export { chance };
 /** Genauigkeit einer gespeicherten Analyse einer ganzen Partie (Weiss beginnt), immer nach heutiger Rechnung. */

@@ -4,8 +4,10 @@ import { Chess } from '../vendor/chess.js';
 import { materialVerlust } from './material.js';
 
 export const MATE = 10000;
-// Fehlerstufen = Verlust an Gewinnchance in Prozentpunkten (wie chesskit / Lichess)
-export const THRESH = { inaccuracy: 10, mistake: 20, blunder: 30 };
+// Fehlerstufen = Verlust an Gewinnchance in Prozentpunkten (wie Lichess)
+export const THRESH = { inaccuracy: 5, mistake: 10, blunder: 15 };
+/** Stand der Bewertung: gespeicherte Partien mit älterem Stand werden beim Laden neu gerechnet. */
+export const BEWERTUNG = 2;
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 
 export const winPercent = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
@@ -138,8 +140,8 @@ export async function analyzeGame(game, engine, { depth = 12, onProgress, should
   const errors = [];
   hist.forEach((move, i) => {
     if (move.color !== mine) return;
-    const wb = winPercent(evals[i].cp * sign);
-    const wa = winPercent(evals[i + 1].cp * sign);
+    const wb = chance(evals[i].cp * sign);
+    const wa = chance(evals[i + 1].cp * sign);
     const kind = classify(wb - wa);
     if (!kind) return;
     counts[kind]++;
@@ -167,6 +169,6 @@ export async function analyzeGame(game, engine, { depth = 12, onProgress, should
     opening: game.opening || 'unbekannt', moves: Math.ceil(hist.length / 2),
     accuracy: genauigkeit(evals.map(e => chance(e.cp)), hist.map(m => m.color))[mine],
     pgn: kurzPgn(chess, hist),
-    counts, errors,
+    counts, errors, bewertung: BEWERTUNG,
   };
 }

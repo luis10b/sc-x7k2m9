@@ -1,7 +1,7 @@
 // Analyse einer Blindpartie (wie die Partie-Analyse bei chess.com): Bewertung jedes Zugs, Genauigkeit beider Seiten, Kurve,
 // Protokoll für das Profil. Reine Rechnung ohne Oberfläche, von tests/blind-analyse.test.mjs geprüft.
 import { Chess } from '../vendor/chess.js';
-import { winPercent, moveAccuracy, classify } from './analyze.js';
+import { chance, moveAccuracy, classify } from './analyze.js';
 
 export const KLASSEN = {
   bester: { name: 'Bester Zug', farbe: 'var(--k-bester)' },
@@ -34,7 +34,7 @@ export function zeilen(zuege, evals, bests) {
   return zuege.map((m, i) => {
     if (evals[i] == null || evals[i + 1] == null) return { ...m, klasse: null, drop: null, acc: null, best: bests[i] || null };
     const s = m.farbe === 'w' ? 1 : -1;
-    const wb = winPercent(evals[i] * s), wa = winPercent(evals[i + 1] * s);
+    const wb = chance(evals[i] * s), wa = chance(evals[i + 1] * s);
     const drop = wb - wa, k = classify(drop);
     const klasse = k === 'Blunder' ? 'patzer' : k === 'Mistake' ? 'fehler' : k === 'Inaccuracy' ? 'ungenau' : (bests[i] && bests[i] === m.uci ? 'bester' : 'gut');
     return { ...m, drop: Math.round(drop * 10) / 10, acc: moveAccuracy(wb, wa), klasse, best: bests[i] || null };
@@ -52,7 +52,7 @@ export function zusammenfassung(z) {
 }
 
 /** Kurve: Gewinnchance von Weiss in Prozent je Stellung (Stellung 0 = vor dem ersten Zug). */
-export const kurve = evals => evals.map(cp => (cp == null ? null : Math.round(winPercent(Math.max(-1500, Math.min(1500, cp))) * 10) / 10));
+export const kurve = evals => evals.map(cp => (cp == null ? null : Math.round(chance(cp) * 10) / 10));
 
 /** Ein Protokolleintrag fürs Profil aus dem Ende-Eintrag der Blindpartie. */
 export function protokollEintrag(e, fehlerAlle) {

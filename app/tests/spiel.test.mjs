@@ -69,7 +69,7 @@ test('PGN lässt sich für die Analyse lesen, Namen und Ergebnis stehen drin', (
   assert.equal(a.zuege.length, 4);
   const r = zeilen(a.zuege, [0, -50, -50, -10000, -10000], [null, null, 'e2e4', 'd8h4']);
   assert.equal(r[2].klasse, 'patzer'); assert.equal(r[3].klasse, 'bester');
-  assert.equal(naechsterFehler(r, 0), 3); assert.equal(naechsterFehler(r, 3), 3); assert.equal(naechsterFehler(r, 0, 'b'), 0);
+  assert.equal(naechsterFehler(r, 0), 1);   // schon 1. f3 ist ungenau assert.equal(naechsterFehler(r, 3), 3); assert.equal(naechsterFehler(r, 0, 'b'), 0);
   assert.deepEqual([wertText(140), wertText(-35), wertText(0), wertText(9999)], ['+1.4', '−0.3', '0.0', 'Matt']);
   assert.equal(sanDe('Qxh4#'), 'Dxh4#');
 });

@@ -1,6 +1,6 @@
 // Oberfläche und Ablauf: Start oder Anmeldung -> Partien laden -> im Browser analysieren -> Plan anzeigen.
 import { Engine } from './engine.js';
-import { analyzeGame, kurzPgn } from './analyze.js';
+import { analyzeGame, kurzPgn, BEWERTUNG } from './analyze.js';
 import { Chess } from '../vendor/chess.js';
 import * as src from './sources.js';
 import { buildPlan, nextGoal } from './plan.js';
@@ -100,7 +100,8 @@ async function sync() {
       try { const c = new Chess(); c.loadPgn(geholt.get(g.id).pgn); g.pgn = kurzPgn(c); nachgetragen = true; } catch (e) { /* ohne Züge weiter */ }
     }
     if (nachgetragen) store.setGames(S.games);
-    const known = new Set(S.games.map(g => g.id));
+    // Partien mit alter Bewertung werden mit den heutigen Fehlerstufen neu gerechnet
+    const known = new Set(S.games.filter(g => g.bewertung === BEWERTUNG).map(g => g.id));
     const todo = lists.filter(g => !known.has(g.id)).sort((a, b) => b.ts - a.ts);
     if (todo.length) {
       if (typeof WebAssembly === 'undefined') throw new Error('Dein Browser unterstützt die Analyse nicht (WebAssembly fehlt).');
@@ -113,7 +114,7 @@ async function sync() {
           shouldStop: () => S.stop,
         });
         if (res) {
-          S.games = [res, ...S.games].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+          S.games = [res, ...S.games.filter(g => g.id !== res.id)].sort((a, b) => (b.ts || 0) - (a.ts || 0));
           store.setGames(S.games);
           if (currentTab() === 'heute' || currentTab() === 'partien' || currentTab() === 'fehler') render(true);
         }

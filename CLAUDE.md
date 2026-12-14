@@ -65,12 +65,11 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
 
 Arbeit des anderen nie überschreiben (kein `push --force`). Bei Konflikten beide Seiten erhalten, sonst nachfragen.
 
-## Fehlerstufen (wie chesskit/Lichess)
-Verlust an Gewinnchance: Inaccuracy ab 10, Mistake ab 20, Blunder ab 30 Prozentpunkte. Im Training nur Mistakes und
+## Fehlerstufen (wie Lichess)
+Verlust an Gewinnchance: Inaccuracy ab 5, Mistake ab 10, Blunder ab 15 Prozentpunkte. Im Training nur Mistakes und
 Blunders besprechen.
 
-Die Partie-Analyse (Game Review) ist an Lichess geeicht: ungenau ab 5, Fehler ab 10, Patzer ab 15 Prozentpunkte, Engine-Werte mal
-`SKALA` (`js/analyze.js`). Die Stufen oben gelten fürs Training.
+Engine-Werte vorher mal `SKALA` (`js/analyze.js`), an Lichess geeicht. Wer Stufen oder `SKALA` ändert, erhöht `BEWERTUNG`.
 
 ## Offene Punkte
 - Live-Test auf dem Handy und Lichess-Anmeldung (OAuth) fehlen noch.
