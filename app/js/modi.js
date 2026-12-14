@@ -209,9 +209,9 @@ async function raHolen() {
   try {
     if (!RA.vorrat.length) {
       const t = await (await fetch('https://lichess.org/api/tournament')).json();
-      const turniere = (t.finished || []).filter(x => x.variant?.key === 'standard' && x.nbPlayers > 20);
-      for (let versuch = 0; versuch < 3 && !RA.vorrat.length && turniere.length; versuch++) {
-        const [x] = turniere.splice(Math.floor(Math.random() * turniere.length), 1);
+      const auswahl = R.turniere(t.finished);
+      for (let versuch = 0; versuch < 3 && !RA.vorrat.length && auswahl.length; versuch++) {
+        const [x] = auswahl.splice(Math.floor(Math.random() * auswahl.length), 1);
         const zeilen = await ersteZeilen(`https://lichess.org/api/tournament/${x.id}/games?moves=true&pgnInJson=false&clocks=false&evals=false`, 60);
         RA.vorrat = zeilen.map(z => R.pruefe(JSON.parse(z))).filter(Boolean).sort(() => Math.random() - 0.5);
       }
@@ -239,7 +239,7 @@ export function viewRaten() {
   html += brett({ figuren: fenKarte(z ? z.fen : new Chess().fen()), klick: false, markiert: z ? { [z.von]: 'letzt', [z.nach]: 'letzt' } : {}, attr: 'ra', koord: true });
   html += `<div class="ra-zug">${z ? `${Math.ceil(RA.ply / 2)}${RA.ply % 2 ? '.' : ' …'} ${esc(sanDe(z.san))}` : 'Anfang'} <span class="mute">· ${RA.ply}/${p.zuege.length}</span></div>
     <div class="ra-knoepfe"><button type="button" data-md="ra-schritt" data-d="-999" aria-label="Anfang">«</button><button type="button" data-md="ra-schritt" data-d="-1" aria-label="Zurück">‹</button><button type="button" data-md="ra-schritt" data-d="1" aria-label="Weiter">›</button><button type="button" data-md="ra-schritt" data-d="999" aria-label="Ende">»</button></div>`;
-  if (RA.ergebnis == null) html += `<div class="card ra-tipp"><b id="ra-wert">${RA.tipp}</b><input id="f-raten" type="range" min="${R.VON}" max="${R.BIS}" step="${R.SCHRITT}" value="${RA.tipp}" aria-label="Deine Schätzung"><span class="mute small">Lichess-Wertung</span></div>
+  if (RA.ergebnis == null) html += `<div class="card ra-tipp"><b id="ra-wert">${RA.tipp}</b><input id="f-raten" type="range" min="${R.VON}" max="${R.BIS}" step="${R.SCHRITT}" value="${RA.tipp}" aria-label="Deine Schätzung"><span class="mute small">Lichess-Wertung. Auf Chess.com ist sie meist tiefer.</span></div>
       <button type="button" class="bigbtn" data-md="ra-schaetzen">Schätzen</button>`;
   else html += `<div class="card md-ergebnis"><b>${p.elo}</b><span>Du hast ${RA.tipp} geschätzt: ${R.urteil(RA.ergebnis)} (${RA.ergebnis} Punkte)</span></div>
       <button type="button" class="bigbtn" data-md="ra-neu">Nächste Partie</button>`;

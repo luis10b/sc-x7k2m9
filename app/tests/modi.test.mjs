@@ -39,4 +39,8 @@ test('Wertung raten: Punkte und Prüfung der Partie', () => {
   assert.equal(R.pruefe(g).elo, 1450);
   assert.equal(R.pruefe({ ...g, players: { white: { rating: 900 }, black: { rating: 1500 } } }), null);
   assert.equal(R.pruefe({ ...g, moves: 'e4 e5' }), null);
+  assert.equal(R.pruefe({ ...g, speed: 'ultraBullet' }), null);
+  const t = (key, limit) => ({ variant: { key: 'standard' }, nbPlayers: 50, perf: { key }, clock: { limit } });
+  assert.deepEqual(R.turniere([t('bullet', 60), t('rapid', 600), t('blitz', 300)]), [t('rapid', 600)]);
+  assert.deepEqual(R.turniere([t('bullet', 60), t('blitz', 180), t('blitz', 300)]), [t('blitz', 300)]);
 });
