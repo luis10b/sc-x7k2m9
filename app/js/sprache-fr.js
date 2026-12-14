@@ -41,8 +41,6 @@ export default [
 ["Genau", "Précis"],
 ["✓ Verbunden", "✓ Connecté"],
 ["Training", "Entraînement"],
-["Zahlen aus", "Chiffres issus de"],
-["Ohne Auswahl: Schnellschach (z. B. 10 Min.).", "Sans choix : parties rapides (p. ex. 10 min)."],
 ["Ziel-Rating (optional)", "Classement visé (facultatif)"],
 ["Leer lassen: nächste volle Hundert.", "Laisser vide : la prochaine centaine."],
 ["Genauigkeit", "Précision"],
@@ -2814,6 +2812,6 @@ export default [
 ["Partie-Wertung", "Niveau de la partie"],
 ["Die Partie-Wertung ist eine Schätzung aus deiner Wertung und der Qualität deiner Züge. Aus einer einzelnen Partie lässt sie sich nicht genau bestimmen.", "Le niveau de la partie est une estimation à partir de ton classement et de la qualité de tes coups. Une seule partie ne permet pas de le déterminer exactement."],
 ["1 Tag", "1 jour"],
-["Noch nicht geladen.", "Pas encore chargé."],
 ["7 Tage", "7 jours"],
+["{} · 1 Tag", "{} · 1 jour"],
 ];

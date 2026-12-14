@@ -5,7 +5,7 @@ import { figurSvg } from './blind-brett.js';
 import { eroeffStand } from './blind-eroeffnung.js';
 import { lernenUebersicht, lernenName } from './lernen.js';
 import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
-import { ZEITFORMATE, TAGE_STATISTIK, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, messwerte, kennzahl, bilanz } from './heute-plan.js';
+import { ZEITFORMATE, TAGE_STATISTIK, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, messwerte, kennzahl, bilanz, zielFuer } from './heute-plan.js';
 import { nextGoal } from './plan.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -171,30 +171,30 @@ export function viewHeute(ctx) {
     ${[...offen, ...aufgaben.filter(a => a.fertig)].map((a, i) => aufgabeHtml(a, i === 0 && !a.fertig)).join('')}</section>`;
 
   // Rating und Partien: nur die letzten Tage, siehe TAGE_STATISTIK (alles zusammen steht im Profil)
-  const z = zeitformat(profile), jetzt = Math.floor(Date.now() / 1000), ab = jetzt - TAGE_STATISTIK * 86400;
-  // Die Karte lässt sich zwischen den Zeitformaten und zwischen 1 und 7 Tagen umschalten
-  const wahl = store.get('heute.wahl', {}), rz = ZEITFORMATE[wahl.z] ? wahl.z : z, tage = wahl.tage === 1 ? 1 : TAGE_STATISTIK;
-  const eintraege = (formate && formate[rz]) || (rz === z ? ratings : []);
+  const z = zeitformat(profile), jetzt = Math.floor(Date.now() / 1000);
+  // Umschalten: das Zeitformat gilt für die ganze App, 1 oder 7 Tage für die Zahlen auf dieser Seite
+  const tage = store.get('heute.wahl', {}).tage === 1 ? 1 : TAGE_STATISTIK;
+  const eintraege = (formate && formate[z]) || ratings.filter(r => !r.cls || r.cls === z);
   const basis = wertungsBasis(eintraege);
   const schnitt = mittelRating(basis), punkte = ratingPunkte(basis), verlauf = ratingFenster(punkte, jetzt - tage * 86400);
   const delta = verlauf.length > 1 && schnitt != null ? schnitt - verlauf[0] : null;
-  const eigenes = rz === z && profile.goal;   // das Ziel aus dem Profil gehört zum Zeitformat des Trainings
-  const ziel = eigenes ? profile.goal : nextGoal(schnitt);
+  const eigenes = zielFuer(profile);
+  const ziel = eigenes || nextGoal(schnitt);
   const start = eigenes ? Math.min(punkte.length ? Math.min(...punkte.map(x => x.v)) : ziel - 200, ziel - 100) : ziel - 100;
   const ruhig = schnitt != null && punkte.length && !verlauf.length;
   const knopf = (art, wert, name, an) => `<button type="button" data-${art}="${wert}" class="${an ? 'on' : ''}" aria-pressed="${an}">${name}</button>`;
   h += '</div><div>';
   h += titel(ratingTitel(basis));
-  h += `<section class="h-karte"><div class="umschalter h-um">${[['rapid', 'Schnell'], ['blitz', 'Blitz'], ['bullet', 'Bullet']].map(([k, n]) => knopf('hz', k, n, rz === k)).join('')}</div>
+  h += `<section class="h-karte"><div class="umschalter h-um">${[['rapid', 'Schnell'], ['blitz', 'Blitz'], ['bullet', 'Bullet']].map(([k, n]) => knopf('hz', k, n, z === k)).join('')}</div>
     <div class="h-rating"><div><b>${schnitt ?? '–'}</b>${ruhig ? '<span class="h-delta">keine Partie</span>' : aenderung(delta, delta > 0)}</div>${linie(verlauf, 44, 'gross')}</div>
-    ${schnitt != null ? `${balken((schnitt - start) / (ziel - start))}<div class="h-skala"><span>${schnitt < ziel ? `noch ${ziel - schnitt}` : 'erreicht'}</span><span>Ziel ${ziel}</span></div>` : `<p class="h-leer">${formate || rz === z ? `Noch keine Wertung in ${esc(ZEITFORMATE[rz])}.` : 'Noch nicht geladen.'}</p>`}
+    ${schnitt != null ? `${balken((schnitt - start) / (ziel - start))}<div class="h-skala"><span>${schnitt < ziel ? `noch ${ziel - schnitt}` : 'erreicht'}</span><span>Ziel ${ziel}</span></div>` : `<p class="h-leer">Noch keine Wertung in ${esc(ZEITFORMATE[z])}.</p>`}
     ${eintraege.length > 1 ? `<div class="h-konten">${eintraege.map(r => `<span><small>${esc(r.label)}${r.source === 'lichess' ? ' · Lichess' : ''}</small><b>${r.value ?? '–'}</b></span>`).join('')}</div>` : ''}
     <div class="umschalter h-um h-zeit">${knopf('ht', 1, '1 Tag', tage === 1)}${knopf('ht', TAGE_STATISTIK, '7 Tage', tage !== 1)}</div></section>`;
 
   // Kennzahlen
-  h += titel('Deine Partien', `letzte ${TAGE_STATISTIK} Tage`);
+  h += titel('Deine Partien', `${ZEITFORMATE[z]} · ${tage === 1 ? '1 Tag' : `${tage} Tage`}`);
   h += `<div class="h-kacheln">${['acc', 'sieg', 'fehl'].map(art => {
-    const m = kennzahl(art, messwerte[art](art === 'sieg' ? ratings : games), jetzt, TAGE_STATISTIK);
+    const m = kennzahl(art, messwerte[art](art === 'sieg' ? eintraege : games), jetzt, tage);
     return kachel(m.name, m.text, { delta: m.delta, besser: m.besser, verlauf: m.linie, href: art === 'fehl' ? '#fehler' : '#partien',
       unter: art === 'sieg' ? partienText(m.n) : `${m.n} analysiert` });
   }).join('')}</div>`;
@@ -231,13 +231,8 @@ export function gesamtHtml({ profile, games, ratings }) {
 }
 
 document.addEventListener('click', ev => {
-  const um = ev.target.closest && ev.target.closest('[data-hz],[data-ht]');
-  if (um && ablage) {
-    const w = ablage.get('heute.wahl', {});
-    ablage.set('heute.wahl', um.dataset.hz ? { ...w, z: um.dataset.hz } : { ...w, tage: Number(um.dataset.ht) });
-    neuZeichnen();
-    return;
-  }
+  const um = ev.target.closest && ev.target.closest('[data-ht]');   // das Zeitformat (data-hz) wechselt js/main.js
+  if (um && ablage) { ablage.set('heute.wahl', { tage: Number(um.dataset.ht) }); neuZeichnen(); return; }
   const t = ev.target.closest && ev.target.closest('[data-haken]');
   if (!t || !ablage) return;
   ablage.setDone(t.dataset.haken, t.getAttribute('aria-pressed') !== 'true');

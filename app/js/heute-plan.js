@@ -9,6 +9,11 @@ export const zeitformat = profile => (profile && ZEITFORMATE[profile.timeClass] 
 /** Begrüssung oben auf «Heute», mit dem Namen aus dem Profil, falls einer eingetragen ist. */
 
 const klein = s => String(s || '').trim().toLowerCase();
+/** Das Ziel-Rating gilt für das Zeitformat, in dem es eingetragen wurde; in den anderen zählt die nächste Hunderterstufe. */
+export const zielFuer = profile => (profile && profile.goal && (profile.goalTc || zeitformat(profile)) === zeitformat(profile) ? profile.goal : null);
+/** Profil mit neu gewähltem Zeitformat; merkt sich dabei, wozu ein vorhandenes Ziel gehört. */
+export const mitZeitformat = (profile, z) => ({ ...profile, timeClass: z, goalTc: profile.goalTc || (profile.goal ? zeitformat(profile) : null) });
+
 /** Partien der eingetragenen Accounts im gewählten Zeitformat (Reihenfolge bleibt). */
 export function passendeSpiele(games, profile) {
   const konten = new Set([...(profile.chesscom || []), profile.lichess].map(klein).filter(Boolean));

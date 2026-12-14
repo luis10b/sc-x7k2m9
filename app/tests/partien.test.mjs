@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { zusammen, kennzahlen, tagName, formatVon } from '../js/partien-core.js';
 import { uebersicht } from '../js/fehler-core.js';
-import { wertungenAus } from '../js/heute-plan.js';
+import { wertungenAus, zielFuer, mitZeitformat } from '../js/heute-plan.js';
 
 const profil = { chesscom: ['Alex'], lichess: '' };
 const neu = (id, ts, timeClass, result = 'Sieg') => ({ id, account: 'alex', ts, timeClass, result, farbe: 'w', pgn: '1. e4 *' });
@@ -42,4 +42,12 @@ test('Rating je Zeitformat für die Startseite', () => {
   const w = wertungenAus([g('blitz', 20, 900), g('rapid', 5, 1200), g('blitz', 10, 880)], { rapid: 1210 }, 'alex', 'chess.com');
   assert.equal(w.rapid.value, 1210); assert.equal(w.blitz.value, 900); assert.equal(w.bullet.value, null);
   assert.deepEqual(w.blitz.hist.map(h => h[1]), [880, 900]);
+});
+
+test('Ziel-Rating gehört zum Zeitformat, in dem es gesetzt wurde', () => {
+  const p = { timeClass: '', goal: 1200 };
+  assert.equal(zielFuer(p), 1200);
+  const blitz = mitZeitformat(p, 'blitz');
+  assert.equal(zielFuer(blitz), null);
+  assert.equal(zielFuer(mitZeitformat(blitz, 'rapid')), 1200);
 });
