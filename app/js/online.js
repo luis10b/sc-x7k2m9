@@ -77,7 +77,7 @@ async function ladeListe() {
   try {
     const [freundschaften, spieler, partien] = await Promise.all([
       api.anfrage('/rest/v1/freundschaften?select=von,an,angenommen'),
-      api.anfrage('/rest/v1/spieler?select=id,benutzername,anzeigename,bild'),
+      api.anfrage('/rest/v1/spieler?select=id,benutzername,anzeigename,bild,chesscom,lichess'),
       api.anfrage('/rest/v1/partien?select=*&order=geaendert.desc&limit=40'),
     ]);
     const rang = await api.rpc('rangliste', {}).catch(() => []);
@@ -103,9 +103,10 @@ async function meinProfil() {
   const p = ablage.profile();
   if (!p) return;
   const name = String(p.name || '').trim().slice(0, 20);
-  if (name && name !== A.ich.anzeigename) {
-    await api.anfrage('/rest/v1/spieler?id=eq.' + A.ich.id, { method: 'PATCH', body: { anzeigename: name, chesscom: (p.chesscom[0] || '').slice(0, 30), lichess: (p.lichess || '').slice(0, 30) } });
-    A.ich.anzeigename = name;
+  const chesscom = (p.chesscom[0] || '').slice(0, 30), lichess = (p.lichess || '').slice(0, 30);
+  if (name && (name !== A.ich.anzeigename || chesscom !== (A.ich.chesscom || '') || lichess !== (A.ich.lichess || ''))) {
+    await api.anfrage('/rest/v1/spieler?id=eq.' + A.ich.id, { method: 'PATCH', body: { anzeigename: name, chesscom, lichess } });
+    Object.assign(A.ich, { anzeigename: name, chesscom, lichess });
   }
   if (p.bild !== undefined && (p.bild || null) !== (A.ich.bild || null)) await speichereBild(p.bild);
 }
@@ -130,6 +131,18 @@ export async function sturmRangliste(woche, punkte) {
   if (punkte != null) await api.rpc('sturm_melden', { woche, punkte });
   const zeilen = await api.rpc('sturm_liste', { woche });
   return zeilen.map(z => ({ name: z.anzeigename, punkte: z.punkte, ich: z.id === ich().id }));
+}
+
+/** Für den Doppelgänger: die Freunde mit ihren Schach-Accounts. Ohne Konto null. */
+export async function freundKonten() {
+  if (!ich()) return null;
+  const [freundschaften, spieler] = await Promise.all([
+    api.anfrage('/rest/v1/freundschaften?select=von,an&angenommen=eq.true'),
+    api.anfrage('/rest/v1/spieler?select=id,anzeigename,chesscom,lichess'),
+  ]);
+  const ids = new Set(freundschaften.map(f => (f.von === ich().id ? f.an : f.von)));
+  return spieler.filter(s => ids.has(s.id)).map(s => ({ name: s.anzeigename, cc: s.chesscom || '', li: s.lichess || '' }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Profilbild ins Konto schreiben, damit die Freunde es sehen. */

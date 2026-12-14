@@ -7,6 +7,7 @@ import { buildPlan, nextGoal } from './plan.js';
 import { store, DEFAULT_PROFILE } from './store.js';
 import { viewBlind, startBlind } from './blind.js';
 import { startModi, viewUebefehler, viewSturm, viewRaten } from './modi.js';
+import { setzeFreunde } from './doppel-seite.js';
 import { scrollStand, scrolleZu, startRest } from './seite.js';
 import { blindProfilHtml } from './blind-analyse.js';
 import { themeHtml, themeStart } from './theme.js';
@@ -15,7 +16,7 @@ themeStart();
 spracheStart();
 import { viewLernen, startLernen } from './lernen.js';
 import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung, zeigeFremd, fremdHaken } from './spiel.js';
-import { sturmRangliste, api, startOnline, viewKonto, viewOnline, viewOnlinePartie, viewDuell, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden, viewFreund, speichereBild, benachrichtigungen } from './online.js';
+import { sturmRangliste, freundKonten, api, startOnline, viewKonto, viewOnline, viewOnlinePartie, viewDuell, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden, viewFreund, speichereBild, benachrichtigungen } from './online.js';
 import { pushAusschalten } from './push.js';
 import { leereGeraet } from './abgleich.js';
 import { avatar, fotoWaehlen } from './bild.js';
@@ -422,6 +423,7 @@ kontoHaken({
 startBlind(() => render(true));
 startLernen(() => render(true));
 startSpiel(() => { if (currentTab() === 'spielen') render(true); }, store);
+setzeFreunde(freundKonten);
 startModi({ neu: () => { if (['uebefehler', 'sturm', 'raten'].includes(currentTab())) render(true); }, ablage: store, partien: () => meine(), rangliste: sturmRangliste });
 fremdHaken((id, acc) => {   // die gründliche Analyse ist genauer: ihre Zahl gilt auch in der Liste
   const g = S.games.find(x => x.id === id);
