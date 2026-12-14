@@ -14,7 +14,7 @@ let schirm = 'menue';                              // 'menue' | 'kurs' | 'eroeff
 export function startBlind(rerender) { neuZeichnen = rerender; startKurs(rerender); startEroeff(rerender); startAnalyse(rerender); }
 
 function menue() {
-  return `<h1>Blind</h1><p class="sub">Schach ohne Brett: erst Felder, dann Stellungen, dann eine ganze Partie.</p>
+  return `<p class="sp-zurueck"><a class="fr-zurueck" href="#lernen">‹ Lernen</a></p><h1>Blind</h1><p class="sub">Schach ohne Brett: erst Felder, dann Stellungen, dann eine ganze Partie.</p>
   <div class="card"><b>Etappen</b><p class="mute small" style="margin:4px 0 12px">8 Etappen mit 64 Schritten, vom Feldnamen bis zur ganzen Partie. ${esc(kursStand())}</p>
     <button class="bigbtn" data-bl="kurs-auf">Zum Kurs</button></div>
   <div class="card"><b>Eröffnungen blind</b><p class="mute small" style="margin:4px 0 12px">Linien und Meisterpartien ohne Brett: erst hören, dann nachspielen. ${eroeffStand().n} von ${eroeffStand().gesamt} geübt.</p>

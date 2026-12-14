@@ -93,7 +93,7 @@ export function aufgeben(p, farbe) { if (!p.ende) p.ende = { resultat: farbe ===
 /** Nimmt Züge zurück, bis wieder man selbst dran ist (gegen Bots zwei Halbzüge). Die Partie zählt dann nicht mehr. */
 export function zuruecknehmen(p) {
   if (p.ende) return false;
-  const eigene = p.gegner.art === 'bot' ? p.farbe : andere(amZug(p));
+  const eigene = p.gegner.art !== 'zweit' ? p.farbe : andere(amZug(p));
   let n = p.zuege.length;
   do { n--; } while (n >= 0 && (n % 2 ? 'b' : 'w') !== eigene);
   if (n < 0) return false;

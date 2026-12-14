@@ -74,6 +74,7 @@ function hub() {
     ${bereich('strategie', 'b', 'Mittelspiel', 'Pläne und Strategien', `${STRATEGIEN.length} Lektionen`)}
     ${bereich('endspiel', 'r', 'Endspiel', 'Bauern, Türme, Dame', `${endN.filter(i => sp.end[i]).length} von ${endN.length}`)}
     ${bereich('puzzles', 'q', 'Puzzles', 'Nach Thema', gesamtP ? `${gesamtP} gelöst` : 'von Lichess')}
+    <a class="ln-bereich ln-breit" href="#blind"><span class="ln-fig">${figurSvg('n', 'b')}</span><b>Blindschach</b><span class="mute small">Spielen ohne Brett zu sehen</span></a>
   </div><p class="mute small" style="margin:18px 4px 0">Deine Lichess-Puzzle-Statistik findest du <a href="#puzzles">hier</a>.</p>`;
 }
 

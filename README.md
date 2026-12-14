@@ -32,13 +32,13 @@ Online-Partien, Benachrichtigungen) gibt es einen gratis Server bei Supabase.
 5. Anzeige in sechs Reitern (am Handy über den Bogen am Strich unten, am Laptop im Dock unten):
    - **Home:** Aufgaben des Tages (direkt anklickbar, die meisten haken sich selbst ab) mit Wochenübersicht, Rating
      (Durchschnitt aller Accounts) und Kennzahlen der letzten 7 Tage, Trainingsstand
-   - **Partien:** «Spielen» (gegen sechs Bots oder zu zweit an einem Gerät, mit Uhr, App-Wertung und Analyse direkt
-     danach), «Verlauf» (analysierte Partien von Chess.com und Lichess) und «Fehler» (mit Link zur Stellung)
+   - **Spielen:** gegen sechs Bots, einen Doppelgänger (spielt wie ein bestimmter Chess.com-/Lichess-Spieler) oder zu
+     zweit; dazu «Puzzle-Sturm», «Deine Fehler», «Wertung raten» und darunter deine Partien mit Verlauf und Fehlern
    - **Lernen:** sechs Bereiche: Matt setzen (gegen den König allein und Mattbilder), Taktik, Eröffnungen, Mittelspiel,
      Endspiel und Puzzles nach Thema
-   - **Blind:** Schach ohne Brett (Kurs mit 64 Schritten, Leiter mit 29 Levels, freie Blindpartie)
+   - **Blind** (unter «Lernen»): Schach ohne Brett (Kurs mit 64 Schritten, Leiter mit 29 Levels, freie Blindpartie)
    - **Freunde:** mit Konto Freunde hinzufügen, herausfordern und in der App gegeneinander spielen (mit Uhr, Remis,
-     Aufgeben, danach Analyse). Darunter eine Rangliste aus den öffentlichen Daten von Chess.com und Lichess
+     Aufgeben, danach Analyse), Puzzle-Duell und Rangliste
    - **Profil:** drei Zeilen: «Konto» (Anmeldung, Name, Schach-Accounts), «Statistik» und «Einstellungen»
 
 Ohne Konto liegen alle Daten nur im `localStorage` des Geräts. Mit Konto werden sie zusätzlich auf dem Server

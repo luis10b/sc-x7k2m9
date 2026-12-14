@@ -110,6 +110,28 @@ async function meinProfil() {
   if (p.bild !== undefined && (p.bild || null) !== (A.ich.bild || null)) await speichereBild(p.bild);
 }
 
+/** Flamme an den Server: wann zuletzt etwas gemacht wurde, für die Erinnerung am Abend (nur mit Benachrichtigungen). */
+let flammeSendet = false;
+async function flammeMelden() {
+  const text = localStorage.getItem('sc.flamme.stand');
+  if (flammeSendet || !text || !pushAn() || text === localStorage.getItem('sc.flamme.gesendet')) return;
+  flammeSendet = true;
+  try {
+    const { tag, serie } = JSON.parse(text);
+    if (tag) await api.anfrage('/rest/v1/erinnerung?on_conflict=nutzer', { method: 'POST', body: { nutzer: ich().id, zuletzt: tag, serie }, kopf: { Prefer: 'resolution=merge-duplicates' } });
+    localStorage.setItem('sc.flamme.gesendet', text);
+  } catch (e) { /* beim nächsten Start nochmal */ setTimeout(() => { flammeSendet = false; }, 60000); return; }
+  flammeSendet = false;
+}
+
+/** Puzzle-Sturm: eigenes Wochenergebnis melden und die Liste unter Freunden holen. Ohne Konto null. */
+export async function sturmRangliste(woche, punkte) {
+  if (!ich()) return null;
+  if (punkte != null) await api.rpc('sturm_melden', { woche, punkte });
+  const zeilen = await api.rpc('sturm_liste', { woche });
+  return zeilen.map(z => ({ name: z.anzeigename, punkte: z.punkte, ich: z.id === ich().id }));
+}
+
 /** Profilbild ins Konto schreiben, damit die Freunde es sehen. */
 export async function speichereBild(bild) {
   if (!ich() || !A.ich) return;
@@ -183,6 +205,7 @@ async function sendeZug(von, nach, umw, gezogen) {
 function takt() {
   if (!ich() || document.visibilityState !== 'visible') return;
   const jetzt = Date.now(), id = partieId();
+  flammeMelden();
   if (id) {
     const p = A.partie && A.partie.id === id ? A.partie : null;
     if (!p || (['laeuft', 'angefragt'].includes(p.status) && jetzt - letzte.partie >= PARTIE_MS)) ladePartie();
@@ -236,7 +259,7 @@ function pushKarte() {
   if (!kannPush()) return '';
   return pushAn()
     ? '<div class="card"><div class="row"><span><b>Benachrichtigungen an</b><br><span class="mute small">auf diesem Gerät</span></span><button type="button" class="chip on-chip" data-on="push-aus">Ausschalten</button></div></div>'
-    : `<div class="card tip" style="flex-direction:column"><b>Benachrichtigungen</b><span class="mute small">Damit du merkst, wenn dich jemand herausfordert.</span><button type="button" class="bigbtn" data-on="push-an"${A.sendet ? ' disabled' : ''}>Benachrichtigungen erlauben</button></div>`;
+    : `<div class="card tip" style="flex-direction:column"><b>Benachrichtigungen</b><span class="mute small">Damit du merkst, wenn dich jemand herausfordert, und bevor deine Flamme ausgeht.</span><button type="button" class="bigbtn" data-on="push-an"${A.sendet ? ' disabled' : ''}>Benachrichtigungen erlauben</button></div>`;
 }
 
 /** main.js liefert beim Registrieren die Felder für Name und Schach-Accounts dazu. */

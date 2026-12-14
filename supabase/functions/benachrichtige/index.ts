@@ -40,6 +40,45 @@ async function werIst(req: Request): Promise<string | null> {
   return r.ok ? (await r.json()).id : null;
 }
 
+type Nachricht = { an: string; titel: string; text: string; ziel: string; tag: string };
+
+/** Schickt eine Nachricht an alle Geräte einer Person. Gibt zurück, wie viele angekommen sind. */
+async function sende(n: Nachricht, s: { oeffentlich: string; privat: string }) {
+  const abos = await db(`push_abos?select=endpoint,p256dh,auth&nutzer=eq.${n.an}&limit=10`);
+  let gesendet = 0;
+  for (const a of abos) {
+    let host = "";
+    try { host = new URL(a.endpoint).hostname; } catch { continue; }
+    if (!PUSH_DIENSTE.some((m) => m.test(host))) continue;   // nur an echte Push-Dienste senden
+    try {
+      await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } },
+        JSON.stringify({ titel: n.titel, text: n.text, ziel: n.ziel, tag: n.tag }),
+        { vapidDetails: { subject: "https://luis10b.github.io/sc-x7k2m9/", publicKey: s.oeffentlich, privateKey: s.privat }, TTL: 86400, urgency: "high" });
+      gesendet++;
+    } catch (e) {
+      const status = (e as { statusCode?: number }).statusCode;
+      if (status === 404 || status === 410) await db(`push_abos?nutzer=eq.${n.an}&endpoint=eq.${encodeURIComponent(a.endpoint)}`, { method: "DELETE" });
+      else console.error("Senden fehlgeschlagen", status);
+    }
+  }
+  return gesendet;
+}
+
+/** Am Abend: alle erinnern, die gestern zuletzt etwas gemacht haben. Höchstens einmal pro Tag. */
+async function flamme() {
+  const tag = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Europe/Zurich" });
+  const heute = tag(new Date()), gestern = tag(new Date(Date.now() - 86400000));
+  const leute = await db(`erinnerung?select=nutzer,serie&zuletzt=eq.${gestern}&serie=gt.0&or=(gemeldet.is.null,gemeldet.lt.${heute})&limit=500`);
+  if (!leute.length) return 0;
+  const s = await schluessel();
+  let gesendet = 0;
+  for (const p of leute) {
+    await db(`erinnerung?nutzer=eq.${p.nutzer}`, { method: "PATCH", body: JSON.stringify({ gemeldet: heute }) });
+    gesendet += await sende({ an: p.nutzer, titel: "Deine Flamme geht aus", text: `${p.serie} ${p.serie === 1 ? "Tag" : "Tage"} in Folge. Mach heute noch etwas!`, ziel: "#heute", tag: "flamme" }, s);
+  }
+  return gesendet;
+}
+
 /** Wer bekommt welche Nachricht? null, wenn es das Ereignis nicht gibt. */
 async function nachricht(ich: string, art: string, partieId: string, anId: string) {
   const name = async () => (await db(`spieler?select=anzeigename&id=eq.${ich}`))[0]?.anzeigename ?? "Jemand";
@@ -79,30 +118,18 @@ Deno.serve(async (req: Request) => {
   try {
     if (req.method === "GET") return antwort({ schluessel: (await schluessel()).oeffentlich });
     if (req.method !== "POST") return antwort({ fehler: "Nicht erlaubt." }, 405);
+    const cron = req.headers.get("x-cron");
+    if (cron) {   // nur der eigene Zeitplan kennt das Geheimnis
+      const [g] = await db("cron_geheimnis?select=wert&id=eq.1");
+      if (!g || g.wert !== cron) return antwort({ fehler: "Nicht erlaubt." }, 403);
+      return antwort({ gesendet: await flamme() });
+    }
     const ich = await werIst(req);
     if (!ich) return antwort({ fehler: "Bitte melde dich an." }, 401);
     const { art, partie, an } = await req.json().catch(() => ({}));
     const n = await nachricht(ich, String(art ?? ""), String(partie ?? ""), String(an ?? ""));
     if (!n) return antwort({ gesendet: 0 });
-    const s = await schluessel();
-    const abos = await db(`push_abos?select=endpoint,p256dh,auth&nutzer=eq.${n.an}&limit=10`);
-    let gesendet = 0;
-    for (const a of abos) {
-      let host = "";
-      try { host = new URL(a.endpoint).hostname; } catch { continue; }
-      if (!PUSH_DIENSTE.some((m) => m.test(host))) continue;   // nur an echte Push-Dienste senden
-      try {
-        await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } },
-          JSON.stringify({ titel: n.titel, text: n.text, ziel: n.ziel, tag: n.tag }),
-          { vapidDetails: { subject: "https://luis10b.github.io/sc-x7k2m9/", publicKey: s.oeffentlich, privateKey: s.privat }, TTL: 86400, urgency: "high" });
-        gesendet++;
-      } catch (e) {
-        const status = (e as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) await db(`push_abos?nutzer=eq.${n.an}&endpoint=eq.${encodeURIComponent(a.endpoint)}`, { method: "DELETE" });
-        else console.error("Senden fehlgeschlagen", status);
-      }
-    }
-    return antwort({ gesendet });
+    return antwort({ gesendet: await sende(n, await schluessel()) });
   } catch (e) {
     console.error(e);
     return antwort({ fehler: "Das hat nicht geklappt." }, 500);

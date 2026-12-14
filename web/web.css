@@ -26,6 +26,7 @@
   body[data-tab="profil"] #view{display:block}   /* Profil: eine ruhige Liste, kein Gitter */
   body[data-tab="konto"] #view{max-width:520px}
   body[data-tab="freunde"] #view,body[data-tab="freund"] #view{max-width:640px}
+  body[data-tab="sturm"] #view,body[data-tab="uebefehler"] #view,body[data-tab="raten"] #view{max-width:520px}
   /* Analyse: Brett so gross, dass Erklärung und Knöpfe mit ins Fenster passen */
   body[data-tab="spielen"] #view:has(.rv-coach,.rv-zahlen){max-width:600px}
   .rv-brettreihe{max-width:min(560px,calc(100vh - 300px));min-width:340px;margin:0 auto 10px}

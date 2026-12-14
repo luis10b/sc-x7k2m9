@@ -17,7 +17,9 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
 - `app/` ist die Basis-App (hier wird gearbeitet). Details stehen in `README.md`.
   - `main` ist der gemeinsame Stand und online: <https://luis10b.github.io/sc-x7k2m9/app/>
   - `js/heute*.js` Seite «Heute», `js/lernen*.js` + `lernen/` Reiter «Lernen», `js/blind*.js` + `blind/` Reiter «Blind»
-  - `js/spiel*.js` Spielen in der App gegen Bots oder zu zweit (Partien → Spielen)
+  - `js/spiel*.js` Reiter «Spielen»: gegen Bots oder zu zweit; «Deine Partien» (Verlauf, Fehler) liegt darunter
+  - `js/doppel*.js` Doppelgänger: Bot, der aus Chess.com-/Lichess-Partien lernt, wie jemand spielt (bleibt auf dem Gerät)
+  - `js/modi.js` mit `fehler-core`, `sturm-core`, `raten-core`: «Deine Fehler», «Puzzle-Sturm», «Wertung raten»
   - `js/online*.js` Konto, Freunde, Herausforderungen, Online-Partie; `js/abgleich*.js` Daten zwischen Geräten;
     `js/push.js` + `sw.js` Benachrichtigungen
   - `js/duell*.js` Puzzle-Duell gegen Freunde (Puzzles mit Wertung 1300 bis 1800 in `lernen/duell.json`)
@@ -32,7 +34,7 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
 - Gescrollt wird in `#seite`, nicht im Dokument: `nachOben()` aus `js/seite.js` statt `window.scrollTo`.
 - `supabase/` Datenbank (SQL-Migrationen) und Funktion `benachrichtige`. Änderungen an der Datenbank immer als neue
   Datei in `supabase/migrations/` ablegen. **Eine neue Datei ändert den Server noch nicht:** Sie muss eingespielt werden (Zugang hat Luis),
-  sonst funktioniert das Feature online nicht. Beim Mergen kurz Bescheid sagen. Eingespielt: `grundlage`, `blind`, `duell`, `duell_rennen`, `profilbild_rangliste`. Neue Schlüssel unter `sc.*`, die nur auf einem Gerät gelten sollen, in
+  sonst funktioniert das Feature online nicht. Beim Mergen kurz Bescheid sagen. Eingespielt: `grundlage`, `blind`, `duell`, `duell_rennen`, `profilbild_rangliste`, `sturm_flamme`, `sturm_flamme_rechte`. Neue Tabellen, die eine Funktion liest, brauchen `grant … to service_role`. Neue Schlüssel unter `sc.*`, die nur auf einem Gerät gelten sollen, in
   `NUR_HIER` (`js/abgleich-core.js`) eintragen, sonst werden sie hochgeladen.
 - «Matt setzen» gegen den König allein: Es verteidigt die Lichess-Endspieltafel, ohne Netz eine einfache Verteidigung.
   Neue Mattbilder in `js/lernen-matt-daten.js`; der Test prüft, dass jedes Matt erzwungen ist.

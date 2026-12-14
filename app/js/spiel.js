@@ -1,4 +1,4 @@
-// Reiter «Partien» → «Spielen»: gegen Bots oder zu zweit an einem Gerät, mit Uhr, App-Wertung und Analyse danach.
+// Reiter «Spielen»: gegen Bots, Doppelgänger (js/doppel*.js) oder zu zweit an einem Gerät, mit Uhr, App-Wertung und Analyse danach.
 // Alles wird nach jedem Zug auf dem Gerät gespeichert. Regeln und Bots in js/spiel-core.js, Analyse in js/spiel-analyse.js.
 import * as K from './spiel-core.js';
 import { Chess } from '../vendor/chess.js';
@@ -9,6 +9,8 @@ import { schachFeld, vorZiele, mitPremoves } from './brett-logik.js';
 import { analysiere, analyseHtml, analyseKlick, aktuell, fortschritt, sanDe } from './spiel-analyse.js';
 import { zuegeAusPgn } from './blind-analyse-core.js';
 import { nachOben } from './seite.js';
+import * as Dp from './doppel.js';
+import { doppelHtml, doppelKlick, doppelTippt } from './doppel-seite.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MAX_PARTIEN = 100;
@@ -16,7 +18,7 @@ const TAKT = 200;
 
 let ablage = null, neuZeichnen = () => {};
 const A = {
-  schirm: 'menue',               // 'menue' | 'partie' | 'analyse'
+  schirm: 'menue',               // 'menue' | 'partie' | 'analyse' | 'doppel'
   wahl: { gegner: 'leo', farbe: 'w', zeit: '10+0' },
   partie: null,                  // laufende oder eben beendete Partie
   feld: null, vor: [], umdrehen: false, denkt: false, analyseId: null, ply: 0,
@@ -30,7 +32,7 @@ const partien = () => ablage.get('spiele', []);
 const wertung = () => ablage.get('wertung', null) || { r: K.startWertung(ablage.ratings()), n: 0, hist: [] };
 const sichern = () => ablage.set('spiel.laufend', A.partie && !A.partie.ende ? { partie: A.partie, umdrehen: A.umdrehen } : null);
 const sichtbar = () => location.hash === '#spielen' && document.visibilityState === 'visible';
-const gegnerName = p => (p.gegner.art === 'bot' ? K.bot(p.gegner.id).name : p.gegner.art === 'freund' ? p.gegner.name : 'Gegenüber');
+const gegnerName = p => (p.gegner.art === 'bot' ? K.bot(p.gegner.id).name : p.gegner.art === 'freund' || p.gegner.art === 'doppel' ? p.gegner.name : 'Gegenüber');
 const namen = p => (p.namen ? p.namen : p.gegner.art !== 'zweit' ? { [p.farbe]: name(), [p.farbe === 'w' ? 'b' : 'w']: gegnerName(p) } : { w: 'Weiss', b: 'Schwarz' });
 
 export function startSpiel(rerender, store) {
@@ -80,11 +82,16 @@ export function zeigeAnalyse(id) {
 export const spielLaeuft = () => location.hash === '#spielen' && A.schirm === 'partie' && !!A.partie && !A.partie.ende;
 
 // ------------------------------------------------------------ Ablauf
-function starte() {
+function starte(wen = A.partie && A.partie.gegner.art === 'doppel' && A.partie.ende ? 'doppel:' + A.partie.gegner.id : A.wahl.gegner) {
   const w = A.wahl, farbe = w.farbe === 'z' ? (Math.random() < 0.5 ? 'w' : 'b') : w.farbe;
-  const gegner = w.gegner === 'zweit' ? { art: 'zweit' } : { art: 'bot', id: w.gegner };
+  let gegner = wen === 'zweit' ? { art: 'zweit' } : { art: 'bot', id: wen };
+  if (String(wen).startsWith('doppel:')) {
+    const d = Dp.finde(ablage, wen.slice(7));
+    if (!d) return;
+    gegner = { art: 'doppel', id: d.id, name: d.name, elo: d.elo };
+  }
   A.partie = K.neuePartie({ gegner, farbe: gegner.art === 'zweit' ? 'w' : farbe, zeit: w.zeit });
-  Object.assign(A, { schirm: 'partie', feld: null, vor: [], umdrehen: gegner.art === 'bot' && farbe === 'b', denkt: false });
+  Object.assign(A, { schirm: 'partie', feld: null, vor: [], umdrehen: gegner.art !== 'zweit' && farbe === 'b', denkt: false });
   sichern(); neuZeichnen(); nachOben(); uhrStarten(); botDran();
 }
 
@@ -107,15 +114,20 @@ const menschDran = p => !p.ende && (p.gegner.art === 'zweit' || K.brettAus(p).tu
 
 async function botDran() {
   const p = A.partie;
-  if (!p || p.ende || p.gegner.art !== 'bot' || A.denkt || menschDran(p) || !sichtbar()) return;
+  if (!p || p.ende || p.gegner.art === 'zweit' || A.denkt || menschDran(p) || !sichtbar()) return;
   const b = K.bot(p.gegner.id), stand = p.zuege.length, beginn = Date.now();
   A.denkt = true; neuZeichnen();
   const c = K.brettAus(p), alle = c.moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || ''));
   let uci = alle[Math.floor(Math.random() * alle.length)];   // falls die Engine ausfällt, geht die Partie trotzdem weiter
   try {
     if (!botEngine) botEngine = new Engine();
-    const suche = await botEngine.kandidaten(c.fen(), b.uci ? { tiefe: b.tiefe, elo: b.elo } : { tiefe: b.tiefe, anzahl: 6 });
-    uci = K.waehleBotZug(suche, b, alle);
+    const d = p.gegner.art === 'doppel' ? Dp.finde(ablage, p.gegner.id) : null;
+    if (d) uci = await Dp.zugVon(d, botEngine, c) || uci;
+    else {   // auch wenn der Doppelgänger gelöscht wurde, geht die Partie weiter
+      const x = b || K.bot('leo');
+      const suche = await botEngine.kandidaten(c.fen(), x.uci ? { tiefe: x.tiefe, elo: x.elo } : { tiefe: x.tiefe, anzahl: 6 });
+      uci = K.waehleBotZug(suche, x, alle);
+    }
   } catch (e) { botEngine = null; }
   const knapp = p.uhr && p.uhr[p.farbe === 'w' ? 'b' : 'w'] < 30000;
   const warten = Math.max(0, (knapp ? 150 : 500 + Math.random() * 700) - (Date.now() - beginn));
@@ -192,9 +204,12 @@ function menue() {
   const zahl = e => mit.filter(r => K.ergebnisFuer(r) === e).length;
   const seg = (name_, werte) => `<div class="umschalter">${werte.map(([v, n]) => `<button type="button" data-sp="wahl" data-k="${name_}" data-v="${v}" class="${A.wahl[name_] === v ? 'on' : ''}" aria-pressed="${A.wahl[name_] === v}">${n}</button>`).join('')}</div>`;
   const gegner = (id, figur, titel, unter) => `<button type="button" class="sp-gegner${A.wahl.gegner === id ? ' on' : ''}" data-sp="wahl" data-k="gegner" data-v="${id}" aria-pressed="${A.wahl.gegner === id}"><span class="sp-bild">${figur}</span><b>${esc(titel)}</b><small>${esc(unter)}</small></button>`;
-  let h = '<div class="spalten"><div>';
+  const modus = (ziel, figur, titel, unter) => `<${ziel ? `a href="${ziel}"` : 'button type="button" data-sp="doppel"'} class="sp-modus"><span class="sp-bild">${figurSvg(figur, 'w')}</span><b>${esc(titel)}</b><small>${esc(unter)}</small></${ziel ? 'a' : 'button'}>`;
+  let h = '<h1>Spielen</h1><div class="spalten"><div>';
   if (A.partie && !A.partie.ende) h += `<button type="button" class="bigbtn" data-sp="weiter">Partie gegen ${esc(gegnerName(A.partie))} fortsetzen</button>`;
-  h += `<div class="sp-gegnerliste">${K.BOTS.map(b => gegner(b.id, figurSvg(b.figur, 'w'), b.name, `etwa ${b.elo}`)).join('')}
+  h += `<div class="sp-modi">${modus('', 'n', 'Doppelgänger', 'Spielt wie dein Kollege')}${modus('#sturm', 'q', 'Puzzle-Sturm', '3 Minuten auf Zeit')}
+    ${modus('#uebefehler', 'b', 'Deine Fehler', 'Aus eigenen Partien')}${modus('#raten', 'r', 'Wertung raten', 'Wie stark sind die?')}</div>`;
+  h += `<h2>Gegen Bots und Freunde</h2><div class="sp-gegnerliste">${K.BOTS.map(b => gegner(b.id, figurSvg(b.figur, 'w'), b.name, `etwa ${b.elo}`)).join('')}
     ${gegner('zweit', figurSvg('k', 'w') + figurSvg('k', 'b'), 'Zu zweit', 'an einem Gerät')}
     <a class="sp-gegner" href="#freunde"><span class="sp-bild">${figurSvg('n', 'w') + figurSvg('n', 'b')}</span><b>Freund</b><small>online</small></a></div>`;
   if (A.wahl.gegner !== 'zweit') h += `<h2>Deine Farbe</h2>${seg('farbe', [['w', 'Weiss'], ['z', 'Zufall'], ['b', 'Schwarz']])}`;
@@ -203,12 +218,13 @@ function menue() {
   h += `<div class="h-titel"><h2>App-Wertung</h2><span>eigene Wertung gegen Bots</span></div>
     <section class="h-karte"><div class="h-rating"><div><b>${w.r}</b><span class="h-delta">${w.n ? `${w.n} gewertete ${w.n === 1 ? 'Partie' : 'Partien'}` : 'noch keine gewertete Partie'}</span></div></div>
     <div class="h-skala"><span>${zahl('sieg')} Siege</span><span>${zahl('remis')} Remis</span><span>${zahl('niederlage')} Niederlagen</span></div></section>`;
-  h += '<div class="h-titel"><h2>Deine App-Partien</h2></div>';
-  h += liste.length ? liste.slice(0, 15).map(r => {
+  if (liste.length) h += '<div class="h-titel"><h2>Zuletzt gespielt</h2></div>';
+  h += liste.slice(0, 5).map(r => {
     const acc = r.analyse && r.analyse.acc[r.farbe];
     const diff = r.wertungNach != null ? r.wertungNach - r.wertungVor : null;
     return `<button type="button" class="ln-kachel" data-sp="analyse" data-id="${esc(r.id)}"><span class="m"><b>${esc(ergebnisText(r))} · ${esc(gegnerName(r))}</b><span class="mute small">${kurzDatum(r.am)} · ${Math.ceil(r.zuege / 2)} Züge${diff != null ? ` · Wertung ${diff >= 0 ? '+' : ''}${diff}` : ''}</span></span><span class="mute small">${r.gegner.art !== 'zweit' && acc != null ? acc + ' %' : ''}</span><span class="mute">›</span></button>`;
-  }).join('') : '<div class="card mute small">Nach jeder Partie findest du sie hier mit Analyse.</div>';
+  }).join('');
+  h += `<a class="ln-kachel" href="#partien"><span class="m"><b>Deine Partien und Fehler</b><span class="mute small">Von Chess.com und Lichess, mit Analyse</span></span><span class="mute">›</span></a>`;
   return h + '</div></div>';
 }
 
@@ -231,10 +247,10 @@ function partieAnsicht() {
   if (zieht()) dazu(zieht(), 'zieht');
   const unten = A.umdrehen ? 'b' : 'w', oben = unten === 'w' ? 'b' : 'w', n = namen(p);
   const leiste = f => {
-    const istBot = p.gegner.art === 'bot' && f !== p.farbe;
-    const bild = istBot ? figurSvg(K.bot(p.gegner.id).figur, f) : figurSvg('k', f);
+    const istBot = p.gegner.art !== 'zweit' && f !== p.farbe;
+    const bild = istBot ? figurSvg(p.gegner.art === 'bot' ? K.bot(p.gegner.id).figur : 'n', f) : figurSvg('k', f);
     const dran = !p.ende && c.turn() === f;
-    return `<div class="sp-spieler${dran ? ' dran' : ''}"><span class="sp-bild">${bild}</span><span class="m"><b>${esc(n[f])}</b><small>${istBot ? (A.denkt ? 'denkt …' : `etwa ${K.bot(p.gegner.id).elo}`) : f === 'w' ? 'Weiss' : 'Schwarz'}</small></span>${p.uhr ? `<span class="sp-uhr" data-uhr="${f}">${K.uhrText(p.uhr[f])}</span>` : ''}</div>`;
+    return `<div class="sp-spieler${dran ? ' dran' : ''}"><span class="sp-bild">${bild}</span><span class="m"><b>${esc(n[f])}</b><small>${istBot ? (A.denkt ? 'denkt …' : `etwa ${p.gegner.art === 'bot' ? K.bot(p.gegner.id).elo : p.gegner.elo}`) : f === 'w' ? 'Weiss' : 'Schwarz'}</small></span>${p.uhr ? `<span class="sp-uhr" data-uhr="${f}">${K.uhrText(p.uhr[f])}</span>` : ''}</div>`;
   };
   let h = leiste(oben);
   h += brett({ figuren, wahl: A.feld, umdrehen: A.umdrehen, klick: !p.ende, markiert, attr: 'sp', koord: true, zug: !p.ende });
@@ -266,6 +282,7 @@ export function viewSpielen() {
       if (r) return analyseHtml(r, A.ply, namen(r));
       A.schirm = 'menue';
     }
+    if (A.schirm === 'doppel') return doppelHtml(ablage, A.wahl, K.ZEITEN, neuZeichnen);
     if (A.schirm === 'partie' && A.partie) {
       if (!A.partie.ende) setTimeout(() => { if (!takt) uhrStarten(); botDran(); }, 0);
       return partieAnsicht();
@@ -318,6 +335,14 @@ if (typeof document !== 'undefined') {
       }
       return;
     }
+    const dp = e.target.closest && e.target.closest('[data-dp]');
+    if (dp && A.schirm === 'doppel') {
+      doppelKlick(dp, ablage, neuZeichnen, id => {
+        if (A.partie && !A.partie.ende && A.partie.zuege.length > 1 && !confirm('Die laufende Partie verwerfen?')) return;
+        starte('doppel:' + id);
+      });
+      return;
+    }
     const t = e.target.closest && e.target.closest('[data-sp]');
     if (!t) return;
     const a = t.dataset.sp, p = A.partie;
@@ -326,7 +351,8 @@ if (typeof document !== 'undefined') {
     else if (a === 'start') {
       if (p && !p.ende && p.zuege.length > 1 && !confirm('Die laufende Partie verwerfen?')) return;
       starte();
-    } else if (a === 'weiter') { A.schirm = 'partie'; neuZeichnen(); nachOben(); uhrStarten(); botDran(); }
+    } else if (a === 'doppel') { A.schirm = 'doppel'; neuZeichnen(); nachOben(); }
+    else if (a === 'weiter') { A.schirm = 'partie'; neuZeichnen(); nachOben(); uhrStarten(); botDran(); }
     else if (a === 'nochmal') starte();
     else if (a === 'menue') { A.partie = null; A.schirm = 'menue'; sichern(); neuZeichnen(); nachOben(); }
     else if (a === 'drehen') { A.umdrehen = !A.umdrehen; sichern(); neuZeichnen(); }
@@ -346,6 +372,8 @@ if (typeof document !== 'undefined') {
     }
   });
 
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'f-doppel') doppelTippt(e.target.value); });
+
   // Laptop: Pfeiltasten blättern durch die Analyse
   document.addEventListener('keydown', e => {
     const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
@@ -355,7 +383,7 @@ if (typeof document !== 'undefined') {
   // Ein Tipp auf den Reiter «Spielen» führt aus der Analyse oder einer beendeten Partie zurück zur Auswahl.
   document.addEventListener('click', e => {
     if (!(e.target.closest && e.target.closest('a[href="#spielen"]'))) return;
-    if (A.schirm === 'analyse' || (A.partie && A.partie.ende)) { if (A.partie && A.partie.ende) A.partie = null; A.schirm = 'menue'; if (location.hash === '#spielen') neuZeichnen(); }
+    if (A.schirm === 'analyse' || A.schirm === 'doppel' || (A.partie && A.partie.ende)) { if (A.partie && A.partie.ende) A.partie = null; A.schirm = 'menue'; if (location.hash === '#spielen') neuZeichnen(); }
   });
   document.addEventListener('visibilitychange', () => { letzterTakt = Date.now(); if (sichtbar()) botDran(); });
 }

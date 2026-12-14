@@ -63,7 +63,13 @@ export function tagesStand(ctx) {
   const log = store.get('tag.log', {});
   log[heute] = { n: aufgaben.filter(a => a.fertig).length, von: aufgaben.length };
   store.set('tag.log', log);
-  return { heute, aufgaben, pause, log, k, l };
+
+  // Flamme: an welchen Tagen wurde etwas gemacht? Der Stand geht (mit Konto) an den Server, für die Erinnerung am Abend.
+  const tage = [...(k ? k.tage : []), ...l.tage, ...leiterStand().tage, ...(ctx.allGames || games).map(g => String(g.date || '').slice(0, 10)),
+    ...Object.keys(log).filter(t => log[t].n > 0), ...store.get('modi.tage', [])].filter(Boolean);
+  const flamme = { tag: tage.filter(t => t <= heute).sort().pop() || '', serie: serie(tage) };
+  if (JSON.stringify(store.get('flamme.stand', null)) !== JSON.stringify(flamme)) store.set('flamme.stand', flamme);
+  return { heute, aufgaben, pause, log, k, l, flamme };
 }
 
 // ------------------------------------------------------------ 5-Tage-Runden (für den Verlauf im Profil)
@@ -131,7 +137,7 @@ const partienText = n => `${n} ${n === 1 ? 'Partie' : 'Partien'}`;
 /** ctx: {profile, p (Plan), games (passende Partien), allGames, ratings, store} */
 export function viewHeute(ctx) {
   const { profile, games, allGames, ratings, store } = ctx;
-  const { heute, aufgaben, pause, log, k, l } = tagesStand(ctx);
+  const { heute, aufgaben, pause, log, k, l, flamme } = tagesStand(ctx);
   const le = leiterStand(), now = new Date();
 
   // 5-Tage-Runden für das Profil weiterführen
@@ -143,11 +149,11 @@ export function viewHeute(ctx) {
   rundeStart(heute, games, lernProTag, !!k);
 
   // Kopf
-  const aktiv = [...(k ? k.tage : []), ...l.tage, ...le.tage, ...allGames.map(g => String(g.date || '').slice(0, 10)), ...Object.keys(log).filter(t => log[t].n > 0)].filter(Boolean);
-  const s = serie(aktiv);
+  const s = flamme.serie;
   const datum = now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
   let h = `<header class="h-kopf"><div><b>${esc(datum)}</b></div>
     <span class="h-serie${s ? '' : ' aus'}" title="Tage in Folge">${FLAMME}${s}</span></header>`;
+  if (s && flamme.tag !== heute) h += `<div class="h-flamme">${FLAMME}<span><b>Deine Flamme: ${s} ${s === 1 ? 'Tag' : 'Tage'}</b><small>Mach heute noch etwas, sonst geht sie aus.</small></span></div>`;
 
   // Woche und Aufgaben
   const offen = aufgaben.filter(a => !a.fertig);

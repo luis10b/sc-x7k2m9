@@ -529,3 +529,58 @@ a.fr-zeile{text-decoration:none}
 .pf-bildknopf{position:relative;border:0;background:none;padding:0;cursor:pointer;color:inherit}
 .pf-bildknopf i{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:50%;background:var(--card2);color:var(--text);font-style:normal;font-size:14px;line-height:28px;box-shadow:0 0 0 3px var(--bg)}
 .pf-bildlinks{display:flex;justify-content:center;gap:14px;margin:-8px 0 12px}
+
+/* Spielen: Modi, Doppelgänger */
+.sp-modi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.sp-modus{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;font:inherit;cursor:pointer}
+.sp-modus .sp-bild{width:40px;height:40px;margin-bottom:4px}
+.sp-modus .sp-bild svg{width:100%;height:100%}
+.sp-modus small{color:var(--mute);font-size:13px}
+.sp-zurueck{margin:0 0 6px}
+.sp-zurueck .fr-zurueck{display:inline-block;text-decoration:none;border:0;border-radius:99px;background:var(--card);color:var(--text);font:inherit;font-size:14px;padding:8px 14px;cursor:pointer}
+.ln-breit{grid-column:1/-1;text-decoration:none;color:inherit}
+.dp-liste{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.dp-liste .chip.on{background:var(--accent);color:var(--accent-d);font-weight:700}
+.dp-karte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.dp-karte b{font-size:20px}
+.dp-bild{width:64px;height:64px}
+.dp-bild svg{width:100%;height:100%}
+.dp-zahlen{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:10px}
+.dp-zahlen div{display:flex;flex-direction:column;gap:2px}
+.dp-zahlen b{font-size:16px}
+.dp-zahlen small{color:var(--mute);font-size:12px}
+.dp-links{display:flex;justify-content:center;gap:18px}
+#f-doppel{width:100%;box-sizing:border-box;margin:10px 0}
+
+/* Flamme, Deine Fehler, Puzzle-Sturm, Wertung raten */
+.h-flamme{display:flex;align-items:center;gap:12px;background:var(--warn-bg);color:var(--warn-t);border-radius:18px;padding:12px 14px;margin:0 0 12px}
+.h-flamme svg{width:30px;height:30px;fill:currentColor;flex:none}
+.h-flamme span{display:flex;flex-direction:column}
+.h-flamme small{font-size:13px}
+.md-zahlen{display:flex;gap:10px;margin:0 0 12px}
+.md-zahlen span{flex:1;background:var(--card);border-radius:14px;padding:10px 12px;color:var(--mute);font-size:13px}
+.md-zahlen b{display:block;color:var(--text);font-size:20px}
+.md-frage{display:flex;flex-direction:column;gap:3px}
+.md-mitte{text-align:center;display:flex;justify-content:center;align-items:center;gap:6px}
+.md-antwort{font-weight:700}
+.md-antwort.gut{color:var(--k-gut)}
+.md-antwort.schlecht{color:var(--k-patzer)}
+.md-ergebnis{text-align:center}
+.md-ergebnis b{display:block;font-size:52px;line-height:1.1;color:var(--accent)}
+.md-zeile{display:flex;align-items:center;gap:12px;padding:8px 4px}
+.md-zeile span{width:20px;color:var(--mute)}
+.md-zeile b{flex:1}
+.md-zeile em{font-style:normal;font-weight:700;font-size:18px}
+.md-zeile.ich b{color:var(--accent)}
+.st-leiste{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:16px;padding:10px 16px}
+.st-leiste #st-uhr{font-size:24px;font-variant-numeric:tabular-nums}
+.st-punkte{font-size:30px;font-weight:800;color:var(--accent)}
+.st-fehler i{font-style:normal;color:var(--line);margin-left:4px;font-size:18px}
+.st-fehler i.voll{color:var(--bad)}
+
+.ra-zug{text-align:center;margin:0 0 8px;font-weight:700}
+.ra-knoepfe{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.ra-knoepfe button{border:0;border-radius:14px;background:var(--card2);color:var(--text);font-size:22px;padding:10px 0;cursor:pointer}
+.ra-tipp{text-align:center}
+.ra-tipp b{font-size:32px}
+.ra-tipp input{width:100%;accent-color:var(--accent)}

@@ -6,6 +6,7 @@ import * as src from './sources.js';
 import { buildPlan, nextGoal } from './plan.js';
 import { store, DEFAULT_PROFILE } from './store.js';
 import { viewBlind, startBlind } from './blind.js';
+import { startModi, viewUebefehler, viewSturm, viewRaten } from './modi.js';
 import { scrollStand, scrolleZu, startRest } from './seite.js';
 import { blindProfilHtml } from './blind-analyse.js';
 import { themeHtml, themeStart } from './theme.js';
@@ -14,7 +15,7 @@ themeStart();
 spracheStart();
 import { viewLernen, startLernen } from './lernen.js';
 import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung, zeigeFremd, fremdHaken } from './spiel.js';
-import { api, startOnline, viewKonto, viewOnline, viewOnlinePartie, viewDuell, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden, viewFreund, speichereBild, benachrichtigungen } from './online.js';
+import { sturmRangliste, api, startOnline, viewKonto, viewOnline, viewOnlinePartie, viewDuell, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden, viewFreund, speichereBild, benachrichtigungen } from './online.js';
 import { pushAusschalten } from './push.js';
 import { leereGeraet } from './abgleich.js';
 import { avatar, fotoWaehlen } from './bild.js';
@@ -251,9 +252,9 @@ function saveForm() {
 // ------------------------------------------------------------ Ansichten
 function viewHeute() { return heuteSeite(heuteDaten()); }
 
-/** Kopf von «Partien»: Spielen, Verlauf und Fehler teilen sich einen Reiter, hier wird umgeschaltet. */
-const partienKopf = (aktiv, unter = '') => `<h1>Partien</h1>${unter ? `<p class="sub">${unter}</p>` : ''}
-  <div class="umschalter">${[['spielen', 'Spielen'], ['partien', 'Verlauf'], ['fehler', 'Fehler']].map(([k, n]) => `<a href="#${k}" class="${k === aktiv ? 'on' : ''}"${k === aktiv ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</div>`;
+/** Kopf von «Deine Partien» (unter «Spielen»): zwischen Verlauf und Fehlern wird umgeschaltet. */
+const partienKopf = (aktiv, unter = '') => `<p class="sp-zurueck"><a class="fr-zurueck" href="#spielen">‹ Spielen</a></p><h1>Deine Partien</h1>${unter ? `<p class="sub">${unter}</p>` : ''}
+  <div class="umschalter">${[['partien', 'Verlauf'], ['fehler', 'Fehler']].map(([k, n]) => `<a href="#${k}" class="${k === aktiv ? 'on' : ''}"${k === aktiv ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</div>`;
 
 function viewPartien() {
   const all = meine();
@@ -332,14 +333,14 @@ function viewPuzzles() {
   return h;
 }
 
-const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: viewOnline, freund: viewFreund, konto: viewKonto, online: viewOnlinePartie, duell: viewDuell, profil: viewProfil };
+const VIEWS = { heute: viewHeute, spielen: viewSpielen, partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, uebefehler: viewUebefehler, sturm: viewSturm, raten: viewRaten, lernen: viewLernen, blind: viewBlind, freunde: viewOnline, freund: viewFreund, konto: viewKonto, online: viewOnlinePartie, duell: viewDuell, profil: viewProfil };
 
 function render(keepScroll) {
   const y = scrollStand();
   const first = !S.profile;
   const tab = first ? (currentTab() === 'konto' ? 'konto' : 'start') : currentTab();
   document.body.dataset.tab = tab;   // für das Aussehen auf dem Laptop (web/web.css)
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (tab === 'fehler' || tab === 'spielen' ? 'partien' : tab === 'online' || tab === 'duell' || tab === 'freund' ? 'freunde' : tab === 'konto' ? 'profil' : tab)));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (['partien', 'fehler', 'sturm', 'uebefehler', 'raten'].includes(tab) ? 'spielen' : tab === 'blind' ? 'lernen' : tab === 'online' || tab === 'duell' || tab === 'freund' ? 'freunde' : tab === 'konto' ? 'profil' : tab)));
   $('#nav').style.display = first ? 'none' : '';
   try {
     $('#view').innerHTML = tab === 'start' ? viewStart() : VIEWS[tab]();
@@ -421,6 +422,7 @@ kontoHaken({
 startBlind(() => render(true));
 startLernen(() => render(true));
 startSpiel(() => { if (currentTab() === 'spielen') render(true); }, store);
+startModi({ neu: () => { if (['uebefehler', 'sturm', 'raten'].includes(currentTab())) render(true); }, ablage: store, partien: () => meine(), rangliste: sturmRangliste });
 fremdHaken((id, acc) => {   // die gründliche Analyse ist genauer: ihre Zahl gilt auch in der Liste
   const g = S.games.find(x => x.id === id);
   if (g && acc != null) { g.accuracy = acc; store.setGames(S.games); }
