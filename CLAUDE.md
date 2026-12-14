@@ -20,6 +20,7 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
   - `js/spiel*.js` Spielen in der App gegen Bots oder zu zweit (Partien → Spielen)
   - `js/online*.js` Konto, Freunde, Herausforderungen, Online-Partie; `js/abgleich*.js` Daten zwischen Geräten;
     `js/push.js` + `sw.js` Benachrichtigungen
+  - `js/duell*.js` Puzzle-Duell gegen Freunde (schwere Puzzles in `lernen/duell.json`)
   - `js/freunde*.js` Rangliste aus öffentlichen Daten im Reiter «Freunde»
   - `js/analyze.js` Fehlererkennung und Muster, `js/plan.js` Stufen und Wochenplan (beide reine Logik, mit Tests)
   - `js/sources.js` Chess.com/Lichess, `js/engine.js` Stockfish-Worker, `js/main.js` Oberfläche, `js/store.js` Speicher
@@ -30,7 +31,7 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
 - Gescrollt wird in `#seite`, nicht im Dokument: `nachOben()` aus `js/seite.js` statt `window.scrollTo`.
 - `supabase/` Datenbank (SQL-Migrationen) und Funktion `benachrichtige`. Änderungen an der Datenbank immer als neue
   Datei in `supabase/migrations/` ablegen. **Eine neue Datei ändert den Server noch nicht:** Sie muss eingespielt werden (Zugang hat Luis),
-  sonst funktioniert das Feature online nicht. Beim Mergen kurz Bescheid sagen. Eingespielt: `grundlage`, `blind`. Neue Schlüssel unter `sc.*`, die nur auf einem Gerät gelten sollen, in
+  sonst funktioniert das Feature online nicht. Beim Mergen kurz Bescheid sagen. Eingespielt: `grundlage`, `blind`, `duell`. Neue Schlüssel unter `sc.*`, die nur auf einem Gerät gelten sollen, in
   `NUR_HIER` (`js/abgleich-core.js`) eintragen, sonst werden sie hochgeladen.
 - «Matt setzen» gegen den König allein: Es verteidigt die Lichess-Endspieltafel, ohne Netz eine einfache Verteidigung.
   Neue Mattbilder in `js/lernen-matt-daten.js`; der Test prüft, dass jedes Matt erzwungen ist.

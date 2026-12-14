@@ -8,6 +8,7 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 // Französisch (sw.js?lang=fr): die festen Texte des Servers übersetzen
 const FR = new URL(self.location.href).searchParams.get('lang') === 'fr';
 const SAETZE = [
+  [/^Puzzle-Duell$/, 'Duel de problèmes'], [/^(.*) fordert dich zum Puzzle-Duell heraus\.$/, '$1 te défie à un duel de problèmes.'],
   [/^Neue Freundschaftsanfrage$/, 'Nouvelle demande d’ami'], [/^Anfrage angenommen$/, 'Demande acceptée'], [/^Herausforderung$/, 'Défi'],
   [/^Es geht los$/, 'C’est parti'], [/^Partie beendet$/, 'Partie terminée'], [/^Du bist am Zug$/, 'À toi de jouer'], [/^Es gibt etwas Neues\.$/, 'Il y a du nouveau.'],
   [/^(.*) möchte mit dir befreundet sein\.$/, '$1 voudrait être ton ami.'], [/^(.*) ist jetzt dein Freund\.$/, '$1 est maintenant ton ami.'],

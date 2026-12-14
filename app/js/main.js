@@ -13,7 +13,7 @@ themeStart();
 spracheStart();
 import { viewLernen, startLernen } from './lernen.js';
 import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung } from './spiel.js';
-import { api, startOnline, viewKonto, viewOnline, viewOnlinePartie, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden } from './online.js';
+import { api, startOnline, viewKonto, viewOnline, viewOnlinePartie, viewDuell, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden } from './online.js';
 import { pushAusschalten } from './push.js';
 import { leereGeraet } from './abgleich.js';
 import { viewFreunde, startFreunde } from './freunde.js';
@@ -312,14 +312,14 @@ function viewPuzzles() {
   return h;
 }
 
-const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => `<h1>Freunde</h1>${viewOnline()}${viewFreunde(S.profile)}`, konto: viewKonto, online: viewOnlinePartie, profil: viewProfil };
+const VIEWS = { heute: viewHeute, spielen: () => (imSpiel() ? '' : partienKopf('spielen')) + viewSpielen(), partien: viewPartien, fehler: viewFehler, puzzles: viewPuzzles, lernen: viewLernen, blind: viewBlind, freunde: () => `<h1>Freunde</h1>${viewOnline()}${viewFreunde(S.profile)}`, konto: viewKonto, online: viewOnlinePartie, duell: viewDuell, profil: viewProfil };
 
 function render(keepScroll) {
   const y = scrollStand();
   const first = !S.profile;
   const tab = first ? (currentTab() === 'konto' ? 'konto' : 'start') : currentTab();
   document.body.dataset.tab = tab;   // für das Aussehen auf dem Laptop (web/web.css)
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (tab === 'fehler' || tab === 'spielen' ? 'partien' : tab === 'online' ? 'freunde' : tab === 'konto' ? 'profil' : tab)));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (tab === 'fehler' || tab === 'spielen' ? 'partien' : tab === 'online' || tab === 'duell' ? 'freunde' : tab === 'konto' ? 'profil' : tab)));
   $('#nav').style.display = first ? 'none' : '';
   try {
     $('#view').innerHTML = tab === 'start' ? viewStart() : VIEWS[tab]();
@@ -397,7 +397,7 @@ startSpiel(() => { if (currentTab() === 'spielen') render(true); }, store);
 navigator.storage?.persist?.();   // bittet den Browser, die gespeicherten Daten nicht von selbst zu löschen
 startHeute(() => render(true), store);
 startBogen();
-startOnline(() => { if (['freunde', 'konto', 'online', 'profil'].includes(currentTab())) render(true); }, store);
+startOnline(() => { if (['freunde', 'konto', 'online', 'duell', 'profil'].includes(currentTab())) render(true); }, store);
 startFreunde(() => { if (currentTab() === 'freunde') render(true); }, store);
 
 // ------------------------------------------------------------ Start

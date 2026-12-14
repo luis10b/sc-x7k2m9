@@ -50,6 +50,13 @@ async function nachricht(ich: string, art: string, partieId: string, anId: strin
     return { an: anId, titel: art === "anfrage" ? "Neue Freundschaftsanfrage" : "Anfrage angenommen", text: art === "anfrage" ? `${await name()} möchte mit dir befreundet sein.` : `${await name()} ist jetzt dein Freund.`, ziel: "#freunde", tag: `${art}:${ich}` };
   }
   if (!UUID.test(partieId)) return null;
+  if (art === "duell" || art === "duell-angenommen") {   // Puzzle-Duell: hier ist «partie» die Nummer des Duells
+    const d = (await db(`duelle?select=von,an,status,id&id=eq.${partieId}`))[0];
+    if (!d) return null;
+    if (art === "duell" && d.status === "angefragt" && d.von === ich) return { an: d.an, titel: "Puzzle-Duell", text: `${await name()} fordert dich zum Puzzle-Duell heraus.`, ziel: "#freunde", tag: `duell:${d.id}` };
+    if (art === "duell-angenommen" && d.status === "laeuft" && d.an === ich) return { an: d.von, titel: "Es geht los", text: `${await name()} hat deine Herausforderung angenommen.`, ziel: `#duell:${d.id}`, tag: `duell:${d.id}` };
+    return null;
+  }
   const p = (await db(`partien?select=*&id=eq.${partieId}`))[0];
   if (!p || (p.weiss !== ich && p.schwarz !== ich)) return null;
   const gegner = p.weiss === ich ? p.schwarz : p.weiss;

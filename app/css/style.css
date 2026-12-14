@@ -422,3 +422,11 @@ ol.ln-liste li{margin-bottom:6px}
 .sprachwahl button{border:0;border-radius:999px;background:none;color:var(--mute);font:inherit;font-size:13px;font-weight:700;padding:6px 12px;cursor:pointer}
 .sprachwahl button.on{background:var(--accent);color:var(--accent-d)}
 .sprachwahl.oben{display:flex;width:max-content;margin:0 0 4px auto}
+
+/* ---------- Puzzle-Duell ---------- */
+.du-stand + .du-stand{margin-top:10px}
+.du-balken{height:8px;border-radius:4px;background:color-mix(in srgb,var(--text) 14%,transparent);overflow:hidden;margin-top:5px}
+.du-balken i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .3s}
+.du-uhr{flex:none;font-variant-numeric:tabular-nums;font-weight:700;font-size:18px}
+.du-regeln{margin:8px 0 0;padding-left:18px;line-height:1.7}
+.du-ziel{margin:12px 0 0;font-weight:700}
