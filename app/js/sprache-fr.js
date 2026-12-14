@@ -2706,4 +2706,6 @@ export default [
 ["Englisch, umgekehrter Sizilianer", "Anglaise, sicilienne inversée"],
 ["Englisch, symmetrisch", "Anglaise symétrique"],
 ["Königsindischer Angriff", "Attaque est-indienne"],
+["Foto ändern", "Changer la photo"],
+["Entfernen", "Retirer"],
 ];

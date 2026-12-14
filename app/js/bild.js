@@ -1,8 +1,7 @@
-// Profilbild: eine Schachfigur («figur:n») oder ein eigenes Foto, verkleinert auf ein kleines JPEG. Ohne Bild der
-// Anfangsbuchstabe. Die gleiche Prüfung steht in der Datenbank (Migration 20261216_profilbild_rangliste.sql).
+// Profilbild: ein eigenes Foto, verkleinert auf ein kleines JPEG, sonst der Anfangsbuchstabe. Früher gewählte
+// Schachfiguren («figur:n») werden weiter angezeigt. Die gleiche Prüfung steht in der Datenbank (Migration 20261216_profilbild_rangliste.sql).
 import { figurSvg } from './blind-brett.js';
 
-export const FIGUREN = ['k', 'q', 'r', 'b', 'n', 'p'];
 const GUELTIG = /^(figur:[kqrbnp]|data:image\/jpeg;base64,[A-Za-z0-9+/=]+)$/;
 export const bildGueltig = b => typeof b === 'string' && b.length <= 40000 && GUELTIG.test(b);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,6 +11,24 @@ export function avatar(bild, name, klasse = 'fr-bild') {
   const innen = !bildGueltig(bild) ? esc(String(name || '?')[0].toUpperCase())
     : bild.startsWith('figur:') ? figurSvg(bild[6], 'w') : `<img src="${bild}" alt="">`;
   return `<span class="${klasse}" aria-hidden="true">${innen}</span>`;
+}
+
+let wahl = null;
+/** Öffnet die Fotoauswahl des Geräts. Das Feld hängt ausserhalb der Seite: Wird sie neu gezeichnet, während man noch
+ *  in den Fotos ist, kommt das gewählte Bild trotzdem an. Muss direkt aus einem Tipp aufgerufen werden. */
+export function fotoWaehlen(fertig, fehler) {
+  if (!wahl) {
+    wahl = document.createElement('input');
+    wahl.type = 'file'; wahl.accept = 'image/*'; wahl.id = 'f-bild'; wahl.hidden = true;
+    document.body.appendChild(wahl);
+  }
+  wahl.onchange = async () => {
+    const datei = wahl.files[0];
+    if (!datei) return;
+    try { await fertig(await bildAusDatei(datei)); } catch (e) { fehler(e); }
+  };
+  wahl.value = '';   // auch dasselbe Foto nochmals wählen können
+  wahl.click();
 }
 
 /** Ein Foto vom Gerät: in der Mitte quadratisch ausschneiden und klein speichern. */

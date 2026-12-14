@@ -17,8 +17,7 @@ import { viewSpielen, startSpiel, imSpiel, laufendePartie, appWertung, zeigeFrem
 import { api, startOnline, viewKonto, viewOnline, viewOnlinePartie, viewDuell, kontoDetails, kontoHaken, kontoModus, benutzername, ladeKonto, abmelden, viewFreund, speichereBild, benachrichtigungen } from './online.js';
 import { pushAusschalten } from './push.js';
 import { leereGeraet } from './abgleich.js';
-import { avatar, bildAusDatei, FIGUREN } from './bild.js';
-import { figurSvg } from './blind-brett.js';
+import { avatar, fotoWaehlen } from './bild.js';
 import { viewHeute as heuteSeite, startHeute, langzeitHtml, tagesStand, gesamtHtml } from './heute.js';
 import { ZEITFORMATE, zeitformat, passendeSpiele } from './heute-plan.js';
 import { isoVon } from './heute-core.js';
@@ -188,26 +187,19 @@ function viewProfil() {
   ladeKonto();
   const p = S.profile, angemeldet = !!api.nutzer(), name = p.name || benutzername() || 'Du';
   const accounts = [...p.chesscom, ...(p.lichess ? [p.lichess] : [])].join(', ');
-  return `<div class="pf-kopf"><button type="button" class="pf-bildknopf" data-act="bild-auf" aria-expanded="${!!S.bildWahl}" aria-label="Profilbild ändern">${avatar(p.bild, name, 'pf-bild')}<i aria-hidden="true">✎</i></button><h1>${esc(name)}</h1>
+  return `<div class="pf-kopf"><button type="button" class="pf-bildknopf" data-act="bild-foto" aria-label="Profilbild ändern">${avatar(p.bild, name, 'pf-bild')}<i aria-hidden="true">✎</i></button><h1>${esc(name)}</h1>
       <p class="sub">${benutzername() ? '@' + esc(benutzername()) : angemeldet ? esc(api.nutzer().email) : 'Ohne Konto'}</p></div>
-    ${S.bildWahl ? bildWahl(p.bild) : ''}
+    <p class="pf-bildlinks"><button type="button" class="fr-link" data-act="bild-foto">${p.bild ? 'Foto ändern' : 'Foto wählen'}</button>${p.bild ? '<button type="button" class="fr-link" data-act="bild-weg">Entfernen</button>' : ''}</p>
+    ${S.bildFehler ? `<div class="err-msg">${esc(S.bildFehler)}</div>` : ''}
     ${zeileZu('#profil:konto', 'Konto', accounts || 'Noch kein Schach-Account')}
     ${zeileZu('#profil:statistik', 'Statistik', 'Rating, Genauigkeit und Verlauf')}
     ${zeileZu('#profil:einstellungen', 'Einstellungen', 'Training, Analyse und Darstellung')}`;
 }
-/** Profilbild: eigenes Foto oder eine Figur. */
-function bildWahl(bild) {
-  return `<div class="card"><b>Profilbild</b>
-    <label class="bigbtn" for="f-bild">Foto wählen</label><input id="f-bild" type="file" accept="image/*" hidden>
-    <div class="pf-figuren">${FIGUREN.map(f => `<button type="button" data-act="bild" data-v="figur:${f}" class="${bild === 'figur:' + f ? 'on' : ''}" aria-label="Figur ${f}">${figurSvg(f, 'w')}</button>`).join('')}</div>
-    ${bild ? '<button type="button" class="fr-link" data-act="bild" data-v="">Bild entfernen</button>' : ''}
-    ${S.bildFehler ? `<div class="err-msg">${esc(S.bildFehler)}</div>` : ''}</div>`;
-}
 async function setzeBild(bild) {
   S.profile = { ...S.profile, bild };
   store.setProfile(S.profile);
-  S.bildWahl = false; S.bildFehler = null; render(true);
-  try { await speichereBild(bild); } catch (e) { S.bildFehler = e.message; S.bildWahl = true; render(true); }
+  S.bildFehler = null; render(true);
+  try { await speichereBild(bild); } catch (e) { S.bildFehler = e.message; render(true); }
 }
 function profilKonto() {
   return zurueckZuProfil('Konto') + meldung() + kontoDetails.oben() + '<h2>Deine Angaben</h2>' + schachFelder()
@@ -392,8 +384,8 @@ document.addEventListener('click', async e => {
   } else if (act === 'start-neu' || act === 'start-anmelden') { kontoModus(act === 'start-neu' ? 'neu' : 'anmelden'); location.hash = '#konto'; }
   else if (act === 'start-gast' || act === 'start-zurueck') { S.gast = act === 'start-gast'; S.error = null; render(false); }
   else if (act === 'abmelden') await abmelden();
-  else if (act === 'bild-auf') { S.bildWahl = !S.bildWahl; S.bildFehler = null; render(true); }
-  else if (act === 'bild') await setzeBild(t.dataset.v);
+  else if (act === 'bild-foto') fotoWaehlen(setzeBild, f => { S.bildFehler = f.message; render(true); });
+  else if (act === 'bild-weg') await setzeBild('');
   else if (act === 'resync') { location.hash = '#heute'; await sync(); }
   else if (act === 'li-login') { store.setProfile({ ...(S.profile || DEFAULT_PROFILE), ...draftProfile() }); await src.lichessLogin(); }
   else if (act === 'wipe') {
@@ -409,11 +401,6 @@ document.addEventListener('input', e => {
   if (d.f) formState()[d.f] = e.target.value;
   if (d.acc != null) formState().accounts[Number(d.acc)] = e.target.value;
 });
-document.addEventListener('change', async e => {
-  if (!e.target || e.target.id !== 'f-bild' || !e.target.files[0]) return;
-  try { await setzeBild(await bildAusDatei(e.target.files[0])); }
-  catch (err) { S.bildFehler = err.message; render(true); }
-});
 // Zurück von Chess.com oder Lichess: neu zeichnen und die heutigen Partien neu zählen
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !S.profile) return;
@@ -422,7 +409,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // iPhone: Nach dem Schliessen der Tastatur bleibt die Ansicht manchmal verschoben. Zurücksetzen, wenn kein Feld mehr aktiv ist.
 document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) window.scrollTo(0, 0); }, 80));
-window.addEventListener('hashchange', () => { S.bildWahl = false; S.form = null; S.gespeichert = false; S.error = S.profile ? S.error : null; render(false); });
+window.addEventListener('hashchange', () => { S.bildFehler = null; S.form = null; S.gespeichert = false; S.error = S.profile ? S.error : null; render(false); });
 // Beim Registrieren gehören Name und Schach-Accounts gleich zum Konto
 kontoHaken({
   felder: () => `<h2>Dein Schach</h2>${schachFelder()}<div class="card">${zeitFeld()}</div>`,
