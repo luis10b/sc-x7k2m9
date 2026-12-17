@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reihe, anzahlMotoren } from '../js/analyse-reihe.js';
+import { reihe, anzahlMotoren, wichtige } from '../js/analyse-reihe.js';
 
 /** Engine zum Anfassen: merkt sich, was sie rechnen soll, und antwortet erst auf «weiter». */
 function probe(motoren, pausiert) {
@@ -47,7 +47,7 @@ test('Pause hält nur das Vorrechnen an; Zahl der Engines', async () => {
   assert.equal(gesehen.length, 0);
   pause = false; q.weiter(); await weiter();
   assert.equal(gesehen.length, 2);
-  assert.deepEqual([anzahlMotoren(2), anzahlMotoren(4), anzahlMotoren(16), anzahlMotoren(undefined)], [1, 2, 3, 2]);
+  assert.deepEqual([anzahlMotoren(2), anzahlMotoren(4), anzahlMotoren(16), anzahlMotoren(undefined)], [1, 2, 4, 2]);
 });
 
 test('Eben gespielte Partie überholt das übrige Vorrechnen', async () => {
@@ -57,4 +57,21 @@ test('Eben gespielte Partie überholt das übrige Vorrechnen', async () => {
   q.dazu(auftrag('neu', 1, { hinten: true, eilig: true }));
   await weiter();
   assert.deepEqual(gesehen, ['a1', 'neu0', 'a0', 'b0']);
+});
+
+test('Zweiter Durchgang: nur wichtige Stellungen werden genauer gerechnet', async () => {
+  const gesehen = [];
+  // Wert springt zwischen Stellung 2 und 3 (Gewinnchance), sonst ruhig
+  const q = reihe({ motoren: 1, neuerMotor: () => ({ terminate() {}, analyse: (fen, { knoten }) => { gesehen.push(fen + ':' + knoten); return Promise.resolve({ cp: Number(fen.slice(1)) >= 3 ? 400 : 0, best: null, zweit: null, pv: [] }); } }) });
+  let ende = null;
+  q.dazu({ id: 'a', fens: ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'], knoten: 10, genau: { knoten: 99, schwelle: 3 }, fertig: s => { ende = s; } });
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(gesehen, ['a5:10', 'a4:10', 'a3:10', 'a2:10', 'a1:10', 'a0:10', 'a3:99', 'a2:99']);
+  assert.equal(ende.fort, 8); assert.equal(ende.von, 8);
+});
+
+test('wichtige(): Stellungen vor und nach einem grossen Sprung, von hinten nach vorn', () => {
+  assert.deepEqual(wichtige([0, 10, 20, 300, 310, 300], 3), [3, 2]);
+  assert.deepEqual(wichtige([0, 0, 0], 3), []);
+  assert.deepEqual(wichtige([0, null, 400], 3), []);
 });

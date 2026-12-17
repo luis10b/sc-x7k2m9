@@ -7,13 +7,13 @@ export const MATE = 10000;
 // Fehlerstufen = Verlust an Gewinnchance in Prozentpunkten (wie Lichess)
 export const THRESH = { inaccuracy: 5, mistake: 10, blunder: 15 };
 /** Stand der Bewertung: gespeicherte Partien mit älterem Stand werden beim Laden neu gerechnet. */
-export const BEWERTUNG = 2;
+export const BEWERTUNG = 3;
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 
 export const winPercent = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
-// An 22 Partien mit Lichess verglichen (Dezember 2026): Unsere kleine Stockfish-Fassung meldet rund ein Viertel kleinere
-// Werte als der Lichess-Server, darum SKALA für Genauigkeit und Partie-Analyse.
-export const SKALA = 1.35;
+// An 22 Partien mit Lichess verglichen (Dezember 2026): Unsere kleine Stockfish-Fassung (19, Lite) meldet etwas kleinere
+// Werte als der Lichess-Server (Fassung 17.1 gut ein Viertel), darum SKALA für Genauigkeit und Partie-Analyse.
+export const SKALA = 1.18;
 /** Gewinnchance von Weiss aus einem Wert unserer Engine, Matt und sehr grosse Werte gekappt. */
 export const chance = cp => winPercent(Math.max(-1000, Math.min(1000, cp * SKALA)));
 export const moveAccuracy = (before, after) => {

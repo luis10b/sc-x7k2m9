@@ -34,10 +34,10 @@ export function accAus(a) {
   return genauigkeit(a.evals.map(chance), a.evals.slice(1).map((_, i) => (i % 2 ? 'b' : 'w')));
 }
 /* Partie-Wertung («wie stark war diese Partie gespielt?»). Geeicht an 340 öffentlichen Chess.com-Partien (Blitz und
- * Schnellschach, 680 Seiten): Im Schnitt verliert ein Zug 15.0 − 1.448·ln(Wertung) Prozentpunkte Gewinnchance. Eine
+ * Schnellschach, 680 Seiten): Im Schnitt verliert ein Zug 16.1 − 1.62·ln(Wertung) Prozentpunkte Gewinnchance. Eine
  * einzelne Partie sagt wenig über die Stärke, darum ist die eigene Wertung der Ausgangspunkt und die Partie
  * verschiebt sie um höchstens 400. */
-export const erwarteterVerlust = elo => 15.0 - 1.448 * Math.log(Math.max(200, Math.min(3000, elo)));
+export const erwarteterVerlust = elo => 16.1 - 1.62 * Math.log(Math.max(200, Math.min(3000, elo)));
 export const WERTUNG_FUER = ['blitz', 'rapid'];   // für andere Zeitformate wurde nicht geeicht
 /** evals: Werte je Stellung aus Weiss-Sicht (Weiss beginnt), farbe 'w'/'b', elo: Wertung des Spielers in dieser Partie.
  *  Gibt die Wertung auf 50 gerundet, oder null (unbekannt, unvollständig oder unter 10 eigene Züge). */

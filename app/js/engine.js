@@ -1,7 +1,7 @@
 // Stockfish (WASM, Lite, ein Thread) als Web Worker. Läuft komplett im Browser, ohne Server.
 import { MATE } from './analyze.js';
 
-const ENGINE_URL = new URL('../vendor/stockfish-17.1-lite-single-03e3232.js', import.meta.url);
+const ENGINE_URL = new URL('../vendor/stockfish-19-lite-single.js', import.meta.url);
 
 export class Engine {
   constructor() {

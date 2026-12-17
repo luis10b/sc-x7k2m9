@@ -19,7 +19,7 @@ Online-Partien, Benachrichtigungen) gibt es einen gratis Server bei Supabase.
    Man gibt einen oder mehrere Chess.com-Benutzernamen ein (öffentliche API, kein Passwort) und wählt das
    Zeitformat auf der Startseite (ohne Auswahl Schnellschach).
 2. **Partien laden:** neueste Partien von Chess.com, mehrere Accounts möglich.
-3. **Analyse im Browser:** Stockfish 17.1 (WASM, Lite) bewertet jede Stellung. Fehler werden nach Verlust an Gewinnchance
+3. **Analyse im Browser:** Stockfish 19 (WASM, Lite) bewertet jede Stellung. Fehler werden nach Verlust an Gewinnchance
    eingeteilt (Inaccuracy ab 10, Mistake ab 20, Blunder ab 30 Prozentpunkte) und in Muster eingeordnet
    (Figur eingestellt, Gabel zugelassen, Matt zugelassen, Schach übersehen, Gewinnzug verpasst).
 4. **Plan nach Mass:** Wochenplan mit Tagesaufgaben, angepasst an
@@ -100,7 +100,7 @@ Online (GitHub Pages, Stand von `main`):
 | `../web/` | Laptop-Fassung: eigene Seite und `web.css`, der ganze Code kommt aus `app/` |
 | `js/matt.js` | Mattsuche für die Endspiel-Übungen: auch andere richtige Wege zum Matt zählen |
 | `icon.svg`, `icon-*.png` | App-Icon (Vorlage als SVG, PNGs in 180, 192 und 512 px) |
-| `vendor/` | chess.js (BSD) und Stockfish.js 17.1 (GPLv3), lokal eingebunden |
+| `vendor/` | chess.js (BSD) und Stockfish.js 19 (GPLv3), lokal eingebunden |
 | `tests/` | Tests ohne Browser |
 | `../supabase/` | Datenbank (SQL) und Funktion `benachrichtige` |
 

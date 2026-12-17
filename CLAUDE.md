@@ -26,6 +26,7 @@ und Zeitbudget des Spielers passt. Ohne Konto bleiben alle Daten im `localStorag
   - `js/duell*.js` Puzzle-Duell gegen Freunde (Puzzles mit Wertung 1300 bis 1800 in `lernen/duell.json`)
   - Reiter «Freunde» (in `js/online.js`): Freunde der App mit Rangliste (Server-Funktion `rangliste`); `js/bild.js` Profilbild
   - Partie-Analyse: `js/spiel-analyse.js` Ansicht, `js/review-core.js` Zugarten und Erklärungen, `js/eroeffnungen.js` Buch
+  - `js/analyse-reihe.js` Warteschlange der Analyse (mehrere Engines, zwei Durchgänge: erst alle Stellungen schnell, dann nur die wichtigen genauer), Stockfish 19 Lite
   - `js/analyze.js` Fehlererkennung und Muster, `js/plan.js` Stufen und Wochenplan (beide reine Logik, mit Tests)
   - `js/sources.js` Chess.com, `js/engine.js` Stockfish-Worker, `js/main.js` Oberfläche, `js/store.js` Speicher
   - `vendor/` chess.js und Stockfish.js lokal, nicht verändern

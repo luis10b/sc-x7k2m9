@@ -9,12 +9,13 @@ import { zuegeAusPgn, endwert } from './blind-analyse-core.js';
 import { bewerte, chance, folge, mattIn, sanDe, partieWertung, KLASSEN, SCHLECHT } from './review-core.js';
 
 export { sanDe };
-/** Rechenaufwand je Stellung, passend zur Einstellung «Schnell / Normal / Genau». */
-const KNOTEN = { 10: 120000, 12: 250000, 14: 700000 };
+/** Rechenaufwand je Stellung, passend zur Einstellung «Schnell / Normal / Genau»: erster Durchgang für alle Stellungen,
+ *  zweiter nur für die wichtigen (Gewinnchance springt um «schwelle» Punkte oder mehr). */
+const STUFEN = { 10: { knoten: 15000, genau: 80000, schwelle: 4 }, 12: { knoten: 20000, genau: 150000, schwelle: 3 }, 14: { knoten: 30000, genau: 250000, schwelle: 2 } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** Ist diese gespeicherte Analyse vollständig und nach heutiger Art gerechnet? Ältere werden neu gerechnet. */
-export const aktuell = a => !!a && a.v === 2;
+export const aktuell = a => !!a && a.v === 3;
 
 let ruht = () => false;
 /** Wann das Vorrechnen warten soll (laufende Partie, App nicht sichtbar …). */
@@ -31,9 +32,10 @@ const fest = fen => { const ende = endwert(fen); return ende ? { cp: ende.cp, be
 export function analysiere(rec, fertig, melden, stufe = 12, { hinten = false, eilig = false } = {}) {
   const { fens } = zuegeAusPgn(rec.pgn);
   schlange.dazu({
-    id: rec.id, fens, fest, melden, hinten, eilig, knoten: KNOTEN[stufe] || KNOTEN[12],
+    id: rec.id, fens, fest, melden, hinten, eilig, knoten: (STUFEN[stufe] || STUFEN[12]).knoten,
+    genau: { knoten: (STUFEN[stufe] || STUFEN[12]).genau, schwelle: (STUFEN[stufe] || STUFEN[12]).schwelle },
     fertig: s => {
-      const a = { v: 2, evals: s.evals, bests: s.bests, zweit: s.zweit, pvs: s.pvs };
+      const a = { v: 3, evals: s.evals, bests: s.bests, zweit: s.zweit, pvs: s.pvs };
       a.acc = bewerte(verlauf(rec.pgn), a).acc;
       fertig(a);
     },
