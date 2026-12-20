@@ -48,6 +48,7 @@ export async function fetchChessCom(user, { limit = 20, maxArchives = 6, timeCla
         result: ccResult(me.result), timeClass: g.time_class,
         date: new Date((g.end_time || 0) * 1000).toISOString().slice(0, 10), ts: g.end_time || 0,
         myRating: me.rating, oppRating: opp.rating, opening: openingFromEcoUrl(g.pgn),
+        ccAcc: g.accuracies ? (white ? g.accuracies.white : g.accuracies.black) ?? null : null,   // nur wenn Chess.com die Partie geprüft hat
       });
       if (games.length >= limit) break;
     }

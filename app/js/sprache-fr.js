@@ -2791,4 +2791,8 @@ export default [
 ["Endspiel-Technik", "Technique des finales"],
 ["Puzzle-Sturm: 3 Runden", "Tempête de problèmes : 3 manches"],
 ["Puzzles, locker", "Problèmes, tranquillement"],
+["{} hat keinen Chess.com-Namen im Profil.", "{} n'a pas de nom Chess.com dans son profil."],
+["Lade die Statistik …", "Chargement des statistiques …"],
+["Die Statistik ist gerade nicht erreichbar.", "Les statistiques ne sont pas disponibles pour le moment."],
+["Die Genauigkeit zeigt Chess.com nur für Partien, die dort geprüft wurden.", "Chess.com n'affiche la précision que pour les parties qu'il a analysées."],
 ];

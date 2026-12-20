@@ -7,6 +7,7 @@ import { lernenUebersicht, lernenName } from './lernen.js';
 import { BLOCK, isoVon, serie, reihen, blockTage, runden, rundeSumme, normiert } from './heute-core.js';
 import { ZEITFORMATE, TAGE_STATISTIK, zeitformat, tagesAufgaben, istFertig, pauseFaellig, wocheVon, mittelRating, ratingPunkte, ratingFenster, messwerte, kennzahl, bilanz, zielFuer } from './heute-plan.js';
 import { nextGoal } from './plan.js';
+import { linie, aenderung, kachel } from './heute-teile.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LEITER_LEVELS = 29;
@@ -98,16 +99,8 @@ export function startHeute(rerender, store) { neuZeichnen = rerender; ablage = s
 // ------------------------------------------------------------ Bausteine
 const HAKEN = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5 8.5 14 15 6.5"/></svg>';
 const FLAMME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 2.5c.4 3-1.4 4.6-3 6.6-1.3 1.6-2.2 3.2-2.2 5.2a5.2 5.2 0 0 0 10.4 0c0-1.7-.7-3-1.6-4.2-.2 1.1-.8 1.9-1.6 2.2.5-3.6-.6-7.4-2-9.8z"/></svg>';
-/** Verlaufslinie; leer, solange es weniger als zwei Werte gibt. */
-function linie(werte, hoehe, klasse) {
-  if (werte.length < 2) return `<span class="h-linie ${klasse}" aria-hidden="true"></span>`;
-  const lo = Math.min(...werte), hi = Math.max(...werte), W = 100;
-  const pts = werte.map((v, i) => `${(W * i / (werte.length - 1)).toFixed(1)} ${(hi === lo ? hoehe / 2 : 3 + (hoehe - 6) * (1 - (v - lo) / (hi - lo))).toFixed(1)}`);
-  return `<svg class="h-linie ${klasse}" viewBox="0 0 ${W} ${hoehe}" preserveAspectRatio="none" aria-hidden="true"><path d="M${pts.join('L')}"/></svg>`;
-}
 const balken = anteil => `<span class="h-balken"><i style="width:${Math.max(0, Math.min(100, anteil * 100)).toFixed(1)}%"></i></span>`;
 const titel = (text, rechts = '') => `<div class="h-titel"><h2>${esc(text)}</h2><span>${esc(rechts)}</span></div>`;
-const aenderung = (delta, besser, zusatz = '') => `<span class="h-delta${besser ? ' gut' : ''}">${delta ? `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)}${esc(zusatz)}` : '&nbsp;'}</span>`;
 
 function aufgabeHtml(a, naechste) {
   const extern = a.url.startsWith('http');
@@ -126,11 +119,6 @@ function wertungsBasis(ratings) {
   return cc.length ? cc : mit;
 }
 const ratingTitel = basis => (basis.length > 1 ? `Rating · Ø ${basis.length} Accounts` : 'Rating');
-/** Eine Kachel: Wert, Änderung, Verlaufslinie und worauf er beruht. Mit href ist sie anklickbar. */
-function kachel(name, text, { delta = null, besser = null, verlauf = [], unter = '', href = '' } = {}) {
-  const tag = href ? 'a' : 'div';
-  return `<${tag} class="h-kachel"${href ? ` href="${href}"` : ''}><small>${esc(name)}</small><b>${esc(text)}</b>${verlauf.length ? aenderung(delta, besser) + linie(verlauf, 28, '') : ''}<em>${esc(unter)}</em></${tag}>`;
-}
 const partienText = n => `${n} ${n === 1 ? 'Partie' : 'Partien'}`;
 
 // ------------------------------------------------------------ Seite

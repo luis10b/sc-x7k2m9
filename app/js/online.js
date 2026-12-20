@@ -17,6 +17,7 @@ import { nachOben } from './seite.js';
 import { startDuell, holeDuelle, duellListe, duellId, fordereDuell, antworteDuell, zurueckDuell, viewDuell } from './duell.js';
 import { ordneDuelle, sicht, ausgang, ZIEL, MAX_FEHLER } from './duell-core.js';
 import { avatar } from './bild.js';
+import { statistikHtml, waehleFreundStat } from './freund-stat.js';
 
 export const api = neuerClient({ speicher: localStorage });
 export { viewDuell };
@@ -404,7 +405,8 @@ export function viewFreund() {
   const s = person(id), r = stand(id), mein = ich().id;
   let h = kopf + `<div class="pf-kopf">${avatar(s.bild, s.anzeigename, 'pf-bild')}<h1>${esc(s.anzeigename)}</h1><p class="sub">@${esc(s.benutzername)}</p></div>
     <div class="card fr-bilanz"><div><b>${r.du_siege}</b><span>Du</span></div><i>:</i><div><b>${r.du_niederlagen}</b><span>${esc(s.anzeigename)}</span></div>
-      ${r.du_remis ? `<small>${r.du_remis} Remis</small>` : ''}</div>`;
+      ${r.du_remis ? `<small>${r.du_remis} Remis</small>` : ''}</div>
+    ${statistikHtml(s.anzeigename, s.chesscom, () => { if (route()[0] === 'freund') neuZeichnen(); })}`;
   if (A.hinweis) h += `<div class="err-msg">${esc(A.hinweis)}</div>`;
   const offen = offeneZeilen(id);
   if (offen.length) h += `<section class="fr-liste">${offen.join('')}</section>`;
@@ -558,6 +560,7 @@ function klick(a, id) {
   else if (a === 'zeit') A.zeit = id;
   else if (a === 'farbe') A.farbe = id;
   else if (a === 'art') { A.blind = id === 'blind'; A.duell = id === 'duell'; }
+  else if (a === 'fs-z' || a === 'fs-t') waehleFreundStat(a, id);
   else if (a === 'duell-fordern') { mitServer(() => fordereDuell(id)); return; }
   else if (a === 'duell-ja' || a === 'duell-nein') { mitServer(() => antworteDuell(id, a === 'duell-ja')); return; }
   else if (a === 'duell-zurueck') { mitServer(() => zurueckDuell(id)); return; }
